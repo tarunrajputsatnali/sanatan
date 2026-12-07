@@ -1,0 +1,156 @@
+package org.sanatan.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.LocalFlorist
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import kotlinx.datetime.LocalDate
+import org.sanatan.app.SanatanApp
+import org.sanatan.app.data.AppSettings
+import org.sanatan.app.ui.screens.AnnualScreen
+import org.sanatan.app.ui.screens.CalendarScreen
+import org.sanatan.app.ui.screens.CityPickerScreen
+import org.sanatan.app.ui.screens.DayScreen
+import org.sanatan.app.ui.screens.FestivalDetailScreen
+import org.sanatan.app.ui.screens.FestivalsScreen
+import org.sanatan.app.ui.screens.MuhuratScreen
+import org.sanatan.app.ui.screens.OnboardingScreen
+import org.sanatan.app.ui.screens.RemindersScreen
+import org.sanatan.app.ui.screens.SettingsScreen
+import org.sanatan.app.ui.screens.TodayScreen
+import org.sanatan.app.ui.theme.Sanatan
+
+val LocalSettings = staticCompositionLocalOf { AppSettings() }
+val LocalFormat = staticCompositionLocalOf { Format(AppSettings()) }
+
+@Composable
+fun app(): SanatanApp = LocalContext.current.applicationContext as SanatanApp
+
+object Routes {
+    const val TODAY = "today"
+    const val CALENDAR = "calendar"
+    const val FESTIVALS = "festivals"
+    const val REMINDERS = "reminders"
+    const val SETTINGS = "settings"
+    const val CITY = "city"
+    fun day(d: LocalDate) = "day/$d"
+    fun muhurat(d: LocalDate) = "muhurat/$d"
+    fun annual(y: Int) = "annual/$y"
+    fun festival(key: String) = "festival/${android.net.Uri.encode(key)}"
+}
+
+@Composable
+fun Root() {
+    val a = app()
+    val state by a.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+    val s = state ?: return
+    CompositionLocalProvider(LocalSettings provides s, LocalFormat provides Format(s)) {
+        if (!s.onboarded) OnboardingScreen() else Main()
+    }
+}
+
+private data class Tab(val route: String, val icon: ImageVector, val label: (Strings) -> String)
+
+private val tabs = listOf(
+    Tab(Routes.TODAY, Icons.Outlined.WbSunny) { it.today },
+    Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth) { it.calendar },
+    Tab(Routes.FESTIVALS, Icons.Outlined.LocalFlorist) { it.festivals },
+    Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone) { it.reminders },
+    Tab(Routes.SETTINGS, Icons.Outlined.Settings) { it.settings },
+)
+
+@Composable
+private fun Main() {
+    val nav = rememberNavController()
+    Scaffold(containerColor = Sanatan.PageBottom, bottomBar = { BottomBar(nav) }) { padding ->
+        NavHost(nav, startDestination = Routes.TODAY, modifier = Modifier.padding(padding)) {
+            composable(Routes.TODAY) { TodayScreen(nav) }
+            composable(Routes.CALENDAR) { CalendarScreen(nav) }
+            composable(Routes.FESTIVALS) { FestivalsScreen(nav) }
+            composable(Routes.REMINDERS) { RemindersScreen(nav) }
+            composable(Routes.SETTINGS) { SettingsScreen(nav) }
+            composable(Routes.CITY) { CityPickerScreen(onDone = { nav.popBackStack() }) }
+            composable("day/{d}") { DayScreen(nav, LocalDate.parse(it.arguments?.getString("d")!!)) }
+            composable("muhurat/{d}") { MuhuratScreen(nav, LocalDate.parse(it.arguments?.getString("d")!!)) }
+            composable("annual/{y}") { AnnualScreen(nav, it.arguments?.getString("y")!!.toInt()) }
+            composable("festival/{k}") { FestivalDetailScreen(nav, it.arguments?.getString("k")!!) }
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(nav: NavHostController) {
+    val str = LocalFormat.current.str
+    val entry by nav.currentBackStackEntryAsState()
+    val current = entry?.destination?.route
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(Color.White)
+            .border(1.dp, Sanatan.Border)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(top = 6.dp, bottom = 8.dp, start = 4.dp, end = 4.dp),
+    ) {
+        for (t in tabs) {
+            val selected = current == t.route
+            Column(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clickable {
+                        if (!selected) nav.navigate(t.route) {
+                            popUpTo(Routes.TODAY) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val c = if (selected) Sanatan.Blue700 else Sanatan.Muted
+                Box(Modifier.padding(top = 2.dp)) { Icon(t.icon, null, tint = c, modifier = Modifier.size(22.dp)) }
+                Text(t.label(str), style = MaterialTheme.typography.labelSmall, color = c,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Suppress("unused")
+private fun Modifier.fill() = this.fillMaxSize()

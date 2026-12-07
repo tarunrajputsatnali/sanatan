@@ -1,0 +1,247 @@
+package org.sanatan.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
+import org.sanatan.app.data.Lead
+import org.sanatan.app.data.Reminder
+import org.sanatan.app.notify.ReminderScheduler
+import org.sanatan.app.share.ShareCards
+import org.sanatan.app.ui.LocalFormat
+import org.sanatan.app.ui.LocalSettings
+import org.sanatan.app.ui.Routes
+import org.sanatan.app.ui.app
+import org.sanatan.app.ui.components.Chip
+import org.sanatan.app.ui.components.Divider
+import org.sanatan.app.ui.components.HeroCard
+import org.sanatan.app.ui.components.InfoRow
+import org.sanatan.app.ui.components.Loading
+import org.sanatan.app.ui.components.Page
+import org.sanatan.app.ui.components.PrimaryButton
+import org.sanatan.app.ui.components.SCard
+import org.sanatan.app.ui.components.SectionTitle
+import org.sanatan.app.ui.components.TopBar
+import org.sanatan.app.ui.theme.Sanatan
+import org.sanatan.core.festival.Category
+import org.sanatan.core.festival.Observance
+import org.sanatan.core.i18n.Lang
+
+private val DISPUTED = setOf("holika_dahan", "holi", "janmashtami", "ekadashi", "raksha_bandhan")
+
+@Composable
+fun FestivalsScreen(nav: NavController) {
+    val a = app()
+    val s = LocalSettings.current
+    val f = LocalFormat.current
+    val today = todayIn(s.place.timeZone)
+    var filter by rememberSaveable { mutableIntStateOf(0) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val list by produceState<List<Observance>?>(null, s.place, today) {
+        value = (a.panchang.observances(s.place, today.year) + a.panchang.observances(s.place, today.year + 1))
+            .filter { (it.endDate ?: it.date) >= today && it.date <= LocalDate(today.year + 1, today.month.number, 1) }
+    }
+    val reminders by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
+    val reminderIds = reminders.map { it.targetId }.toSet()
+    Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.fillMaxSize()) {
+            Text(f.str.festivals, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 16.dp, top = 12.dp))
+            OutlinedTextField(
+                value = query, onValueChange = { query = it }, singleLine = true,
+                placeholder = { Text(f.str.search) },
+                leadingIcon = { Icon(Icons.Outlined.Search, null, tint = Sanatan.Muted) },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                    unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(f.str.all, f.str.festivalsFilter, f.str.vrats, f.str.jayantis, f.str.periods).forEachIndexed { i, label ->
+                    Chip(label, filter == i, { filter = i })
+                }
+            }
+            val all = list
+            if (all == null) { Loading(f.str.loading); return@Column }
+            val q = query.trim().lowercase()
+            val shown = all.filter { o ->
+                val catOk = when (filter) {
+                    1 -> o.category == Category.FESTIVAL || o.category == Category.SANKRANTI
+                    2 -> o.category == Category.VRAT
+                    3 -> o.category == Category.JAYANTI
+                    4 -> o.category == Category.PERIOD
+                    else -> o.recurring?.name != "PANCHAK"
+                }
+                catOk && (q.isEmpty() || o.nameEn.lowercase().contains(q) || o.nameHi.contains(query.trim()))
+            }
+            val grouped = shown.groupBy { it.date.year * 100 + it.date.month.number }
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+                for ((ym, items) in grouped) {
+                    item(key = "h$ym") {
+                        Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
+                            modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+                    }
+                    items(items, key = { it.key }) { o -> FestivalRow(o, o.id in reminderIds) { nav.navigate(Routes.festival(o.key)) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FestivalRow(o: Observance, hasReminder: Boolean, onClick: () -> Unit) {
+    val f = LocalFormat.current
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White).border(1.dp, Sanatan.Border, shape)
+            .clickable(onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            Modifier.width(48.dp).clip(RoundedCornerShape(10.dp)).background(if (o.category == Category.VRAT) Sanatan.Blue50 else Sanatan.Blue100).padding(vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(f.num(o.date.day), style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue900)
+            Text(f.str.weekdaysShort[o.date.dayOfWeek.ordinal.let { (it + 1) % 7 }], style = MaterialTheme.typography.labelSmall, color = Sanatan.Blue700, textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall)
+            val sub = o.endDate?.let { "${f.shortDate(o.date)} – ${f.shortDate(it)}" }
+                ?: (if (f.lang == Lang.HI) o.aboutHi else o.aboutEn)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 1)
+        }
+        if (hasReminder) Icon(Icons.Outlined.NotificationsActive, null, tint = Sanatan.Blue600, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+fun FestivalDetailScreen(nav: NavController, key: String) {
+    val a = app()
+    val ctx = LocalContext.current
+    val s = LocalSettings.current
+    val f = LocalFormat.current
+    val scope = rememberCoroutineScope()
+    val date = LocalDate.parse(key.substringAfter('@'))
+    val o by produceState<Observance?>(null, s.place, key) {
+        value = a.panchang.observances(s.place, date.year).firstOrNull { it.key == key }
+            ?: a.panchang.observancesOn(s.place, date).firstOrNull { it.id == key.substringBefore('@') }
+    }
+    val reminders by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
+    Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.fillMaxSize()) {
+            val obs = o
+            TopBar(obs?.title(f.lang) ?: "", onBack = { nav.popBackStack() }) {
+                if (obs != null) IconButton(onClick = { ShareCards.shareObservance(ctx, s, obs) }) {
+                    Icon(Icons.Outlined.Share, f.str.share, tint = Sanatan.Blue700)
+                }
+            }
+            if (obs == null) { Loading(f.str.loading); return@Column }
+            val reminder = reminders.firstOrNull { it.targetId == obs.id }
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+                HeroCard {
+                    Text(obs.title(f.lang), style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                    Text(f.longDate(obs.date) + (obs.endDate?.let { " – ${f.longDate(it)}" } ?: ""), style = MaterialTheme.typography.bodyLarge, color = Color.White)
+                    Text(if (f.lang == Lang.HI) obs.aboutHi else obs.aboutEn, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Blue100)
+                    PrimaryButton(
+                        if (reminder != null) f.str.reminderOn else if (obs.recurring != null) f.str.remindEvery else f.str.remindMe,
+                        icon = if (reminder != null) Icons.Outlined.NotificationsActive else Icons.Outlined.Notifications,
+                        light = true,
+                        onClick = {
+                            scope.launch {
+                                if (reminder != null) a.reminders.remove(obs.id)
+                                else a.reminders.upsert(Reminder(obs.id, genericName(obs, Lang.EN), genericName(obs, Lang.HI), Lead.EVENING_BEFORE))
+                                ReminderScheduler.reschedule(ctx)
+                            }
+                            if (reminder == null) requestNotificationPermission(ctx)
+                        },
+                    )
+                }
+                SectionTitle(f.str.panchang)
+                SCard {
+                    if (obs.start != null && obs.end != null && obs.recurring?.name != "SANKRANTI") {
+                        InfoRow(f.str.tithiTime, "${f.timeOn(obs.start!!, obs.date)} – ${f.timeOn(obs.end!!, obs.date)}")
+                        Divider()
+                    }
+                    if (obs.recurring?.name == "SANKRANTI" && obs.start != null) {
+                        InfoRow(if (f.lang == Lang.HI) "संक्रांति क्षण" else "Sankranti moment", f.timeOn(obs.start!!, obs.date))
+                        Divider()
+                    }
+                    if (obs.paranaStart != null && obs.paranaEnd != null) {
+                        InfoRow(f.str.parana, "${f.weekday(obs.paranaStart!!)}, ${f.range(obs.paranaStart!!, obs.paranaEnd!!)}")
+                        Divider()
+                    }
+                    InfoRow(f.str.rule, obs.ruleEn)
+                }
+                if (obs.id in DISPUTED) {
+                    Spacer(Modifier.height(12.dp))
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFF7ED)).padding(14.dp)) {
+                        Text(f.str.disputedNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Warn)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                PrimaryButton(f.str.openPanchang, onClick = { nav.navigate(Routes.day(obs.date)) })
+            }
+        }
+    }
+}
+
+/** "Ekadashi" for every Ekadashi rather than this one's name; the festival's own name otherwise. */
+fun genericName(o: Observance, lang: Lang): String = when (o.recurring?.name) {
+    null -> if (lang == Lang.HI) o.nameHi else o.nameEn
+    "EKADASHI" -> if (lang == Lang.HI) "एकादशी" else "Ekadashi"
+    "PRADOSH" -> if (lang == Lang.HI) "प्रदोष व्रत" else "Pradosh Vrat"
+    "SANKRANTI" -> if (lang == Lang.HI) "संक्रांति" else "Sankranti"
+    else -> if (lang == Lang.HI) o.nameHi else o.nameEn
+}

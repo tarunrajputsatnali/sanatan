@@ -1,0 +1,177 @@
+package org.sanatan.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import kotlinx.coroutines.launch
+import org.sanatan.app.data.Lead
+import org.sanatan.app.data.Reminder
+import org.sanatan.app.notify.ReminderScheduler
+import org.sanatan.app.ui.LocalFormat
+import org.sanatan.app.ui.app
+import org.sanatan.app.ui.components.Chip
+import org.sanatan.app.ui.components.Page
+import org.sanatan.app.ui.components.PrimaryButton
+import org.sanatan.app.ui.components.SCard
+import org.sanatan.app.ui.components.SectionTitle
+import org.sanatan.app.ui.theme.Sanatan
+import org.sanatan.core.i18n.Lang
+
+private data class Quick(val id: String, val en: String, val hi: String)
+
+private val QUICK = listOf(
+    Quick("ekadashi", "Ekadashi", "एकादशी"),
+    Quick("purnima", "Purnima", "पूर्णिमा"),
+    Quick("amavasya", "Amavasya", "अमावस्या"),
+    Quick("pradosh", "Pradosh Vrat", "प्रदोष व्रत"),
+    Quick("sankashti", "Sankashti Chaturthi", "संकष्टी चतुर्थी"),
+    Quick("masik_shivaratri", "Masik Shivaratri", "मासिक शिवरात्रि"),
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun RemindersScreen(nav: NavController) {
+    val a = app()
+    val ctx = LocalContext.current
+    val f = LocalFormat.current
+    val scope = rememberCoroutineScope()
+    val list by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
+    var editing by remember { mutableStateOf<Reminder?>(null) }
+
+    fun save(r: Reminder) = scope.launch { a.reminders.upsert(r); ReminderScheduler.reschedule(ctx) }
+
+    Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(f.str.reminders, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(f.str.reminderCount(list.count { it.enabled }), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+            }
+            if (!canExactAlarm(ctx) && list.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFF7ED)).padding(14.dp)) {
+                    Text(f.str.exactAlarmNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Warn)
+                    TextButton(onClick = { openExactAlarmSettings(ctx) }) { Text(f.str.openSettings) }
+                }
+            }
+            SectionTitle(f.str.quickAdd)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (q in QUICK) {
+                    val on = list.any { it.targetId == q.id }
+                    Chip(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), on, {
+                        scope.launch {
+                            if (on) a.reminders.remove(q.id) else a.reminders.upsert(Reminder(q.id, q.en, q.hi))
+                            ReminderScheduler.reschedule(ctx)
+                        }
+                        if (!on) requestNotificationPermission(ctx)
+                    })
+                }
+            }
+            SectionTitle(f.str.reminders)
+            if (list.isEmpty()) {
+                Text(f.str.noReminders, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
+            }
+            for (r in list) {
+                SCard(Modifier.padding(bottom = 10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(if (f.lang == Lang.HI) r.nameHi else r.nameEn, style = MaterialTheme.typography.titleSmall)
+                            Text(leadLabel(r, f.lang, f.str.eveningBefore, f.str.morningOf), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                        }
+                        Switch(checked = r.enabled, onCheckedChange = { save(r.copy(enabled = it)) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
+                        IconButton(onClick = { scope.launch { a.reminders.remove(r.targetId); ReminderScheduler.reschedule(ctx) } }) {
+                            Icon(Icons.Outlined.Delete, f.str.delete, tint = Sanatan.Muted)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Chip(f.str.eveningBefore, r.lead == Lead.EVENING_BEFORE, { save(r.copy(lead = Lead.EVENING_BEFORE)) })
+                        Chip(f.str.morningOf, r.lead == Lead.MORNING_OF, { save(r.copy(lead = Lead.MORNING_OF)) })
+                        Chip(f.str.customTime, r.lead == Lead.CUSTOM, { editing = r })
+                    }
+                }
+            }
+        }
+    }
+
+    editing?.let { r ->
+        val state = rememberTimePickerState(initialHour = r.customMinutes / 60, initialMinute = r.customMinutes % 60, is24Hour = f.settings.use24h)
+        var dayBefore by remember(r) { mutableStateOf(r.customDayBefore) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text(f.str.customTime) },
+            confirmButton = {
+                TextButton(onClick = {
+                    save(r.copy(lead = Lead.CUSTOM, customMinutes = state.hour * 60 + state.minute, customDayBefore = dayBefore))
+                    editing = null
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text(if (f.lang == Lang.HI) "रद्द करें" else "Cancel") } },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    TimePicker(state = state)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Chip(if (f.lang == Lang.HI) "एक दिन पहले" else "Day before", dayBefore, { dayBefore = true })
+                        Chip(if (f.lang == Lang.HI) "उसी दिन" else "Same day", !dayBefore, { dayBefore = false })
+                    }
+                }
+            },
+        )
+    }
+}
+
+private fun leadLabel(r: Reminder, lang: Lang, evening: String, morning: String): String = when (r.lead) {
+    Lead.EVENING_BEFORE -> evening
+    Lead.MORNING_OF -> morning
+    Lead.CUSTOM -> {
+        val h = r.customMinutes / 60
+        val m = (r.customMinutes % 60).toString().padStart(2, '0')
+        val day = if (r.customDayBefore) (if (lang == Lang.HI) "एक दिन पहले" else "Day before") else (if (lang == Lang.HI) "उसी दिन" else "Same day")
+        "$day, $h:$m"
+    }
+}
+
+@Suppress("unused") private val keepBox: @Composable () -> Unit = { Box(Modifier.width(0.dp)) }

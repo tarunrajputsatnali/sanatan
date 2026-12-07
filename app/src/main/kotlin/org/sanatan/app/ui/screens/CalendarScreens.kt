@@ -1,0 +1,267 @@
+package org.sanatan.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.number
+import org.sanatan.app.data.MonthCell
+import org.sanatan.app.ui.LocalFormat
+import org.sanatan.app.ui.LocalSettings
+import org.sanatan.app.ui.Routes
+import org.sanatan.app.ui.app
+import org.sanatan.app.ui.components.Chip
+import org.sanatan.app.ui.components.Dot
+import org.sanatan.app.ui.components.HeroCard
+import org.sanatan.app.ui.components.Loading
+import org.sanatan.app.ui.components.Page
+import org.sanatan.app.ui.components.PrimaryButton
+import org.sanatan.app.ui.components.SCard
+import org.sanatan.app.ui.components.TopBar
+import org.sanatan.app.ui.theme.Sanatan
+import org.sanatan.core.festival.Category
+import org.sanatan.core.festival.Observance
+import org.sanatan.core.i18n.Names
+import org.sanatan.core.panchang.Paksha
+
+@Composable
+fun CalendarScreen(nav: NavController) {
+    val a = app()
+    val s = LocalSettings.current
+    val f = LocalFormat.current
+    val today = todayIn(s.place.timeZone)
+    var year by rememberSaveable { mutableIntStateOf(today.year) }
+    var month by rememberSaveable { mutableIntStateOf(today.month.number) }
+    var selected by rememberSaveable { mutableStateOf(today.toString()) }
+    val cells by produceState<List<MonthCell>?>(null, s.place, year, month) { value = null; value = a.panchang.month(s.place, year, month) }
+    val sel = LocalDate.parse(selected)
+    val selData = rememberDayData(sel, withUpcoming = false)
+
+    fun shift(by: Int) {
+        var m = month + by; var y = year
+        if (m < 1) { m = 12; y-- }
+        if (m > 12) { m = 1; y++ }
+        month = m; year = y
+        selected = (if (y == today.year && m == today.month.number) today else LocalDate(y, m, 1)).toString()
+    }
+
+    Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(f.str.calendar, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                PrimaryButton(f.str.year, onClick = { nav.navigate(Routes.annual(year)) }, icon = Icons.Outlined.GridView, light = true)
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { shift(-1) }) { Icon(Icons.Outlined.ChevronLeft, "Previous month", tint = Sanatan.Blue700) }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(f.monthTitle(year, month), style = MaterialTheme.typography.headlineMedium)
+                    selData?.let {
+                        Text("${f.hinduMonth(it.day)} · ${f.samvat(it.day)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue600, fontWeight = FontWeight.Medium)
+                    }
+                }
+                IconButton(onClick = { shift(1) }) { Icon(Icons.Outlined.ChevronRight, "Next month", tint = Sanatan.Blue700) }
+            }
+            Spacer(Modifier.height(10.dp))
+            SCard(padding = 8.dp) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                    f.str.weekdaysShort.forEachIndexed { i, w ->
+                        Text(w, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
+                            color = if (i == 0) Sanatan.Sunday else Sanatan.Muted)
+                    }
+                }
+                val list = cells
+                if (list == null) Loading(f.str.loading) else MonthGrid(list, today, sel) { selected = it.toString() }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Dot(Sanatan.Blue400); Spacer(Modifier.width(5.dp))
+                    Text(f.str.festivalOrVrat, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+                    Spacer(Modifier.width(14.dp))
+                    Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            val d = selData
+            HeroCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${f.num(sel.day)} ${f.str.monthsGregorian[sel.month.number - 1]}${if (sel == today) " · ${f.str.today}" else ""}",
+                        style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.weight(1f))
+                    Text(f.weekday(sel), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
+                }
+                if (d == null) Text(f.str.loading, color = Color.White) else {
+                    Text(f.tithiLine(d.day), style = MaterialTheme.typography.bodyLarge, color = Color.White)
+                    for (o in d.observances.filter { it.recurring?.name != "PANCHAK" }) {
+                        Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall, color = Color(0xFFE0ECFF))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        d.day.sunrise?.let { Text("${f.str.sunrise} ${f.time(it)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFDBE6FF)) }
+                        d.day.sunset?.let { Text("${f.str.sunset} ${f.time(it)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFDBE6FF)) }
+                    }
+                }
+                PrimaryButton(f.str.openPanchang, onClick = { nav.navigate(Routes.day(sel)) }, light = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalDate, onPick: (LocalDate) -> Unit) {
+    val f = LocalFormat.current
+    val lead = cells.first().date.dayOfWeek.isoDayNumber % 7
+    val slots: List<MonthCell?> = List(lead) { null } + cells
+    for (row in slots.chunked(7)) {
+        Row(Modifier.fillMaxWidth()) {
+            for (i in 0 until 7) {
+                val c = row.getOrNull(i)
+                Box(Modifier.weight(1f).height(56.dp).padding(1.dp)) {
+                    if (c != null) {
+                        val isSel = c.date == selected
+                        val isToday = c.date == today
+                        val shape = RoundedCornerShape(12.dp)
+                        Column(
+                            Modifier.fillMaxSize().clip(shape)
+                                .then(if (isSel) Modifier.background(Sanatan.hero) else if (isToday) Modifier.background(Sanatan.Blue50) else Modifier)
+                                .clickable { onPick(c.date) }
+                                .padding(top = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            val sunday = c.date.dayOfWeek.isoDayNumber == 7
+                            Text(f.num(c.date.day), fontSize = 17.sp, fontWeight = if (isSel || isToday) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSel) Color.White else if (sunday) Sanatan.Sunday else Sanatan.Text, style = MaterialTheme.typography.bodyLarge)
+                            val t = c.tithi
+                            val label = when (t.number) {
+                                15 -> if (f.lang.name == "HI") "पूर्णिमा" else "Purn."
+                                30 -> if (f.lang.name == "HI") "अमा." else "Amav."
+                                else -> "${Names.pakshaShort(t.paksha, f.lang)} ${f.num(t.inPaksha)}"
+                            }
+                            Text(label, fontSize = 10.sp, maxLines = 1,
+                                color = if (isSel) Sanatan.Blue100 else if (t.inPaksha == 15) Sanatan.Blue600 else Sanatan.Muted,
+                                fontWeight = if (t.inPaksha == 15) FontWeight.SemiBold else FontWeight.Normal, style = MaterialTheme.typography.labelSmall)
+                            Spacer(Modifier.height(2.dp))
+                            Dot(if (c.hasObservance) (if (isSel) Color(0xFFE0ECFF) else Sanatan.Blue400) else Color.Transparent, 5.dp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AnnualScreen(nav: NavController, year: Int) {
+    val a = app()
+    val s = LocalSettings.current
+    val f = LocalFormat.current
+    var filter by rememberSaveable { mutableIntStateOf(0) } // 0 all, 1 festivals, 2 vrats
+    val obs by produceState<List<Observance>?>(null, s.place, year) { value = a.panchang.observances(s.place, year) }
+    val today = todayIn(s.place.timeZone)
+    Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(f.num(year), onBack = { nav.popBackStack() }) {
+                IconButton(onClick = { nav.navigate(Routes.annual(year - 1)) }) { Icon(Icons.Outlined.ChevronLeft, "Previous year", tint = Sanatan.Blue700) }
+                IconButton(onClick = { nav.navigate(Routes.annual(year + 1)) }) { Icon(Icons.Outlined.ChevronRight, "Next year", tint = Sanatan.Blue700) }
+            }
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip(f.str.all, filter == 0, { filter = 0 })
+                Chip(f.str.festivalsFilter, filter == 1, { filter = 1 })
+                Chip(f.str.vrats, filter == 2, { filter = 2 })
+            }
+            val list = obs
+            if (list == null) { Loading(f.str.loading); return@Column }
+            val marked = list.filter {
+                it.category != Category.PERIOD && when (filter) {
+                    1 -> it.category != Category.VRAT
+                    2 -> it.category == Category.VRAT
+                    else -> true
+                }
+            }.groupBy { it.date }
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+                for (rowMonths in (1..12).chunked(2)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        for (m in rowMonths) {
+                            SCard(Modifier.weight(1f), padding = 8.dp) {
+                                Text(f.str.monthsGregorian[m - 1], style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
+                                Spacer(Modifier.height(4.dp))
+                                MiniMonth(year, m, marked.keys, today) { nav.navigate(Routes.day(it)) }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: LocalDate, onPick: (LocalDate) -> Unit) {
+    val f = LocalFormat.current
+    val first = LocalDate(year, month, 1)
+    val lead = first.dayOfWeek.isoDayNumber % 7
+    val days = (1..31).mapNotNull { runCatching { LocalDate(year, month, it) }.getOrNull() }
+    val slots: List<LocalDate?> = List(lead) { null } + days
+    for (row in slots.chunked(7)) {
+        Row(Modifier.fillMaxWidth()) {
+            for (i in 0 until 7) {
+                val d = row.getOrNull(i)
+                Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                    if (d != null) {
+                        val isMarked = d in marked
+                        Box(
+                            Modifier.size(20.dp).clip(RoundedCornerShape(10.dp))
+                                .then(if (isMarked) Modifier.background(Sanatan.Blue100) else Modifier)
+                                .then(if (d == today) Modifier.background(Sanatan.Blue600) else Modifier)
+                                .clickable { onPick(d) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(f.num(d.day), fontSize = 9.sp, style = MaterialTheme.typography.labelSmall,
+                                color = if (d == today) Color.White else if (isMarked) Sanatan.Blue900 else Sanatan.Text)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Suppress("unused") private val unusedPaksha = Paksha.SHUKLA
