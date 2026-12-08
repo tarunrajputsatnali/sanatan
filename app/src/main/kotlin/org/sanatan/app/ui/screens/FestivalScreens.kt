@@ -235,7 +235,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                     DetailRow(DetailIcons.category(obs.category.name), if (f.lang == Lang.HI) "दिन" else "Day", f.longDate(obs.date))
                 }
                 Spacer(Modifier.height(12.dp))
-                ExpandableCard(title = f.str.rule, icon = Icons.Outlined.Info, subtitle = if (f.lang == Lang.HI) "तिथि कैसे तय होती है" else "How the date is chosen") {
+                ExpandableCard(title = f.str.rule, icon = Icons.Outlined.Info) {
                     Text(obs.ruleEn, style = MaterialTheme.typography.bodyMedium)
                 }
                 if (obs.id in DISPUTED) {

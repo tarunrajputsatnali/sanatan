@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Stars
 import androidx.compose.material.icons.outlined.Timelapse
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.ViewWeek
 import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -81,7 +82,7 @@ object DetailIcons {
     val nakshatra: ImageVector = Icons.Outlined.AutoAwesome
     val yoga: ImageVector = Icons.Outlined.AllInclusive
     val karana: ImageVector = Icons.Outlined.HourglassEmpty
-    val vara: ImageVector = Icons.Outlined.CalendarToday
+    val vara: ImageVector = Icons.Outlined.ViewWeek
     val month: ImageVector = Icons.Outlined.DateRange
     val paksha: ImageVector = Icons.Outlined.Contrast
     val sunSign: ImageVector = Icons.Outlined.WbSunny
@@ -186,6 +187,7 @@ fun MoonPhase(tithi: Int, size: Dp, lit: Color = Color(0xFFFFF7E0), dark: Color 
             close()
         }
         drawPath(p, lit)
+        drawCircle(lit.copy(alpha = 0.6f), r - 1f, c, style = Stroke(width = 2f))
     }
 }
 
