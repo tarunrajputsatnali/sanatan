@@ -44,6 +44,14 @@ object FestivalArt {
         "christmas" to Motif.TREE, "valentines_day" to Motif.HEART,
         "new_year" to Motif.FIREWORKS, "new_years_eve" to Motif.FIREWORKS,
         "gandhi_jayanti" to Motif.GLASSES, "easter" to Motif.EGG,
+        "pongal" to Motif.SUN, "uttarayan" to Motif.KITE, "magh_bihu" to Motif.FIRE,
+        "vishu" to Motif.KALASH, "puthandu" to Motif.KALASH, "bohag_bihu" to Motif.SUN, "cheti_chand" to Motif.KALASH,
+        "onam" to Motif.LOTUS, "phulera_dooj" to Motif.COLOURS, "rang_panchami" to Motif.COLOURS,
+        "maha_navami" to Motif.DANDIYA, "kalabhairav_jayanti" to Motif.TRISHUL, "sawan_somwar" to Motif.TRISHUL,
+        "shakambhari_purnima" to Motif.MOON, "guru_ravidas_jayanti" to Motif.MOON, "kabir_jayanti" to Motif.MOON,
+        "ganga_saptami" to Motif.KALASH, "hariyali_amavasya" to Motif.LOTUS, "parshuram_jayanti" to Motif.BOW,
+        "army_day" to Motif.FLAG, "martyrs_day" to Motif.FLAG, "bhagat_singh_shaheed_diwas" to Motif.FLAG,
+        "kargil_vijay_diwas" to Motif.FLAG, "air_force_day" to Motif.FLAG, "navy_day" to Motif.FLAG, "vijay_diwas" to Motif.FLAG,
     )
     private val byRecurring = mapOf(
         "PURNIMA" to Motif.MOON, "PRADOSH" to Motif.TRISHUL, "MASIK_SHIVARATRI" to Motif.TRISHUL,

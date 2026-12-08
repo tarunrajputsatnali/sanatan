@@ -104,8 +104,8 @@ class PanchangRepository(context: Context) {
 
     /** Upcoming observances of both calendars from [from], in date order. */
     suspend fun upcomingAll(p: Place, from: LocalDate, count: Int): List<Observance> {
-        val first = observances(p, from.year).filter { it.date >= from }
-        val list = if (first.size >= count * 3) first else first + observances(p, from.year + 1)
+        val first = observances(p, from.year).filter { it.date >= from && !it.minor }
+        val list = if (first.size >= count * 3) first else first + observances(p, from.year + 1).filter { !it.minor }
         return list.take(count * 3)
     }
 
@@ -130,7 +130,7 @@ class PanchangRepository(context: Context) {
     /** Month grid with festival dots (needs the year's observances). */
     suspend fun month(p: Place, year: Int, month: Int): List<MonthCell> {
         val cells = monthTithis(p, year, month)
-        val obs = observances(p, year).map { it.date }.toSet()
+        val obs = observances(p, year).filter { !it.minor }.map { it.date }.toSet()
         return cells.map { it.copy(hasObservance = it.date in obs) }
     }
 
@@ -169,7 +169,7 @@ class PanchangRepository(context: Context) {
 
     companion object {
         /** Bump whenever the core's results can change, so stale cached dates are not shown. */
-        const val ENGINE_VERSION = "core-2026-12-08b"
+        const val ENGINE_VERSION = "core-2026-12-08c"
         const val TAG = "SanatanTiming"
     }
 }
@@ -180,18 +180,19 @@ private data class ObsDto(
     val nameEn: String, val nameHi: String, val aboutEn: String, val aboutHi: String, val ruleEn: String,
     val date: String, val endDate: String? = null,
     val start: Long? = null, val end: Long? = null, val paranaStart: Long? = null, val paranaEnd: Long? = null,
+    val minor: Boolean = false,
 ) {
     fun toObservance() = Observance(
         key, id, recurring?.let { RecurringType.valueOf(it) }, Category.valueOf(category), nameEn, nameHi, aboutEn, aboutHi, ruleEn,
         LocalDate.parse(date), endDate?.let { LocalDate.parse(it) },
         start?.let { Instant.fromEpochMilliseconds(it) }, end?.let { Instant.fromEpochMilliseconds(it) },
-        paranaStart?.let { Instant.fromEpochMilliseconds(it) }, paranaEnd?.let { Instant.fromEpochMilliseconds(it) },
+        paranaStart?.let { Instant.fromEpochMilliseconds(it) }, paranaEnd?.let { Instant.fromEpochMilliseconds(it) }, minor,
     )
     companion object {
         fun of(o: Observance) = ObsDto(
             o.key, o.id, o.recurring?.name, o.category.name, o.nameEn, o.nameHi, o.aboutEn, o.aboutHi, o.ruleEn,
             o.date.toString(), o.endDate?.toString(), o.start?.toEpochMilliseconds(), o.end?.toEpochMilliseconds(),
-            o.paranaStart?.toEpochMilliseconds(), o.paranaEnd?.toEpochMilliseconds(),
+            o.paranaStart?.toEpochMilliseconds(), o.paranaEnd?.toEpochMilliseconds(), o.minor,
         )
     }
 }

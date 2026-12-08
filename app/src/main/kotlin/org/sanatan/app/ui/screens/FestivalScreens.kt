@@ -44,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -152,7 +153,7 @@ private fun FestivalRow(o: Observance, hasReminder: Boolean, onClick: () -> Unit
     val shape = RoundedCornerShape(14.dp)
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White).border(1.dp, Sanatan.Border, shape)
-            .clickable(onClick = onClick).padding(12.dp),
+            .clickable(onClick = onClick).then(if (o.minor) Modifier.alpha(0.6f).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier.padding(12.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
@@ -262,5 +263,7 @@ fun genericName(o: Observance, lang: Lang): String = when (o.recurring?.name) {
     "EKADASHI" -> if (lang == Lang.HI) "एकादशी" else "Ekadashi"
     "PRADOSH" -> if (lang == Lang.HI) "प्रदोष व्रत" else "Pradosh Vrat"
     "SANKRANTI" -> if (lang == Lang.HI) "संक्रांति" else "Sankranti"
+    "PURNIMA" -> if (lang == Lang.HI) "पूर्णिमा" else "Purnima"
+    "AMAVASYA" -> if (lang == Lang.HI) "अमावस्या" else "Amavasya"
     else -> if (lang == Lang.HI) o.nameHi else o.nameEn
 }

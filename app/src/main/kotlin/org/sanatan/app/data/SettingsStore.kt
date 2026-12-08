@@ -63,7 +63,7 @@ enum class NotifyType(val en: String, val hi: String) {
 
     companion object {
         /** Which setting covers an observance; null for ones never announced (periods, Panchak). */
-        fun of(o: org.sanatan.core.festival.Observance): NotifyType? = when (o.recurring?.name) {
+        fun of(o: org.sanatan.core.festival.Observance): NotifyType? = if (o.minor) null else when (o.recurring?.name) {
             "EKADASHI" -> EKADASHI
             "PURNIMA" -> PURNIMA
             "AMAVASYA" -> AMAVASYA

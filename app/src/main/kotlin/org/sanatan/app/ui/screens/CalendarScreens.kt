@@ -226,7 +226,7 @@ fun AnnualScreen(nav: NavController, year: Int) {
             // Months draw at once; festival marks and Hindu months fill in when ready.
             val list = obs.orEmpty()
             val marked = list.filter {
-                it.category != Category.PERIOD && when (filter) {
+                it.category != Category.PERIOD && !it.minor && when (filter) {
                     1 -> it.category != Category.VRAT && it.category != Category.GREGORIAN
                     2 -> it.category == Category.VRAT
                     3 -> it.category == Category.GREGORIAN

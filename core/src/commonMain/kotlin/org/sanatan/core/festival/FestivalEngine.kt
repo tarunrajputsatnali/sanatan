@@ -12,7 +12,10 @@ import kotlin.math.floor
 import kotlin.time.Instant
 
 /** Recurring observance types, used for "remind me every ..." rules. */
-enum class RecurringType { EKADASHI, PURNIMA, AMAVASYA, PRADOSH, SANKASHTI, VINAYAKA, MASIK_SHIVARATRI, SANKRANTI, PANCHAK }
+enum class RecurringType {
+    EKADASHI, PURNIMA, AMAVASYA, PRADOSH, SANKASHTI, VINAYAKA, MASIK_SHIVARATRI, SANKRANTI, PANCHAK,
+    KALASHTAMI, SKANDA_SHASHTHI, MASIK_DURGASHTAMI,
+}
 
 /** One dated observance in one place. */
 data class Observance(
@@ -35,6 +38,8 @@ data class Observance(
     /** Ekadashi only: window to break the fast on the next day. */
     val paranaStart: Instant? = null,
     val paranaEnd: Instant? = null,
+    /** A smaller observance: listed, but shown lighter and without dots, marks or notifications. */
+    val minor: Boolean = false,
 )
 
 /**
@@ -174,10 +179,10 @@ class FestivalEngine(private val engine: PanchangEngine) {
         val out = ArrayList<Observance>()
         fun monthOf(d: LocalDate, k: Kala) = engine.lunarMonthAt(engine.kalaTime(d, k) ?: engine.kalaTime(d, Kala.SUNRISE)!!)
         fun add(type: RecurringType, d: LocalDate, en: String, hi: String, aboutEn: String, aboutHi: String, rule: String, k: Kala,
-                parana: Pair<Instant, Instant>? = null) {
+                parana: Pair<Instant, Instant>? = null, minor: Boolean = false) {
             val s = span(d, k)
             out += Observance("${type.name.lowercase()}@$d", type.name.lowercase(), type, Category.VRAT, en, hi, aboutEn, aboutHi, rule, d,
-                start = s?.first, end = s?.second, paranaStart = parana?.first, paranaEnd = parana?.second)
+                start = s?.first, end = s?.second, paranaStart = parana?.first, paranaEnd = parana?.second, minor = minor)
         }
         // Ekadashi (Smarta: Ekadashi at sunrise; the first day if it holds at two sunrises).
         for (t in intArrayOf(11, 26)) for (d in matchDays(t, Kala.SUNRISE, from, to)) {
@@ -191,12 +196,43 @@ class FestivalEngine(private val engine: PanchangEngine) {
                 "सूर्योदय से भगवान विष्णु का व्रत, अगले दिन पारण समय में खोला जाता है।",
                 "Ekadashi at sunrise (Smarta).", Kala.SUNRISE, parana(d))
         }
-        for (d in matchDays(15, Kala.PRADOSH, from, to)) add(RecurringType.PURNIMA, d, "Purnima Vrat", "पूर्णिमा व्रत",
-            "Full moon fast and Satyanarayan puja in many homes.", "पूर्णिमा का व्रत, कई घरों में सत्यनारायण पूजा।",
-            "Purnima prevailing in the evening.", Kala.PRADOSH)
-        for (d in matchDays(30, Kala.SUNRISE, from, to)) add(RecurringType.AMAVASYA, d, "Amavasya", "अमावस्या",
-            "New moon day for ancestor offerings and charity.", "पितरों के तर्पण और दान का दिन।",
-            "Amavasya at sunrise.", Kala.SUNRISE)
+        // Purnima and Amavasya carry their month name, North Indian style (e.g. "Paush Purnima").
+        for (d in matchDays(15, Kala.PRADOSH, from, to)) {
+            val m = monthOf(d, Kala.PRADOSH)
+            val (en, hi) = monthName(m.amantaIndex, m.adhik)
+            add(RecurringType.PURNIMA, d, "$en Purnima", "$hi पूर्णिमा",
+                "Full moon fast and Satyanarayan puja in many homes; holy dip and charity.",
+                "पूर्णिमा का व्रत, कई घरों में सत्यनारायण पूजा; स्नान और दान।",
+                "Purnima prevailing in the evening.", Kala.PRADOSH)
+        }
+        for (d in matchDays(30, Kala.SUNRISE, from, to)) {
+            val m = monthOf(d, Kala.SUNRISE)
+            val (mEn, mHi) = monthName(if (m.adhik) m.amantaIndex else (m.amantaIndex + 1) % 12, m.adhik)
+            val w = (d.dayOfWeek.ordinal + 1) % 7
+            val (en, hi) = when (w) {
+                1 -> "Somvati Amavasya ($mEn)" to "सोमवती अमावस्या ($mHi)"
+                6 -> "Shani Amavasya ($mEn)" to "शनि अमावस्या ($mHi)"
+                else -> "$mEn Amavasya" to "$mHi अमावस्या"
+            }
+            add(RecurringType.AMAVASYA, d, en, hi,
+                "New moon day for ancestor offerings and charity.", "पितरों के तर्पण और दान का दिन।",
+                "Amavasya at sunrise; the month is named the North Indian way.", Kala.SUNRISE)
+        }
+        for (d in matchDays(23, Kala.NISHITA, from, to)) {
+            if (monthOf(d, Kala.NISHITA).let { it.amantaIndex == 7 && !it.adhik }) continue // Kalabhairav Jayanti instead
+            add(RecurringType.KALASHTAMI, d, "Kalashtami", "कालाष्टमी",
+                "Monthly worship of Kala Bhairav on Krishna Ashtami.", "कृष्ण अष्टमी को काल भैरव की मासिक पूजा।",
+                "Krishna Ashtami prevailing at midnight.", Kala.NISHITA, minor = true)
+        }
+        for (d in matchDays(6, Kala.SUNRISE, from, to)) add(RecurringType.SKANDA_SHASHTHI, d, "Skanda Shashthi", "स्कंद षष्ठी",
+            "Monthly fast for Lord Kartikeya (Skanda, Murugan).", "भगवान कार्तिकेय (स्कंद) का मासिक व्रत।",
+            "Shukla Shashthi at sunrise.", Kala.SUNRISE, minor = true)
+        for (d in matchDays(8, Kala.SUNRISE, from, to)) {
+            if (monthOf(d, Kala.SUNRISE).let { !it.adhik && (it.amantaIndex == 6 || it.amantaIndex == 0) }) continue // Navratri Ashtami
+            add(RecurringType.MASIK_DURGASHTAMI, d, "Masik Durgashtami", "मासिक दुर्गाष्टमी",
+                "Monthly fast for Goddess Durga on Shukla Ashtami.", "शुक्ल अष्टमी को माँ दुर्गा का मासिक व्रत।",
+                "Shukla Ashtami at sunrise.", Kala.SUNRISE, minor = true)
+        }
         val pradoshEn = listOf("Ravi Pradosh", "Som Pradosh", "Bhauma Pradosh", "Budha Pradosh", "Guru Pradosh", "Shukra Pradosh", "Shani Pradosh")
         val pradoshHi = listOf("रवि प्रदोष", "सोम प्रदोष", "भौम प्रदोष", "बुध प्रदोष", "गुरु प्रदोष", "शुक्र प्रदोष", "शनि प्रदोष")
         for (t in intArrayOf(13, 28)) for (d in matchDays(t, Kala.PRADOSH, from, to)) {
@@ -225,8 +261,55 @@ class FestivalEngine(private val engine: PanchangEngine) {
                 "The Sun enters ${Catalog.SIGN_EN[sign]}.", "सूर्य का ${Catalog.SIGN_HI[sign]} राशि में प्रवेश।",
                 "Day of the Sun's sidereal ingress; the next day if after sunset.", d, start = jdToInstant(t), end = jdToInstant(t))
         }
+        out += sawanSomwar(year)
+        onam(year)?.let { out += it }
         out += panchak(year)
         return out
+    }
+
+    private fun monthName(i: Int, adhik: Boolean): Pair<String, String> {
+        val en = SHORT_MONTH_EN[i]
+        val hi = SHORT_MONTH_HI[i]
+        return if (adhik) "Adhik $en" to "अधिक $hi" else en to hi
+    }
+
+    /** Mondays of the North Indian Shravan month (Krishna Pratipada after Ashadha Purnima to Shravan Purnima). */
+    private fun sawanSomwar(year: Int): List<Observance> {
+        val out = ArrayList<Observance>()
+        var d = LocalDate(year, 6, 1)
+        while (d.dayOfWeek != kotlinx.datetime.DayOfWeek.MONDAY) d = d.plus(DatePeriod(days = 1))
+        var n = 0
+        while (d.monthNumber <= 9) {
+            val sr = engine.frame(d).sunrise
+            val m = engine.lunarMonthAt(sr)
+            val paksha = engine.tithiAt(sr).paksha
+            if (!m.adhik && m.purnimantaIndex(paksha) == 4) {
+                n++
+                out += Observance("sawan_somwar@$d", "sawan_somwar", null, Category.VRAT,
+                    "${ORD_EN[n - 1]} Sawan Somwar Vrat", "${ORD_HI[n - 1]} सावन सोमवार व्रत",
+                    "Monday fast for Lord Shiva in the holy month of Sawan.", "सावन के पवित्र महीने में भगवान शिव का सोमवार व्रत।",
+                    "Mondays of Shravan, North Indian month (Purnimanta).", d)
+            }
+            d = d.plus(DatePeriod(days = 7))
+        }
+        return out
+    }
+
+    /** Thiruvonam: the Moon in Shravana nakshatra at sunrise during the solar month of Simha (Chingam). */
+    private fun onam(year: Int): Observance? {
+        var d = LocalDate(year, 8, 10)
+        val end = LocalDate(year, 9, 25)
+        while (d <= end) {
+            val sr = engine.frame(d).sunrise
+            if (floor(engine.siderealSun(sr) / 30).toInt() == 4 && engine.nakshatraAt(sr) == 21) {
+                return Observance("onam@$d", "onam", null, Category.FESTIVAL, "Onam (Thiruvonam)", "ओणम (तिरुवोणम)",
+                    "Kerala's harvest festival welcoming King Mahabali, with pookalam and sadya.",
+                    "केरल का फसल उत्सव, राजा महाबली के स्वागत में पूकलम और सद्या।",
+                    "Shravana (Thiruvonam) nakshatra at sunrise in the solar month of Simha (Chingam).", d)
+            }
+            d = d.plus(DatePeriod(days = 1))
+        }
+        return null
     }
 
     /** Panchak: the Moon in sidereal 300..360 degrees (Dhanishta second half to Revati). */
@@ -276,7 +359,19 @@ class FestivalEngine(private val engine: PanchangEngine) {
     }
 
     fun year(year: Int): List<Observance> = yearCache.getOrPut(year) {
-        (catalogObservances(year) + recurring(year)).sortedWith(compareBy({ it.date }, { it.category.ordinal }))
+        val cat = catalogObservances(year)
+        // A named festival on a Purnima or Amavasya replaces the plain monthly entry of that day.
+        val named = cat.filter { it.nameEn.contains("Purnima") || it.nameEn.contains("Amavasya") || it.id == "diwali" || it.id == "holika_dahan" }
+            .map { it.date }.toSet()
+        val rec = recurring(year).filter {
+            !((it.recurring == RecurringType.PURNIMA || it.recurring == RecurringType.AMAVASYA) && it.date in named)
+        }.map {
+            // The evening Purnima fast can fall a day before the named festival (kept at sunrise): call it the fast.
+            val near = it.recurring == RecurringType.PURNIMA &&
+                (it.date.plus(DatePeriod(days = 1)) in named || it.date.minus(DatePeriod(days = 1)) in named)
+            if (near) it.copy(nameEn = "${it.nameEn} Vrat", nameHi = "${it.nameHi} व्रत") else it
+        }
+        (cat + rec).sortedWith(compareBy({ it.date }, { it.category.ordinal }))
     }
 
     fun on(date: LocalDate): List<Observance> =
@@ -284,6 +379,15 @@ class FestivalEngine(private val engine: PanchangEngine) {
 
     fun upcoming(from: LocalDate, count: Int): List<Observance> =
         (year(from.year) + year(from.year + 1)).filter { it.date >= from }.take(count)
+
+    private companion object {
+        val ORD_EN = listOf("First", "Second", "Third", "Fourth", "Fifth")
+        val ORD_HI = listOf("पहला", "दूसरा", "तीसरा", "चौथा", "पाँचवाँ")
+        val SHORT_MONTH_EN = listOf("Chaitra", "Vaishakh", "Jyeshtha", "Ashadha", "Shravan", "Bhadrapad", "Ashwin",
+            "Kartik", "Margashirsha", "Paush", "Magh", "Phalgun")
+        val SHORT_MONTH_HI = listOf("चैत्र", "वैशाख", "ज्येष्ठ", "आषाढ़", "श्रावण", "भाद्रपद", "आश्विन",
+            "कार्तिक", "मार्गशीर्ष", "पौष", "माघ", "फाल्गुन")
+    }
 
     @Suppress("unused")
     private fun tithiNumber(t: Double) = Tithi(floor(engine.elongation(t) / 12).toInt() + 1)

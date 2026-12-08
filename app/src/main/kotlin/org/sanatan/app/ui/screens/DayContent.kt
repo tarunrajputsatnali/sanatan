@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.sanatan.app.ui.components.DetailIcons
@@ -117,11 +118,11 @@ fun DayBody(nav: NavController, date: LocalDate, isToday: Boolean, header: @Comp
                     Text("${f.samvat(p)} · ${str.shakaSamvat} ${f.num(p.shakaSamvat)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
                 }
                 Spacer(Modifier.width(12.dp))
-                val motif = org.sanatan.app.ui.components.FestivalArt.forDay(data.observances)
+                val motif = org.sanatan.app.ui.components.FestivalArt.forDay(data.observances.filter { !it.minor })
                 if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 64.dp)
                 else MoonPhase(p.tithis.first().value.number, 52.dp)
             }
-            for (o in data.observances.filter { it.recurring?.name != "PANCHAK" }) {
+            for (o in data.observances.filter { it.recurring?.name != "PANCHAK" && !it.minor }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(DetailIcons.category(o.category.name), null, tint = Color(0xFFE0ECFF), modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
@@ -273,10 +274,11 @@ fun ObservanceList(nav: NavController, list: List<Observance>, showDate: Boolean
                 Modifier.fillMaxWidth().clickableRow { nav.navigate(Routes.festival(o.key)) }.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconBadge(DetailIcons.category(o.category.name), size = 32.dp)
+                Box(if (o.minor) Modifier.alpha(0.55f) else Modifier) { IconBadge(DetailIcons.category(o.category.name), size = 32.dp) }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall)
+                    if (o.minor) Text(o.title(f.lang), style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
+                    else Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall)
                     if (showDate) Text(f.longDate(o.date), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                     else o.endDate?.let { Text("${f.shortDate(o.date)} – ${f.shortDate(it)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted) }
                     if (!showDate) observanceWindow(o, f)?.let {
