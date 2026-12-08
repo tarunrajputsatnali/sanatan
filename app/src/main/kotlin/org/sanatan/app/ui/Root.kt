@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -77,12 +78,12 @@ object Routes {
 }
 
 @Composable
-fun Root() {
+fun Root(startRoute: String? = null) {
     val a = app()
     val state by a.settings.settings.collectAsStateWithLifecycle(initialValue = null)
     val s = state ?: return
     CompositionLocalProvider(LocalSettings provides s, LocalFormat provides Format(s)) {
-        if (!s.onboarded) OnboardingScreen() else Main()
+        if (!s.onboarded) OnboardingScreen() else Main(startRoute)
     }
 }
 
@@ -97,8 +98,10 @@ private val tabs = listOf(
 )
 
 @Composable
-private fun Main() {
+private fun Main(startRoute: String?) {
     val nav = rememberNavController()
+    val extra = startRoute?.takeIf { it != Routes.TODAY && it.isNotBlank() }
+    LaunchedEffect(extra) { if (extra != null) nav.navigate(extra) { launchSingleTop = true } }
     Scaffold(containerColor = Sanatan.PageBottom, bottomBar = { BottomBar(nav) }) { padding ->
         NavHost(nav, startDestination = Routes.TODAY, modifier = Modifier.padding(padding)) {
             composable(Routes.TODAY) { TodayScreen(nav) }
