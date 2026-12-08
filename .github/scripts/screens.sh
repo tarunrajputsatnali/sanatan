@@ -101,5 +101,33 @@ sleep 8
 adb shell input swipe 540 1800 540 500 400
 sleep 2
 tap_text "What to notify" && shot en_settings_notify 3
+tap_text "What to notify"
+tap_text "When to notify" && shot en_settings_when 3
+tap_text "7:00 AM" && shot en_time_picker 3
+adb shell input keyevent KEYCODE_BACK
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang hi --es route settings
+sleep 8
+adb shell input swipe 540 1800 540 500 400
+sleep 2
+shot hi_settings_advanced 2
+tap_text "कब सूचित करें" && shot hi_settings_when 3
+
+# Re-tapping a tab returns it to its first screen
+tap_desc() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  local b
+  b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -F "content-desc=\"$1\"" | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+  [ -n "$b" ] || { echo "no '$1' on screen"; return 1; }
+  set -- $b
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+}
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang en --es route today
+sleep 8
+adb shell input tap 324 2230; sleep 3
+tap_desc "Next month"; sleep 1; tap_desc "Next month"; sleep 1; tap_desc "Next month"
+shot en_calendar_lost 3
+adb shell input tap 324 2230; shot en_calendar_retap 3
 adb logcat -d -t 400 '*:E' > shots/logcat-errors.txt || true
 ls -la shots

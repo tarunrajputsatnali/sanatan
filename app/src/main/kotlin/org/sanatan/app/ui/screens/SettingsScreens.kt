@@ -28,6 +28,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -70,6 +72,9 @@ import org.sanatan.app.ui.components.ExpandableCard
 import org.sanatan.app.ui.components.IconBadge
 import org.sanatan.app.ui.components.IconTint
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.Bedtime
+import org.sanatan.app.notify.DailyNotifier
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Pin
 import androidx.compose.material.icons.outlined.Schedule
@@ -129,26 +134,52 @@ fun SettingsScreen(nav: NavController) {
                     }
                 }
             }
-            SectionTitle(f.str.settings)
+            SectionTitle(f.str.display)
             SCard {
                 ToggleRow(Icons.Outlined.Schedule, f.str.timeFormat, s.use24h) { scope.launch { a.settings.setUse24h(it) } }
                 if (s.lang == Lang.HI) {
                     Divider()
                     ToggleRow(Icons.Outlined.Pin, f.str.devanagariDigits, s.devanagariDigits) { scope.launch { a.settings.setDevanagariDigits(it) } }
                 }
-                Divider()
-                ToggleRow(Icons.Outlined.NotificationsNone, f.str.notifications, hasNotificationPermission(ctx)) {
+            }
+            SectionTitle(f.str.advancedSettings)
+            SCard {
+                ToggleRow(Icons.Outlined.NotificationsNone, f.str.allowNotifications, hasNotificationPermission(ctx)) {
                     if (it) requestNotificationPermission(ctx)
                     else ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
                 }
             }
-            SectionTitle(if (s.lang == Lang.HI) "स्वचालित सूचनाएँ" else "Automatic notifications")
+            Spacer(Modifier.height(10.dp))
+            var picking by remember { mutableStateOf<Boolean?>(null) } // true: on the day, false: day before
             ExpandableCard(
-                title = if (s.lang == Lang.HI) "क्या सूचित करें" else "What to notify",
-                icon = Icons.Outlined.NotificationsNone,
-                subtitle = if (s.lang == Lang.HI) "सुबह 7 बजे, और विशेष दिन से पहले शाम 6 बजे" else "7 AM daily, and 6 PM before special days",
+                title = f.str.whenToNotify,
+                icon = Icons.Outlined.Schedule,
+                subtitle = listOf(
+                    f.str.onTheDay + " " + (if (s.morningOn) clock(s.morningMin, f) else f.str.off),
+                    f.str.dayBefore + " " + (if (s.eveningOn) clock(s.eveningMin, f) else f.str.off),
+                ).joinToString(" · "),
             ) {
+                WhenRow(Icons.Outlined.WbSunny, f.str.onTheDay, f.str.onTheDayNote, s.morningOn, clock(s.morningMin, f),
+                    onToggle = { on -> scope.launch { a.settings.setNotify(org.sanatan.app.data.NotifyType.MORNING, on); DailyNotifier.reschedule(ctx) } },
+                    onPick = { picking = true })
+                Divider()
+                WhenRow(Icons.Outlined.Bedtime, f.str.dayBefore, f.str.dayBeforeNote, s.eveningOn, clock(s.eveningMin, f),
+                    onToggle = { on -> scope.launch { a.settings.setEveningOn(on); DailyNotifier.reschedule(ctx) } },
+                    onPick = { picking = false })
+            }
+            picking?.let { morning ->
+                TimeDialog(if (morning) s.morningMin else s.eveningMin, s.use24h, onDismiss = { picking = null }) { m ->
+                    picking = null
+                    scope.launch {
+                        if (morning) a.settings.setMorningMin(m) else a.settings.setEveningMin(m)
+                        DailyNotifier.reschedule(ctx)
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            ExpandableCard(title = f.str.whatToNotify, icon = Icons.Outlined.NotificationsNone, subtitle = f.str.whatToNotifyNote) {
                 for (t in org.sanatan.app.data.NotifyType.entries) {
+                    if (t == org.sanatan.app.data.NotifyType.MORNING) continue
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(if (s.lang == Lang.HI) t.hi else t.en, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         Switch(checked = s.notifies(t), onCheckedChange = { on -> scope.launch { a.settings.setNotify(t, on) } },
@@ -156,7 +187,7 @@ fun SettingsScreen(nav: NavController) {
                     }
                 }
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(10.dp))
             ExpandableCard(title = f.str.about, icon = Icons.Outlined.Info, subtitle = "Sanatan ${versionName(ctx)} · AGPL-3.0") {
                 Text(f.str.aboutText, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))
@@ -168,6 +199,46 @@ fun SettingsScreen(nav: NavController) {
             }
         }
     }
+}
+
+/** "7:00 AM" / "07:00" / "7:00 पूर्वाह्न" for minutes after midnight. */
+private fun clock(min: Int, f: org.sanatan.app.ui.Format): String {
+    val h24 = min / 60; val mm = (min % 60).toString().padStart(2, '0')
+    val s = if (f.settings.use24h) "${h24.toString().padStart(2, '0')}:$mm" else {
+        val h = if (h24 % 12 == 0) 12 else h24 % 12
+        val ampm = if (f.lang == Lang.HI) (if (h24 < 12) "पूर्वाह्न" else "अपराह्न") else (if (h24 < 12) "AM" else "PM")
+        "$h:$mm $ampm"
+    }
+    return f.digits(s)
+}
+
+@Composable
+private fun WhenRow(icon: ImageVector, label: String, note: String, on: Boolean, time: String, onToggle: (Boolean) -> Unit, onPick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBadge(icon)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+            if (on) Text(time, style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700,
+                modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(Sanatan.Blue50)
+                    .clickable(onClick = onPick).padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+        Switch(checked = on, onCheckedChange = onToggle, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
+    }
+}
+
+@Composable
+private fun TimeDialog(min: Int, is24: Boolean, onDismiss: () -> Unit, onSet: (Int) -> Unit) {
+    val f = LocalFormat.current
+    val state = androidx.compose.material3.rememberTimePickerState(min / 60, min % 60, is24)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onSet(state.hour * 60 + state.minute) }) { Text(f.str.ok) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(f.str.cancel) } },
+        text = { androidx.compose.material3.TimePicker(state = state) },
+        containerColor = Color.White,
+    )
 }
 
 private fun versionName(ctx: Context): String =

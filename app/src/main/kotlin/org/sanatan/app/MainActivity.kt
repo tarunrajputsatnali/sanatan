@@ -53,7 +53,9 @@ class MainActivity : ComponentActivity() {
             }
             // Shows the full-screen reminder alarm.
             "alarm" -> {
-                startActivity(org.sanatan.app.notify.AlarmActivity.intent(this, 1, "Mokshada Ekadashi tomorrow", "Fast begins at sunrise, 7:11 AM. Parana Monday 7:12 to 9:16 AM."))
+                val hi = runBlocking { a.settings.current().lang } == Lang.HI
+                startActivity(if (hi) org.sanatan.app.notify.AlarmActivity.intent(this, 1, "मोक्षदा एकादशी कल", "व्रत सूर्योदय (7:11 पूर्वाह्न) से। पारण सोमवार 7:12 से 9:16 पूर्वाह्न।")
+                    else org.sanatan.app.notify.AlarmActivity.intent(this, 1, "Mokshada Ekadashi tomorrow", "Fast begins at sunrise, 7:11 AM. Parana Monday 7:12 to 9:16 AM."))
             }
         }
         return intent.getStringExtra("route")

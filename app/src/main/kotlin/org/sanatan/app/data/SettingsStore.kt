@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -42,13 +43,21 @@ data class AppSettings(
     val onboarded: Boolean = false,
     /** Automatic notification types the user turned off. */
     val notifyOff: Set<NotifyType> = emptySet(),
+    /** On-the-day notification time, minutes after local midnight (default 7 AM). */
+    val morningMin: Int = 7 * 60,
+    /** Day-before notification time, minutes after local midnight (default 6 PM). */
+    val eveningMin: Int = 18 * 60,
+    val eveningOn: Boolean = true,
 ) {
     fun notifies(t: NotifyType) = t !in notifyOff
+    /** The on-the-day notification (good morning, today's days and Muhurat). */
+    val morningOn get() = notifies(NotifyType.MORNING)
 }
 
 /** Kinds of automatic notification, each of which can be turned off in Settings. */
 enum class NotifyType(val en: String, val hi: String) {
-    MORNING("Good morning, with today's Muhurat (7 AM)", "सुप्रभात और आज का मुहूर्त (सुबह 7 बजे)"),
+    /** Stored here for compatibility; shown in Settings as the "On the day" switch, not in the list. */
+    MORNING("On the day", "उसी दिन"),
     FESTIVALS("Hindu festivals", "हिंदू त्योहार"),
     EKADASHI("Ekadashi", "एकादशी"),
     PURNIMA("Purnima", "पूर्णिमा"),
@@ -97,6 +106,9 @@ class SettingsStore(private val context: Context) {
         val digits = booleanPreferencesKey("devanagari_digits")
         val onboarded = booleanPreferencesKey("onboarded")
         val notifyOff = stringPreferencesKey("notify_off")
+        val morningMin = intPreferencesKey("morning_min")
+        val eveningMin = intPreferencesKey("evening_min")
+        val eveningOn = booleanPreferencesKey("evening_on")
     }
 
     private fun read(p: Preferences) = AppSettings(
@@ -110,6 +122,9 @@ class SettingsStore(private val context: Context) {
         devanagariDigits = p[K.digits] ?: false,
         onboarded = p[K.onboarded] ?: false,
         notifyOff = p[K.notifyOff].orEmpty().split(',').mapNotNull { n -> runCatching { NotifyType.valueOf(n) }.getOrNull() }.toSet(),
+        morningMin = p[K.morningMin] ?: (7 * 60),
+        eveningMin = p[K.eveningMin] ?: (18 * 60),
+        eveningOn = p[K.eveningOn] ?: true,
     )
 
     val settings: Flow<AppSettings> = context.dataStore.data.map(::read)
@@ -124,6 +139,9 @@ class SettingsStore(private val context: Context) {
         val off = read(prefs).notifyOff.let { if (on) it - t else it + t }
         prefs[K.notifyOff] = off.joinToString(",") { it.name }
     }
+    suspend fun setMorningMin(m: Int) = context.dataStore.edit { it[K.morningMin] = m }
+    suspend fun setEveningMin(m: Int) = context.dataStore.edit { it[K.eveningMin] = m }
+    suspend fun setEveningOn(v: Boolean) = context.dataStore.edit { it[K.eveningOn] = v }
     suspend fun setOnboarded() = context.dataStore.edit { it[K.onboarded] = true }
 
     suspend fun setPlace(p: Place) = context.dataStore.edit { prefs ->

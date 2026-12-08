@@ -81,6 +81,19 @@ class Strings(val lang: Lang) {
     val devanagariDigits get() = s("Devanagari digits", "देवनागरी अंक")
     val notifications get() = s("Notifications", "सूचनाएँ")
     val about get() = s("About", "परिचय")
+    val display get() = s("Display", "प्रदर्शन")
+    val advancedSettings get() = s("Advanced settings", "उन्नत सेटिंग्स")
+    val allowNotifications get() = s("Allow notifications", "सूचनाओं की अनुमति")
+    val whenToNotify get() = s("When to notify", "कब सूचित करें")
+    val whatToNotify get() = s("What to notify", "क्या सूचित करें")
+    val onTheDay get() = s("On the day", "उसी दिन")
+    val onTheDayNote get() = s("Good morning, today's days and Muhurat", "सुप्रभात, आज के पर्व और मुहूर्त")
+    val dayBefore get() = s("Day before", "एक दिन पहले")
+    val dayBeforeNote get() = s("What tomorrow brings, with timings", "कल क्या है, समय के साथ")
+    val off get() = s("Off", "बंद")
+    val ok get() = s("OK", "ठीक है")
+    val cancel get() = s("Cancel", "रद्द करें")
+    val whatToNotifyNote get() = s("Choose which days are announced", "चुनें किन दिनों की सूचना मिले")
     val aboutText get() = s(
         "Sanatan is free, ad-free and open source (GNU AGPL v3). Every value is calculated on your phone with the Swiss Ephemeris (Moshier) and Lahiri ayanamsa. Nothing leaves your phone.",
         "सनातन निःशुल्क, विज्ञापन-रहित और ओपन सोर्स (GNU AGPL v3) है। हर गणना आपके फ़ोन पर स्विस एफ़ेमेरिस (मोशियर) और लाहिड़ी अयनांश से होती है। कोई जानकारी फ़ोन से बाहर नहीं जाती।",

@@ -33,14 +33,13 @@ import kotlin.time.Instant
 
 /**
  * Automatic notifications, no setup needed:
- *  - 6 PM: what tomorrow brings (Ekadashi, Purnima, Amavasya, festivals, national days), with time windows.
- *  - 7 AM: good morning, today's tithi and festivals, key muhurats; tap opens today's Muhurat.
- * Each kind can be turned off in Settings. One alarm is kept set: the next 7 AM or 6 PM in the city's time zone.
+ *  - Day before (default 6 PM): what tomorrow brings (Ekadashi, Purnima, Amavasya, festivals, national days), with time windows.
+ *  - On the day (default 7 AM): good morning, today's tithi and festivals, key muhurats; tap opens today's Muhurat.
+ * Both times can be changed or turned off, and each kind of day can be turned off, in Settings.
+ * One alarm is kept set: the next enabled slot in the city's time zone.
  */
 object DailyNotifier {
     const val CHANNEL = "daily"
-    private const val MORNING_MIN = 7 * 60
-    private const val EVENING_MIN = 18 * 60
     private const val EXTRA_SLOT = "slot"
 
     fun ensureChannel(context: Context) {
@@ -50,26 +49,30 @@ object DailyNotifier {
         )
     }
 
-    /** Next 7 AM or 6 PM after [now], and which it is. */
-    private fun nextSlot(now: Instant, zone: TimeZone): Pair<Instant, Boolean> {
+    /** Next enabled slot after [now], and whether it is the on-the-day one; null when both are off. */
+    private fun nextSlot(now: Instant, zone: TimeZone, s: org.sanatan.app.data.AppSettings): Pair<Instant, Boolean>? {
         val today = now.toLocalDateTime(zone).date
         val cands = listOf(0, 1).flatMap { add ->
             val d = today.plus(DatePeriod(days = add))
-            listOf((d.atStartOfDayIn(zone) + MORNING_MIN.minutes) to true, (d.atStartOfDayIn(zone) + EVENING_MIN.minutes) to false)
+            listOfNotNull(
+                if (s.morningOn) (d.atStartOfDayIn(zone) + s.morningMin.minutes) to true else null,
+                if (s.eveningOn) (d.atStartOfDayIn(zone) + s.eveningMin.minutes) to false else null,
+            )
         }
-        return cands.filter { it.first > now + 1.minutes }.minBy { it.first }
+        return cands.filter { it.first > now + 1.minutes }.minByOrNull { it.first }
     }
 
     suspend fun reschedule(context: Context) {
         val app = context.applicationContext as SanatanApp
         val s = app.settings.current()
         val am = context.getSystemService(AlarmManager::class.java) ?: return
-        val (at, morning) = nextSlot(Clock.System.now(), TimeZone.of(s.place.timeZone))
+        val slot = nextSlot(Clock.System.now(), TimeZone.of(s.place.timeZone), s)
         val pi = PendingIntent.getBroadcast(
-            context, 2, Intent(context, DailyReceiver::class.java).putExtra(EXTRA_SLOT, if (morning) "morning" else "evening"),
+            context, 2, Intent(context, DailyReceiver::class.java).putExtra(EXTRA_SLOT, if (slot?.second != false) "morning" else "evening"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         am.cancel(pi)
+        val at = slot?.first ?: return
         val t = at.toEpochMilliseconds()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi)
@@ -152,16 +155,16 @@ object DailyNotifier {
         val now = Clock.System.now()
         val local = now.toLocalDateTime(TimeZone.of(s.place.timeZone))
         val minutes = local.hour * 60 + local.minute
-        val morning = slot == "morning"
-        val target = if (morning) MORNING_MIN else EVENING_MIN
-        if (minutes in target - 5..target + 3 * 60) {
-            if (morning && s.notifies(NotifyType.MORNING)) {
-                val (t, b) = morning(context, now)
-                post(context, 7001, t, b, Routes.muhurat(local.date))
-            } else if (!morning) {
-                evening(context, now)?.let { (t, b) ->
-                    post(context, 7002, t, b, "day/${local.date.plus(DatePeriod(days = 1))}")
-                }
+        val same = s.morningMin == s.eveningMin
+        val doMorning = s.morningOn && (slot == "morning" || same) && minutes in s.morningMin - 5..s.morningMin + 3 * 60
+        val doEvening = s.eveningOn && (slot == "evening" || same) && minutes in s.eveningMin - 5..s.eveningMin + 3 * 60
+        if (doMorning) {
+            val (t, b) = morning(context, now)
+            post(context, 7001, t, b, Routes.muhurat(local.date))
+        }
+        if (doEvening) {
+            evening(context, now)?.let { (t, b) ->
+                post(context, 7002, t, b, "day/${local.date.plus(DatePeriod(days = 1))}")
             }
         }
         reschedule(context)

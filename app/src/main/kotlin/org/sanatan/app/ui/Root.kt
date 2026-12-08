@@ -1,5 +1,11 @@
 package org.sanatan.app.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.key
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -100,15 +106,17 @@ private val tabs = listOf(
 @Composable
 private fun Main(startRoute: String?) {
     val nav = rememberNavController()
+    // Tapping the tab you are already in returns it to its first screen, fresh (month, filters, scroll).
+    val resets = remember { mutableStateMapOf<String, Int>() }
     val extra = startRoute?.takeIf { it != Routes.TODAY && it.isNotBlank() }
     LaunchedEffect(extra) { if (extra != null) nav.navigate(extra) { launchSingleTop = true } }
-    Scaffold(containerColor = Sanatan.PageBottom, contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = { BottomBar(nav) }) { padding ->
+    Scaffold(containerColor = Sanatan.PageBottom, contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = { BottomBar(nav) { r -> resets[r] = (resets[r] ?: 0) + 1 } }) { padding ->
         NavHost(nav, startDestination = Routes.TODAY, modifier = Modifier.padding(padding)) {
-            composable(Routes.TODAY) { TodayScreen(nav) }
-            composable(Routes.CALENDAR) { CalendarScreen(nav) }
-            composable(Routes.FESTIVALS) { FestivalsScreen(nav) }
-            composable(Routes.REMINDERS) { RemindersScreen(nav) }
-            composable(Routes.SETTINGS) { SettingsScreen(nav) }
+            composable(Routes.TODAY) { key(resets[Routes.TODAY] ?: 0) { TodayScreen(nav) } }
+            composable(Routes.CALENDAR) { key(resets[Routes.CALENDAR] ?: 0) { CalendarScreen(nav) } }
+            composable(Routes.FESTIVALS) { key(resets[Routes.FESTIVALS] ?: 0) { FestivalsScreen(nav) } }
+            composable(Routes.REMINDERS) { key(resets[Routes.REMINDERS] ?: 0) { RemindersScreen(nav) } }
+            composable(Routes.SETTINGS) { key(resets[Routes.SETTINGS] ?: 0) { SettingsScreen(nav) } }
             composable(Routes.CITY) { CityPickerScreen(onDone = { nav.popBackStack() }) }
             composable("day/{d}") { DayScreen(nav, LocalDate.parse(it.arguments?.getString("d")!!)) }
             composable("muhurat/{d}") { MuhuratScreen(nav, LocalDate.parse(it.arguments?.getString("d")!!)) }
@@ -119,10 +127,13 @@ private fun Main(startRoute: String?) {
 }
 
 @Composable
-private fun BottomBar(nav: NavHostController) {
+private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
     val str = LocalFormat.current.str
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route
+    // The tab whose screens are showing: the last tab screen opened (inner screens such as a day keep it).
+    var activeTab by rememberSaveable { mutableStateOf(Routes.TODAY) }
+    LaunchedEffect(current) { if (tabs.any { it.route == current }) activeTab = current!! }
     Row(
         Modifier
             .fillMaxWidth()
@@ -132,16 +143,22 @@ private fun BottomBar(nav: NavHostController) {
             .padding(top = 6.dp, bottom = 8.dp, start = 4.dp, end = 4.dp),
     ) {
         for (t in tabs) {
-            val selected = current == t.route
+            val selected = activeTab == t.route
             Column(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .clickable {
-                        if (!selected) nav.navigate(t.route) {
-                            popUpTo(Routes.TODAY) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                        if (selected) {
+                            if (current != t.route) nav.popBackStack(t.route, inclusive = false)
+                            onReset(t.route)
+                        } else {
+                            activeTab = t.route
+                            nav.navigate(t.route) {
+                                popUpTo(Routes.TODAY) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
