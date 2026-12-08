@@ -40,4 +40,11 @@ class NewObservancesTest {
         assertTrue(!g.first { it.id == "army_day" }.minor)
         assertTrue(fe.year(2027).filter { it.recurring == RecurringType.KALASHTAMI }.all { it.minor })
     }
+
+    @Test fun hindiRules() {
+        val y = fe.year(2026)
+        assertEquals("मार्गशीर्ष कृष्ण अष्टमी, निशीथ काल (मध्यरात्रि) के समय व्याप्त तिथि के दिन।",
+            y.first { it.id == "kalabhairav_jayanti" }.ruleHi)
+        assertTrue(y.all { it.ruleEn.isBlank() || it.ruleHi.isNotBlank() }, y.filter { it.ruleEn.isNotBlank() && it.ruleHi.isBlank() }.joinToString { it.id })
+    }
 }

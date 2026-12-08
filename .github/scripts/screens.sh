@@ -85,6 +85,17 @@ adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang en --es demo_notify alarm
 shot en_alarm 6
 adb shell am force-stop $PKG
+# The same in Hindi
+adb shell cmd notification cancel_all 2>/dev/null || adb shell service call notification 1 || true
+adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang hi --es demo_notify daily
+sleep 8
+adb shell cmd statusbar expand-notifications
+shot hi_notifications 4
+adb shell cmd statusbar collapse
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang hi --es demo_notify alarm
+shot hi_alarm 6
+adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang en --es route settings
 sleep 8
 adb shell input swipe 540 1800 540 500 400

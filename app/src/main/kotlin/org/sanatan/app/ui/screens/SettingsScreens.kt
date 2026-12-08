@@ -164,7 +164,7 @@ fun SettingsScreen(nav: NavController) {
                     modifier = Modifier.clickable { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL))) })
                 Spacer(Modifier.height(6.dp))
                 Text(f.str.cityData, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
-                Text("Version ${versionName(ctx)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                Text((if (f.lang == Lang.HI) "संस्करण " else "Version ") + versionName(ctx), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
             }
         }
     }

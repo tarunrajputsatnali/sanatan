@@ -169,7 +169,7 @@ class PanchangRepository(context: Context) {
 
     companion object {
         /** Bump whenever the core's results can change, so stale cached dates are not shown. */
-        const val ENGINE_VERSION = "core-2026-12-08c"
+        const val ENGINE_VERSION = "core-2026-12-08d"
         const val TAG = "SanatanTiming"
     }
 }
@@ -180,19 +180,19 @@ private data class ObsDto(
     val nameEn: String, val nameHi: String, val aboutEn: String, val aboutHi: String, val ruleEn: String,
     val date: String, val endDate: String? = null,
     val start: Long? = null, val end: Long? = null, val paranaStart: Long? = null, val paranaEnd: Long? = null,
-    val minor: Boolean = false,
+    val minor: Boolean = false, val ruleHi: String = "",
 ) {
     fun toObservance() = Observance(
         key, id, recurring?.let { RecurringType.valueOf(it) }, Category.valueOf(category), nameEn, nameHi, aboutEn, aboutHi, ruleEn,
         LocalDate.parse(date), endDate?.let { LocalDate.parse(it) },
         start?.let { Instant.fromEpochMilliseconds(it) }, end?.let { Instant.fromEpochMilliseconds(it) },
-        paranaStart?.let { Instant.fromEpochMilliseconds(it) }, paranaEnd?.let { Instant.fromEpochMilliseconds(it) }, minor,
+        paranaStart?.let { Instant.fromEpochMilliseconds(it) }, paranaEnd?.let { Instant.fromEpochMilliseconds(it) }, minor, ruleHi,
     )
     companion object {
         fun of(o: Observance) = ObsDto(
             o.key, o.id, o.recurring?.name, o.category.name, o.nameEn, o.nameHi, o.aboutEn, o.aboutHi, o.ruleEn,
             o.date.toString(), o.endDate?.toString(), o.start?.toEpochMilliseconds(), o.end?.toEpochMilliseconds(),
-            o.paranaStart?.toEpochMilliseconds(), o.paranaEnd?.toEpochMilliseconds(), o.minor,
+            o.paranaStart?.toEpochMilliseconds(), o.paranaEnd?.toEpochMilliseconds(), o.minor, o.ruleHi,
         )
     }
 }

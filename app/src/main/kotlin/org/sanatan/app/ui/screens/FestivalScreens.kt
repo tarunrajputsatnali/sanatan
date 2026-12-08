@@ -240,9 +240,10 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                     }
                     DetailRow(DetailIcons.category(obs.category.name), if (f.lang == Lang.HI) "दिन" else "Day", f.longDate(obs.date))
                 }
-                if (obs.ruleEn.isNotBlank()) Spacer(Modifier.height(12.dp))
-                if (obs.ruleEn.isNotBlank()) ExpandableCard(title = f.str.rule, icon = Icons.Outlined.Info) {
-                    Text(obs.ruleEn, style = MaterialTheme.typography.bodyMedium)
+                val ruleText = if (f.lang == Lang.HI && obs.ruleHi.isNotBlank()) obs.ruleHi else obs.ruleEn
+                if (ruleText.isNotBlank()) Spacer(Modifier.height(12.dp))
+                if (ruleText.isNotBlank()) ExpandableCard(title = f.str.rule, icon = Icons.Outlined.Info) {
+                    Text(ruleText, style = MaterialTheme.typography.bodyMedium)
                 }
                 if (obs.id in DISPUTED) {
                     Spacer(Modifier.height(12.dp))
