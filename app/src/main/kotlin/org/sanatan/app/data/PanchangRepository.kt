@@ -64,7 +64,18 @@ class PanchangRepository(context: Context) {
         return block().also { Log.i(TAG, "$what ${SystemClock.elapsedRealtime() - t0} ms") }
     }
 
-    suspend fun day(p: Place, date: LocalDate): DayPanchang = withContext(worker) { timed("day $date") { engines(p).first.day(date) } }
+    /**
+     * The day view has its own thread and engine, so Today never waits behind a festival year
+     * or the background precompute (engines are not thread safe, so they are not shared).
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val dayWorker = Dispatchers.Default.limitedParallelism(1)
+    private val dayEngines = LinkedHashMap<String, PanchangEngine>()
+
+    suspend fun day(p: Place, date: LocalDate): DayPanchang = withContext(dayWorker) {
+        val e = dayEngines.getOrPut(key(p)) { if (dayEngines.size >= 3) dayEngines.remove(dayEngines.keys.first()); PanchangEngine(p) }
+        timed("day $date") { e.day(date) }
+    }
 
     // ---------------------------------------------------------------- festival years
 
