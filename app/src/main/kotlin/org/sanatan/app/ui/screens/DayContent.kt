@@ -1,6 +1,9 @@
 package org.sanatan.app.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
@@ -40,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import kotlinx.datetime.LocalDate
 import org.sanatan.app.ui.Format
@@ -73,8 +77,8 @@ fun rememberDayData(date: LocalDate, withUpcoming: Boolean): DayData? {
         val d = a.panchang.day(place, date)
         // Show the day's Panchang at once; festivals need the whole year worked out first.
         value = DayData(d, emptyList(), emptyList(), festivalsLoading = true)
-        val o = a.panchang.observancesOn(place, date)
-        val up = if (withUpcoming) a.panchang.upcoming(place, date, 12).filter { it.date > date && it.category.name != "PERIOD" && it.recurring?.name != "PANCHAK" }.take(5) else emptyList()
+        val o = a.panchang.allOn(place, date)
+        val up = if (withUpcoming) a.panchang.upcomingAll(place, date, 12).filter { it.date > date && it.category.name != "PERIOD" && it.recurring?.name != "PANCHAK" }.take(5) else emptyList()
         value = DayData(d, o, up)
     }
     return data
@@ -171,46 +175,40 @@ private fun <T> LimbRow(
     DetailRow(icon, label, value, sub, tint, bg)
 }
 
-/** Sunrise, sunset, moonrise and moonset as four tiles with their own icons. */
+/** Sunrise, sunset, moonrise and moonset in one slim bar: icon and time only. */
 @Composable
 private fun SunMoonCard(p: DayPanchang, f: Format) {
-    val str = f.str
-    Spacer(Modifier.height(12.dp))
-    SCard(padding = 12.dp) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SkyTile(SkyEvent.SUNRISE, str.sunrise, p.sunrise?.let { f.time(it) }, IconTint.Sun, IconTint.SunBg, Modifier.weight(1f))
-            SkyTile(SkyEvent.SUNSET, str.sunset, p.sunset?.let { f.time(it) }, IconTint.Sun, IconTint.SunBg, Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SkyTile(SkyEvent.MOONRISE, str.moonrise, p.moonrise?.let { f.timeOn(it, p.date) }, IconTint.Moon, IconTint.MoonBg, Modifier.weight(1f))
-            SkyTile(SkyEvent.MOONSET, str.moonset, p.moonset?.let { f.timeOn(it, p.date) }, IconTint.Moon, IconTint.MoonBg, Modifier.weight(1f))
-        }
-        val rise = p.sunrise; val set = p.sunset
-        if (rise != null && set != null) {
-            val mins = ((set - rise).inWholeMinutes).toInt()
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(str.dayLength, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.weight(1f))
-                Text(str.hoursMinutes(f.num(mins / 60), f.num(mins % 60)), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
-            }
-        }
+    Spacer(Modifier.height(10.dp))
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White)
+            .border(1.dp, Sanatan.Border, RoundedCornerShape(16.dp)).padding(horizontal = 6.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SkyItem(SkyEvent.SUNRISE, f.str.sunrise, p.sunrise?.let { f.timeShort(it) }, IconTint.Sun, Modifier.weight(1f))
+        BarDivider()
+        SkyItem(SkyEvent.SUNSET, f.str.sunset, p.sunset?.let { f.timeShort(it) }, IconTint.Sun, Modifier.weight(1f))
+        BarDivider()
+        SkyItem(SkyEvent.MOONRISE, f.str.moonrise, p.moonrise?.let { f.timeShort(it) }, IconTint.Moon, Modifier.weight(1f))
+        BarDivider()
+        SkyItem(SkyEvent.MOONSET, f.str.moonset, p.moonset?.let { f.timeShort(it) }, IconTint.Moon, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun SkyTile(event: SkyEvent, label: String, time: String?, tint: Color, bg: Color, modifier: Modifier) {
+private fun BarDivider() { Box(Modifier.width(1.dp).height(22.dp).background(Sanatan.Border)) }
+
+@Composable
+private fun SkyItem(event: SkyEvent, label: String, time: Pair<String, String>?, tint: Color, modifier: Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(14.dp)).background(bg.copy(alpha = 0.55f)).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        modifier.semantics(mergeDescendants = true) { contentDescription = "$label ${time?.first ?: ""} ${time?.second ?: ""}" },
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-            SkyEventIcon(event, tint, Modifier.size(24.dp))
-        }
-        Spacer(Modifier.width(10.dp))
-        Column {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted, maxLines = 1)
-            Text(time ?: "—", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        SkyEventIcon(event, tint, Modifier.size(20.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(time?.first ?: "—", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        if (!time?.second.isNullOrEmpty()) {
+            Spacer(Modifier.width(2.dp))
+            Text(time!!.second, style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = Sanatan.Muted, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -268,11 +266,29 @@ fun ObservanceList(nav: NavController, list: List<Observance>, showDate: Boolean
                     Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall)
                     if (showDate) Text(f.longDate(o.date), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                     else o.endDate?.let { Text("${f.shortDate(o.date)} – ${f.shortDate(it)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted) }
+                    if (!showDate) observanceWindow(o, f)?.let {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Schedule, null, tint = Sanatan.Blue600, modifier = Modifier.size(13.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700)
+                        }
+                    }
                 }
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
             }
         }
     }
+}
+
+/** The time window that matters for an observance: tithi span, or the Ekadashi parana. */
+fun observanceWindow(o: Observance, f: Format): String? {
+    val hi = f.lang == Lang.HI
+    if (o.recurring?.name == "SANKRANTI" || o.category.name == "SANKRANTI") return o.start?.let { (if (hi) "संक्रांति " else "Sankranti at ") + f.timeOn(it, o.date) }
+    val s = o.start ?: return null
+    val e = o.end ?: return null
+    val tithi = if (hi) "तिथि ${f.timeOn(s, o.date)} – ${f.timeOn(e, o.date)}" else "Tithi ${f.timeOn(s, o.date)} – ${f.timeOn(e, o.date)}"
+    val ps = o.paranaStart; val pe = o.paranaEnd
+    return if (ps != null && pe != null) tithi + (if (hi) " · पारण ${f.weekday(ps)} ${f.range(ps, pe)}" else " · Parana ${f.weekday(ps)} ${f.range(ps, pe)}") else tithi
 }
 
 fun Modifier.clickableRow(onClick: () -> Unit): Modifier = this.then(Modifier.clickable(onClick = onClick))

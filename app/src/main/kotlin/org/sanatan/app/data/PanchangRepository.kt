@@ -43,6 +43,17 @@ class PanchangRepository {
 
     suspend fun observancesOn(p: Place, date: LocalDate): List<Observance> = withContext(worker) { engines(p).second.on(date) }
 
+    /** Hindu observances plus well-known Gregorian days on [date], for Today and notifications. */
+    suspend fun allOn(p: Place, date: LocalDate): List<Observance> =
+        observancesOn(p, date) + org.sanatan.core.festival.Gregorian.on(date)
+
+    /** Upcoming Hindu observances and Gregorian days from [from], in date order. */
+    suspend fun upcomingAll(p: Place, from: LocalDate, count: Int): List<Observance> {
+        val hindu = upcoming(p, from, count * 3)
+        val greg = (org.sanatan.core.festival.Gregorian.year(from.year) + org.sanatan.core.festival.Gregorian.year(from.year + 1)).filter { it.date >= from }
+        return (hindu + greg).sortedBy { it.date }.take(count * 3)
+    }
+
     suspend fun upcoming(p: Place, from: LocalDate, count: Int): List<Observance> =
         withContext(worker) { engines(p).second.upcoming(from, count) }
 

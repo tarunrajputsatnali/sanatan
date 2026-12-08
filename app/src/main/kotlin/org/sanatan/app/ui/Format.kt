@@ -33,6 +33,15 @@ class Format(val settings: AppSettings) {
         return digits(s)
     }
 
+    /** Short time for tight spaces: "7:01" plus "AM"/"PM" (English) or 24-hour (Hindi words are too long). */
+    fun timeShort(i: Instant): Pair<String, String> {
+        val t = i.toLocalDateTime(zone)
+        val mm = t.minute.toString().padStart(2, '0')
+        if (settings.use24h || lang == Lang.HI) return digits("${t.hour.toString().padStart(2, '0')}:$mm") to ""
+        val h = if (t.hour % 12 == 0) 12 else t.hour % 12
+        return digits("$h:$mm") to (if (t.hour < 12) "AM" else "PM")
+    }
+
     /** Time, with a short date when it falls on another day than [day]. */
     fun timeOn(i: Instant, day: LocalDate): String {
         val d = i.toLocalDateTime(zone).date

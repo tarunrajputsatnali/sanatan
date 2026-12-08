@@ -116,6 +116,9 @@ fun RemindersScreen(nav: NavController) {
                 }
             }
             SectionTitle(f.str.reminders)
+            Text(if (f.lang == Lang.HI) "अनुस्मारक अलार्म की तरह बजते हैं। त्योहारों की सामान्य सूचनाएँ अपने आप आती हैं (सेटिंग्स में बदलें)।"
+                else "Reminders ring as an alarm. Festival notifications come automatically (change them in Settings).",
+                style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(bottom = 8.dp))
             if (list.isEmpty()) {
                 Text(f.str.noReminders, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
             }

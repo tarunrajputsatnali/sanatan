@@ -2,6 +2,9 @@ package org.sanatan.app.notify
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.Notification
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -36,6 +39,8 @@ import kotlin.time.Instant
  */
 object ReminderScheduler {
     const val CHANNEL = "reminders"
+    /** Alarm-style channel: alarm sound, high importance. Channel sound cannot change later, hence the version. */
+    const val ALARM_CHANNEL = "reminder_alarms_v1"
     private const val HORIZON_DAYS = 400
 
     data class Due(val at: Instant, val reminder: Reminder, val observance: Observance)
@@ -77,7 +82,12 @@ object ReminderScheduler {
         val next = upcoming(context, Clock.System.now()).firstOrNull() ?: return
         val t = next.at.toEpochMilliseconds()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi)
+            // A real alarm clock entry: exact, shown in the status bar and lock screen like other alarms.
+            val show = PendingIntent.getActivity(
+                context, 3, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, "reminders"),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            am.setAlarmClock(AlarmManager.AlarmClockInfo(t, show), pi)
         } else {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi)
         }
@@ -93,7 +103,20 @@ object ReminderScheduler {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_DEFAULT),
         )
+        val alarm = NotificationChannel(ALARM_CHANNEL, context.getString(R.string.channel_alarms), NotificationManager.IMPORTANCE_HIGH)
+        alarm.setSound(
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
+        )
+        alarm.enableVibration(true)
+        alarm.vibrationPattern = longArrayOf(0, 600, 400, 600, 400, 600)
+        alarm.setBypassDnd(false)
+        nm.createNotificationChannel(alarm)
+        DailyNotifier.ensureChannel(context)
     }
+
+    fun canNotify(context: Context) = Build.VERSION.SDK_INT < 33 ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     /** Text such as "Ekadashi tomorrow. Fast begins at sunrise, 6:58 AM. Parana Thursday 7:01 to 9:12 AM." */
     suspend fun message(context: Context, due: Due): Pair<String, String> {
@@ -121,23 +144,42 @@ object ReminderScheduler {
         return title to body.toString()
     }
 
+    /**
+     * Rings like an alarm: alarm sound that repeats until dismissed, full screen over the lock
+     * screen when allowed, with Dismiss and Snooze (10 minutes).
+     */
     fun post(context: Context, id: Int, title: String, body: String) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
+        if (!canNotify(context)) return
         ensureChannel(context)
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java),
+            context, id, AlarmActivity.intent(context, id, title, body),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val n = NotificationCompat.Builder(context, CHANNEL)
+        val dismiss = PendingIntent.getBroadcast(
+            context, id * 10 + 1, Intent(context, AlarmActionReceiver::class.java).setAction(AlarmActionReceiver.DISMISS).putExtra("id", id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val snooze = PendingIntent.getBroadcast(
+            context, id * 10 + 2, Intent(context, AlarmActionReceiver::class.java).setAction(AlarmActionReceiver.SNOOZE)
+                .putExtra("id", id).putExtra("title", title).putExtra("body", body),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val hi = runCatching { kotlinx.coroutines.runBlocking { (context.applicationContext as SanatanApp).settings.current().lang } }.getOrNull() == Lang.HI
+        val n = NotificationCompat.Builder(context, ALARM_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setFullScreenIntent(open, true)
             .setContentIntent(open)
-            .setAutoCancel(true)
+            .setOngoing(true)
+            .addAction(0, if (hi) "बंद करें" else "Dismiss", dismiss)
+            .addAction(0, if (hi) "10 मिनट बाद" else "Snooze 10 min", snooze)
             .build()
+        n.flags = n.flags or Notification.FLAG_INSISTENT
+        @Suppress("MissingPermission")
         NotificationManagerCompat.from(context).notify(id, n)
     }
 }

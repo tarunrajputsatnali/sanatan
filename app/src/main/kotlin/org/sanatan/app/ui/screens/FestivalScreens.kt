@@ -186,6 +186,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
     val date = LocalDate.parse(key.substringAfter('@'))
     val o by produceState<Observance?>(null, s.place, key) {
         value = a.panchang.observances(s.place, date.year).firstOrNull { it.key == key }
+            ?: org.sanatan.core.festival.Gregorian.year(date.year).firstOrNull { it.key == key }
             ?: a.panchang.observancesOn(s.place, date).firstOrNull { it.id == key.substringBefore('@') }
     }
     val reminders by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -234,8 +235,8 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                     }
                     DetailRow(DetailIcons.category(obs.category.name), if (f.lang == Lang.HI) "दिन" else "Day", f.longDate(obs.date))
                 }
-                Spacer(Modifier.height(12.dp))
-                ExpandableCard(title = f.str.rule, icon = Icons.Outlined.Info) {
+                if (obs.ruleEn.isNotBlank()) Spacer(Modifier.height(12.dp))
+                if (obs.ruleEn.isNotBlank()) ExpandableCard(title = f.str.rule, icon = Icons.Outlined.Info) {
                     Text(obs.ruleEn, style = MaterialTheme.typography.bodyMedium)
                 }
                 if (obs.id in DISPUTED) {

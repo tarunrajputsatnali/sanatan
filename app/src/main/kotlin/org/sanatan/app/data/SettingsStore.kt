@@ -40,7 +40,48 @@ data class AppSettings(
     val use24h: Boolean = false,
     val devanagariDigits: Boolean = false,
     val onboarded: Boolean = false,
-)
+    /** Automatic notification types the user turned off. */
+    val notifyOff: Set<NotifyType> = emptySet(),
+) {
+    fun notifies(t: NotifyType) = t !in notifyOff
+}
+
+/** Kinds of automatic notification, each of which can be turned off in Settings. */
+enum class NotifyType(val en: String, val hi: String) {
+    MORNING("Good morning, with today's Muhurat (7 AM)", "सुप्रभात और आज का मुहूर्त (सुबह 7 बजे)"),
+    FESTIVALS("Hindu festivals", "हिंदू त्योहार"),
+    EKADASHI("Ekadashi", "एकादशी"),
+    PURNIMA("Purnima", "पूर्णिमा"),
+    AMAVASYA("Amavasya", "अमावस्या"),
+    PRADOSH("Pradosh Vrat", "प्रदोष व्रत"),
+    CHATURTHI("Sankashti and Vinayaka Chaturthi", "संकष्टी और विनायक चतुर्थी"),
+    SHIVARATRI("Masik Shivaratri", "मासिक शिवरात्रि"),
+    SANKRANTI("Sankranti", "संक्रांति"),
+    VRATS("Other vrats and jayantis", "अन्य व्रत और जयंती"),
+    GREGORIAN("National and Gregorian days", "राष्ट्रीय और अंग्रेज़ी कैलेंडर के दिन"),
+    ;
+
+    companion object {
+        /** Which setting covers an observance; null for ones never announced (periods, Panchak). */
+        fun of(o: org.sanatan.core.festival.Observance): NotifyType? = when (o.recurring?.name) {
+            "EKADASHI" -> EKADASHI
+            "PURNIMA" -> PURNIMA
+            "AMAVASYA" -> AMAVASYA
+            "PRADOSH" -> PRADOSH
+            "SANKASHTI", "VINAYAKA" -> CHATURTHI
+            "MASIK_SHIVARATRI" -> SHIVARATRI
+            "SANKRANTI" -> SANKRANTI
+            "PANCHAK" -> null
+            else -> when (o.category.name) {
+                "FESTIVAL" -> FESTIVALS
+                "SANKRANTI" -> FESTIVALS
+                "VRAT", "JAYANTI" -> VRATS
+                "GREGORIAN" -> GREGORIAN
+                else -> null
+            }
+        }
+    }
+}
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
 
@@ -55,6 +96,7 @@ class SettingsStore(private val context: Context) {
         val use24h = booleanPreferencesKey("use24h")
         val digits = booleanPreferencesKey("devanagari_digits")
         val onboarded = booleanPreferencesKey("onboarded")
+        val notifyOff = stringPreferencesKey("notify_off")
     }
 
     private fun read(p: Preferences) = AppSettings(
@@ -67,6 +109,7 @@ class SettingsStore(private val context: Context) {
         use24h = p[K.use24h] ?: false,
         devanagariDigits = p[K.digits] ?: false,
         onboarded = p[K.onboarded] ?: false,
+        notifyOff = p[K.notifyOff].orEmpty().split(',').mapNotNull { n -> runCatching { NotifyType.valueOf(n) }.getOrNull() }.toSet(),
     )
 
     val settings: Flow<AppSettings> = context.dataStore.data.map(::read)
@@ -77,6 +120,10 @@ class SettingsStore(private val context: Context) {
     suspend fun setMonthSystem(m: MonthSystem) = context.dataStore.edit { it[K.month] = m.name }
     suspend fun setUse24h(v: Boolean) = context.dataStore.edit { it[K.use24h] = v }
     suspend fun setDevanagariDigits(v: Boolean) = context.dataStore.edit { it[K.digits] = v }
+    suspend fun setNotify(t: NotifyType, on: Boolean) = context.dataStore.edit { prefs ->
+        val off = read(prefs).notifyOff.let { if (on) it - t else it + t }
+        prefs[K.notifyOff] = off.joinToString(",") { it.name }
+    }
     suspend fun setOnboarded() = context.dataStore.edit { it[K.onboarded] = true }
 
     suspend fun setPlace(p: Place) = context.dataStore.edit { prefs ->

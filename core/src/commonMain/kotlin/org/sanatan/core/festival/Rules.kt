@@ -2,7 +2,7 @@ package org.sanatan.core.festival
 
 import org.sanatan.core.panchang.PanchangEngine.Kala
 
-enum class Category { FESTIVAL, VRAT, JAYANTI, PERIOD, SANKRANTI }
+enum class Category { FESTIVAL, VRAT, JAYANTI, PERIOD, SANKRANTI, GREGORIAN }
 
 /** Extra tie-break rules some festivals need beyond "tithi prevails at kala". */
 enum class Special {

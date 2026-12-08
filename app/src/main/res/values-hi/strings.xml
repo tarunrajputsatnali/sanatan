@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">सनातन</string>
     <string name="channel_reminders">त्योहार और व्रत अनुस्मारक</string>
+    <string name="channel_daily">दैनिक पंचांग और त्योहार सूचनाएँ</string>
+    <string name="channel_alarms">अनुस्मारक अलार्म</string>
 </resources>

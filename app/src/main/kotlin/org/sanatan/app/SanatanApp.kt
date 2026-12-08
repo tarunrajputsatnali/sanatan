@@ -1,6 +1,7 @@
 package org.sanatan.app
 
 import android.app.Application
+import kotlinx.coroutines.launch
 import org.sanatan.app.data.CityRepository
 import org.sanatan.app.data.PanchangRepository
 import org.sanatan.app.data.ReminderStore
@@ -19,6 +20,10 @@ class SanatanApp : Application() {
         reminders = ReminderStore(this)
         cities = CityRepository(this)
         ReminderScheduler.ensureChannel(this)
+        // Keep the 7 AM / 6 PM automatic notifications scheduled (also re-set after reboot).
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            runCatching { org.sanatan.app.notify.DailyNotifier.reschedule(this@SanatanApp) }
+        }
     }
 }
 

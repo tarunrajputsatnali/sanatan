@@ -142,6 +142,20 @@ fun SettingsScreen(nav: NavController) {
                     else ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
                 }
             }
+            SectionTitle(if (s.lang == Lang.HI) "स्वचालित सूचनाएँ" else "Automatic notifications")
+            ExpandableCard(
+                title = if (s.lang == Lang.HI) "क्या सूचित करें" else "What to notify",
+                icon = Icons.Outlined.NotificationsNone,
+                subtitle = if (s.lang == Lang.HI) "सुबह 7 बजे, और विशेष दिन से पहले शाम 6 बजे" else "7 AM daily, and 6 PM before special days",
+            ) {
+                for (t in org.sanatan.app.data.NotifyType.entries) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (s.lang == Lang.HI) t.hi else t.en, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Switch(checked = s.notifies(t), onCheckedChange = { on -> scope.launch { a.settings.setNotify(t, on) } },
+                            colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
+                    }
+                }
+            }
             Spacer(Modifier.height(18.dp))
             ExpandableCard(title = f.str.about, icon = Icons.Outlined.Info, subtitle = "Sanatan ${versionName(ctx)} · AGPL-3.0") {
                 Text(f.str.aboutText, style = MaterialTheme.typography.bodyMedium)

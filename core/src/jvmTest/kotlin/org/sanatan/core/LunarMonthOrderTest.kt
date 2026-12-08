@@ -21,3 +21,15 @@ class LunarMonthOrderTest {
         }
     }
 }
+
+class GregorianDaysTest {
+    @Test
+    fun dates() {
+        val y = org.sanatan.core.festival.Gregorian.year(2027).associate { it.id to it.date.toString() }
+        assertEquals("2027-03-28", y["easter"])
+        assertEquals("2027-03-26", y["good_friday"])
+        assertEquals("2027-05-09", y["mothers_day"])
+        assertEquals("2027-01-26", y["republic_day"])
+        assertEquals("2026-04-05", org.sanatan.core.festival.Gregorian.easter(2026).toString())
+    }
+}

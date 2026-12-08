@@ -50,5 +50,22 @@ sleep 2
 tap_text "More details" && shot en_today_expanded 3
 adb shell input swipe 540 1800 540 700 400
 shot en_today_expanded_2 3
+# Automatic notifications and the reminder alarm
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang en --es demo_notify daily
+sleep 8
+adb shell cmd statusbar expand-notifications
+shot en_notifications 4
+adb shell cmd statusbar collapse
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang en --es demo_notify alarm
+shot en_alarm 6
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang en --es route settings
+sleep 8
+adb shell input swipe 540 1800 540 500 400
+sleep 2
+tap_text "What to notify" && shot en_settings_notify 3
 adb logcat -d -t 400 '*:E' > shots/logcat-errors.txt || true
 ls -la shots

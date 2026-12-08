@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Stars
 import androidx.compose.material.icons.outlined.Timelapse
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.ViewWeek
 import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material3.Icon
@@ -104,6 +105,7 @@ object DetailIcons {
         "PERIOD" -> Icons.Outlined.DateRange
         "SANKRANTI" -> Icons.Outlined.WbSunny
         "FESTIVAL" -> Icons.Outlined.Celebration
+        "GREGORIAN" -> Icons.Outlined.Event
         else -> Icons.Outlined.LocalFlorist
     }
 }

@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.toInstant
 import org.sanatan.app.data.Lead
 import org.sanatan.app.data.Reminder
 import org.sanatan.app.ui.Root
@@ -15,7 +16,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val startRoute = applyDemoExtras()
+        val startRoute = applyDemoExtras() ?: intent.getStringExtra(EXTRA_ROUTE)
         setContent { SanatanTheme { Root(startRoute) } }
     }
 
@@ -24,6 +25,11 @@ class MainActivity : ComponentActivity() {
      * `am start -n org.sanatan.app/.MainActivity --ez demo true --es lang hi --es route calendar`.
      * Marks onboarding done, sets the language, adds sample reminders and opens the given route.
      */
+    companion object {
+        /** Opens the app at a screen, e.g. "muhurat/2026-12-08" from the morning notification. */
+        const val EXTRA_ROUTE = "route"
+    }
+
     private fun applyDemoExtras(): String? {
         if (!BuildConfig.DEBUG || !intent.getBooleanExtra("demo", false)) return null
         val a = application as SanatanApp
@@ -34,6 +40,20 @@ class MainActivity : ComponentActivity() {
                 a.reminders.upsert(Reminder("ekadashi", "Ekadashi", "एकादशी"))
                 a.reminders.upsert(Reminder("purnima", "Purnima", "पूर्णिमा", Lead.MORNING_OF))
                 a.reminders.upsert(Reminder("diwali", "Diwali", "दीवाली"))
+            }
+        }
+        when (intent.getStringExtra("demo_notify")) {
+            // Posts sample automatic notifications: this morning's, and the evening before 20 Dec 2026.
+            "daily" -> runBlocking {
+                val now = kotlin.time.Clock.System.now()
+                val (mt, mb) = org.sanatan.app.notify.DailyNotifier.morning(a, now)
+                org.sanatan.app.notify.DailyNotifier.post(a, 7001, mt, mb, null)
+                val eve = kotlinx.datetime.LocalDateTime(2026, 12, 19, 18, 0).toInstant(kotlinx.datetime.TimeZone.of(a.settings.current().place.timeZone))
+                org.sanatan.app.notify.DailyNotifier.evening(a, eve)?.let { (t, b) -> org.sanatan.app.notify.DailyNotifier.post(a, 7002, t, b, null) }
+            }
+            // Shows the full-screen reminder alarm.
+            "alarm" -> {
+                startActivity(org.sanatan.app.notify.AlarmActivity.intent(this, 1, "Mokshada Ekadashi tomorrow", "Fast begins at sunrise, 7:11 AM. Parana Monday 7:12 to 9:16 AM."))
             }
         }
         return intent.getStringExtra("route")
