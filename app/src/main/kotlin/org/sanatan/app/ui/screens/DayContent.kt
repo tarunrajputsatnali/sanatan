@@ -56,6 +56,8 @@ import org.sanatan.app.ui.components.Dot
 import org.sanatan.app.ui.components.HeroCard
 import org.sanatan.app.ui.components.InfoRow
 import org.sanatan.app.ui.components.Loading
+import org.sanatan.app.ui.components.SkeletonBar
+import org.sanatan.app.ui.components.SkeletonCards
 import org.sanatan.app.ui.components.SCard
 import org.sanatan.app.ui.components.SectionTitle
 import org.sanatan.core.festival.Observance
@@ -95,7 +97,16 @@ fun DayBody(nav: NavController, date: LocalDate, isToday: Boolean, header: @Comp
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
     ) {
         header()
-        if (data == null) { Loading(str.loading); return@Column }
+        if (data == null) {
+            Spacer(Modifier.height(12.dp))
+            HeroCard {
+                Text(f.longDate(date), style = MaterialTheme.typography.titleLarge, color = Color.White)
+                SkeletonBar(0.6f, 16.dp, Color.White.copy(alpha = 0.25f))
+                SkeletonBar(0.45f, 12.dp, Color.White.copy(alpha = 0.18f))
+            }
+            SkeletonCards(3, 2)
+            return@Column
+        }
         val p = data.day
         Spacer(Modifier.height(12.dp))
         HeroCard {

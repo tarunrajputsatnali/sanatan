@@ -119,7 +119,7 @@ fun FestivalsScreen(nav: NavController) {
                 }
             }
             val all = list
-            if (all == null) { Loading(f.str.loading); return@Column }
+            if (all == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(6, 2) }; return@Column }
             val q = query.trim().lowercase()
             val shown = all.filter { o ->
                 val catOk = when (filter) {
@@ -187,8 +187,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
     val date = LocalDate.parse(key.substringAfter('@'))
     val o by produceState<Observance?>(null, s.place, key) {
         value = a.panchang.observances(s.place, date.year).firstOrNull { it.key == key }
-            ?: org.sanatan.core.festival.Gregorian.year(date.year).firstOrNull { it.key == key }
-            ?: a.panchang.observancesOn(s.place, date).firstOrNull { it.id == key.substringBefore('@') }
+            ?: a.panchang.allOn(s.place, date).firstOrNull { it.id == key.substringBefore('@') }
     }
     val reminders by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
@@ -199,7 +198,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                     Icon(Icons.Outlined.Share, f.str.share, tint = Sanatan.Blue700)
                 }
             }
-            if (obs == null) { Loading(f.str.loading); return@Column }
+            if (obs == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(2, 3) }; return@Column }
             val reminder = reminders.firstOrNull { it.targetId == obs.id }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 HeroCard {

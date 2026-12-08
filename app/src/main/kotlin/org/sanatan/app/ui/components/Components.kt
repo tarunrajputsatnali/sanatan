@@ -166,3 +166,22 @@ fun LotusMark(size: Dp = 26.dp, color: Color = Sanatan.Blue400) {
         drawLine(color, androidx.compose.ui.geometry.Offset(5 * s, 20 * s), androidx.compose.ui.geometry.Offset(21 * s, 20 * s), strokeWidth = 1.4f * s)
     }
 }
+
+/** A light placeholder block shown while data fills in (instead of a "Calculating…" screen). */
+@Composable
+fun SkeletonBar(width: Float = 1f, height: Dp = 14.dp, color: Color = Sanatan.Border) {
+    Box(Modifier.fillMaxWidth(width).height(height).clip(RoundedCornerShape(7.dp)).background(color))
+}
+
+/** Placeholder cards with a few grey lines. */
+@Composable
+fun SkeletonCards(cards: Int = 3, lines: Int = 2) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 12.dp)) {
+        repeat(cards) {
+            SCard {
+                SkeletonBar(0.55f, 16.dp)
+                repeat(lines - 1) { Spacer(Modifier.height(10.dp)); SkeletonBar(0.85f, 12.dp) }
+            }
+        }
+    }
+}

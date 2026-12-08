@@ -138,7 +138,7 @@ fun MuhuratScreen(nav: NavController, date: LocalDate) {
         Column(Modifier.fillMaxSize()) {
             TopBar("${f.str.muhurat} · ${f.shortDate(date)}", onBack = { nav.popBackStack() })
             val p = day
-            if (p == null) { org.sanatan.app.ui.components.Loading(f.str.loading); return@Column }
+            if (p == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(5, 2) }; return@Column }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     p.sunrise?.let {

@@ -48,6 +48,7 @@ import androidx.navigation.NavController
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.number
+import kotlinx.datetime.plus
 import org.sanatan.app.data.MonthCell
 import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.LocalSettings
@@ -77,7 +78,14 @@ fun CalendarScreen(nav: NavController) {
     var year by rememberSaveable { mutableIntStateOf(today.year) }
     var month by rememberSaveable { mutableIntStateOf(today.month.number) }
     var selected by rememberSaveable { mutableStateOf(today.toString()) }
-    val cells by produceState<List<MonthCell>?>(null, s.place, year, month) { value = null; value = a.panchang.month(s.place, year, month) }
+    // Dates show at once; tithis (fast, cached) and festival dots fill in behind.
+    val cells by produceState<List<MonthCell>?>(null, s.place, year, month) {
+        val first = LocalDate(year, month, 1)
+        value = generateSequence(first) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it.month.number == month }
+            .map { MonthCell(it, null, false) }.toList()
+        value = a.panchang.monthTithis(s.place, year, month)
+        value = a.panchang.month(s.place, year, month)
+    }
     val sel = LocalDate.parse(selected)
     val selData = rememberDayData(sel, withUpcoming = false)
 
@@ -114,7 +122,7 @@ fun CalendarScreen(nav: NavController) {
                     }
                 }
                 val list = cells
-                if (list == null) Loading(f.str.loading) else MonthGrid(list, today, sel) { selected = it.toString() }
+                if (list != null) MonthGrid(list, today, sel) { selected = it.toString() }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Dot(Sanatan.Blue400); Spacer(Modifier.width(5.dp))
                     Text(f.str.festivalOrVrat, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
@@ -130,7 +138,7 @@ fun CalendarScreen(nav: NavController) {
                         style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.weight(1f))
                     Text(f.weekday(sel), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
                 }
-                if (d == null) Text(f.str.loading, color = Color.White) else {
+                if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 16.dp, Color.White.copy(alpha = 0.25f)) else {
                     Text(f.tithiLine(d.day), style = MaterialTheme.typography.bodyLarge, color = Color.White)
                     for (o in d.observances.filter { it.recurring?.name != "PANCHAK" }) {
                         Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall, color = Color(0xFFE0ECFF))
@@ -171,14 +179,14 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                             Text(f.num(c.date.day), fontSize = 17.sp, fontWeight = if (isSel || isToday) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSel) Color.White else if (sunday) Sanatan.Sunday else Sanatan.Text, style = MaterialTheme.typography.bodyLarge)
                             val t = c.tithi
-                            val label = when (t.number) {
+                            val label = if (t == null) "" else when (t.number) {
                                 15 -> if (f.lang.name == "HI") "पूर्णिमा" else "Purn."
                                 30 -> if (f.lang.name == "HI") "अमा." else "Amav."
                                 else -> "${Names.pakshaShort(t.paksha, f.lang)} ${f.num(t.inPaksha)}"
                             }
                             Text(label, fontSize = 10.sp, maxLines = 1,
-                                color = if (isSel) Sanatan.Blue100 else if (t.inPaksha == 15) Sanatan.Blue600 else Sanatan.Muted,
-                                fontWeight = if (t.inPaksha == 15) FontWeight.SemiBold else FontWeight.Normal, style = MaterialTheme.typography.labelSmall)
+                                color = if (isSel) Sanatan.Blue100 else if (t?.inPaksha == 15) Sanatan.Blue600 else Sanatan.Muted,
+                                fontWeight = if (t?.inPaksha == 15) FontWeight.SemiBold else FontWeight.Normal, style = MaterialTheme.typography.labelSmall)
                             Spacer(Modifier.height(2.dp))
                             Dot(if (c.hasObservance) (if (isSel) Color(0xFFE0ECFF) else Sanatan.Blue400) else Color.Transparent, 5.dp)
                         }
@@ -212,8 +220,8 @@ fun AnnualScreen(nav: NavController, year: Int) {
                 Chip(f.str.vrats, filter == 2, { filter = 2 })
                 Chip(f.str.national, filter == 3, { filter = 3 })
             }
-            val list = obs
-            if (list == null) { Loading(f.str.loading); return@Column }
+            // Months draw at once; festival marks and Hindu months fill in when ready.
+            val list = obs.orEmpty()
             val marked = list.filter {
                 it.category != Category.PERIOD && when (filter) {
                     1 -> it.category != Category.VRAT && it.category != Category.GREGORIAN

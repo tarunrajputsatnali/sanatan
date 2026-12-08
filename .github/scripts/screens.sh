@@ -26,6 +26,18 @@ adb shell pm clear $PKG
 adb shell am start -W -n $PKG/.MainActivity
 shot 00_onboarding_en 8
 
+# Cold-start timing: first run (nothing cached) and a second run (cache on disk, new process)
+adb shell pm clear $PKG
+adb logcat -c
+adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang en --es route today | tee shots/timing-cold.txt
+sleep 20
+adb logcat -d -s SanatanTiming:I ActivityTaskManager:I | grep -E "SanatanTiming|Displayed" >> shots/timing-cold.txt
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang en --es route today | tee shots/timing-warm.txt
+sleep 8
+adb logcat -d -s SanatanTiming:I ActivityTaskManager:I | grep -E "SanatanTiming|Displayed" >> shots/timing-warm.txt
+
 TODAY=$(adb shell date +%F | tr -d '\r')
 for LANG in en hi; do
   for R in today calendar festivals reminders settings "muhurat/$TODAY" "annual/${TODAY:0:4}" "festival/diwali%402027-10-29"; do
