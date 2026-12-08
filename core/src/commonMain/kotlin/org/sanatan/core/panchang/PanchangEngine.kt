@@ -117,7 +117,8 @@ class PanchangEngine(val place: Place) {
     fun newMoonBefore(jdUT: Double): Double {
         for (i in newMoonCache.indices.reversed()) {
             val nm = newMoonCache[i]
-            if (nm <= jdUT && i + 1 < newMoonCache.size && newMoonCache[i + 1] > jdUT) return nm
+            // Only trust two cached new moons that are neighbours (no lunation missing between them).
+            if (nm <= jdUT && i + 1 < newMoonCache.size && newMoonCache[i + 1] > jdUT && newMoonCache[i + 1] - nm < 31.0) return nm
         }
         var nm = newMoonNear(jdUT - elongation(jdUT) / 12.19)
         if (nm > jdUT) nm = newMoonNear(nm - 29.0)
