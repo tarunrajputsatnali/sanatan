@@ -144,7 +144,7 @@ fun SettingsScreen(nav: NavController) {
             }
             SectionTitle(f.str.advancedSettings)
             SCard {
-                ToggleRow(Icons.Outlined.NotificationsNone, f.str.allowNotifications, hasNotificationPermission(ctx)) {
+                ToggleRow(Icons.Outlined.NotificationsNone, f.str.allowNotificationsToggle, hasNotificationPermission(ctx)) {
                     if (it) requestNotificationPermission(ctx)
                     else ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
                 }

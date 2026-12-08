@@ -83,7 +83,7 @@ class Strings(val lang: Lang) {
     val about get() = s("About", "परिचय")
     val display get() = s("Display", "प्रदर्शन")
     val advancedSettings get() = s("Advanced settings", "उन्नत सेटिंग्स")
-    val allowNotifications get() = s("Allow notifications", "सूचनाओं की अनुमति")
+    val allowNotificationsToggle get() = s("Allow notifications", "सूचनाओं की अनुमति")
     val whenToNotify get() = s("When to notify", "कब सूचित करें")
     val whatToNotify get() = s("What to notify", "क्या सूचित करें")
     val onTheDay get() = s("On the day", "उसी दिन")
