@@ -19,12 +19,15 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.sanatan.app.MainActivity
 import org.sanatan.app.R
 import org.sanatan.app.SanatanApp
 import org.sanatan.app.data.Lead
+import org.sanatan.app.data.PersonalEvent
 import org.sanatan.app.data.Reminder
 import org.sanatan.app.ui.Format
 import org.sanatan.core.festival.Observance
@@ -75,12 +78,63 @@ object ReminderScheduler {
         return out.sortedBy { it.at }
     }
 
+    data class EventDue(val at: Instant, val event: PersonalEvent, val date: LocalDate)
+
+    /** Alarms of personal events after [after], earliest first. */
+    suspend fun upcomingEvents(context: Context, after: Instant): List<EventDue> {
+        val app = context.applicationContext as SanatanApp
+        val events = app.events.current().filter { it.remind }
+        if (events.isEmpty()) return emptyList()
+        val zone = TimeZone.of(app.settings.current().place.timeZone)
+        val today = after.toLocalDateTime(zone).date
+        val from = today.minus(DatePeriod(days = 400))
+        val to = today.plus(DatePeriod(days = HORIZON_DAYS + 400))
+        val out = ArrayList<EventDue>()
+        for (e in events) for (d in e.occurrences(from, to)) {
+            val at = e.alarmAt(d, zone)
+            if (at > after && at < after + (HORIZON_DAYS * 24 * 60).minutes) out += EventDue(at, e, d)
+        }
+        return out.sortedBy { it.at }
+    }
+
+    /** Title and text of a personal event alarm: the name, and when it is. */
+    suspend fun eventMessage(context: Context, due: EventDue): Pair<String, String> {
+        val app = context.applicationContext as SanatanApp
+        val s = app.settings.current()
+        val f = Format(s)
+        val hi = s.lang == Lang.HI
+        val zone = TimeZone.of(s.place.timeZone)
+        val today = due.at.toLocalDateTime(zone).date
+        val daysTo = today.daysUntil(due.date)
+        val whenText = when {
+            daysTo == 0 -> if (hi) "आज" else "Today"
+            daysTo == 1 -> if (hi) "कल" else "Tomorrow"
+            else -> f.longDate(due.date)
+        }
+        val time = if (due.event.allDay) (if (hi) "पूरा दिन" else "All day") else clockText(due.event.minutes, f)
+        return due.event.name to "$whenText · $time"
+    }
+
+    private fun clockText(min: Int, f: Format): String {
+        val h24 = min / 60; val mm = (min % 60).toString().padStart(2, '0')
+        val t = if (f.settings.use24h) "${h24.toString().padStart(2, '0')}:$mm" else {
+            val h = if (h24 % 12 == 0) 12 else h24 % 12
+            val ampm = if (f.lang == Lang.HI) (if (h24 < 12) "पूर्वाह्न" else "अपराह्न") else (if (h24 < 12) "AM" else "PM")
+            "$h:$mm $ampm"
+        }
+        return f.digits(t)
+    }
+
     suspend fun reschedule(context: Context) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
         val pi = alarmIntent(context)
         am.cancel(pi)
-        val next = upcoming(context, Clock.System.now()).firstOrNull() ?: return
-        val t = next.at.toEpochMilliseconds()
+        val now = Clock.System.now()
+        val next = listOfNotNull(
+            upcoming(context, now).firstOrNull()?.at,
+            upcomingEvents(context, now).firstOrNull()?.at,
+        ).minOrNull() ?: return
+        val t = next.toEpochMilliseconds()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
             // A real alarm clock entry: exact, shown in the status bar and lock screen like other alarms.
             val show = PendingIntent.getActivity(

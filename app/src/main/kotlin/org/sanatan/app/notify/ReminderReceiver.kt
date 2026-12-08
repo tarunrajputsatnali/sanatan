@@ -27,6 +27,11 @@ class ReminderReceiver : BroadcastReceiver() {
                     val (title, body) = ReminderScheduler.message(context, d)
                     ReminderScheduler.post(context, d.observance.key.hashCode(), title, body)
                 }
+                val dueEvents = ReminderScheduler.upcomingEvents(context, from - 1.hours).filter { it.at > from && it.at <= now + 1.hours / 60 }
+                for (d in dueEvents) {
+                    val (title, body) = ReminderScheduler.eventMessage(context, d)
+                    ReminderScheduler.post(context, "${d.event.id}@${d.date}".hashCode(), title, body)
+                }
                 app.reminders.setLastFired(now.toEpochMilliseconds())
                 ReminderScheduler.reschedule(context)
             } finally {

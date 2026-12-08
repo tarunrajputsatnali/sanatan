@@ -94,11 +94,6 @@ class Strings(val lang: Lang) {
     val ok get() = s("OK", "ठीक है")
     val cancel get() = s("Cancel", "रद्द करें")
     val whatToNotifyNote get() = s("Choose which days are announced", "चुनें किन दिनों की सूचना मिले")
-    val aboutText get() = s(
-        "Sanatan is free, ad-free and open source (GNU AGPL v3). Every value is calculated on your phone with the Swiss Ephemeris (Moshier) and Lahiri ayanamsa. Nothing leaves your phone.",
-        "सनातन निःशुल्क, विज्ञापन-रहित और ओपन सोर्स (GNU AGPL v3) है। हर गणना आपके फ़ोन पर स्विस एफ़ेमेरिस (मोशियर) और लाहिड़ी अयनांश से होती है। कोई जानकारी फ़ोन से बाहर नहीं जाती।",
-    )
-    val sourceCode get() = s("Source code", "सोर्स कोड")
     val cityData get() = s("City data: GeoNames (CC BY 4.0). Font: Inter (OFL).", "शहर डेटा: GeoNames (CC BY 4.0)। फ़ॉन्ट: Inter (OFL)।")
     val welcome get() = s("Welcome to Sanatan", "सनातन में आपका स्वागत है")
     val welcomeSub get() = s("Hindu calendar and Panchang. Free, no ads, works offline.", "हिंदू कैलेंडर और पंचांग। निःशुल्क, विज्ञापन-रहित, बिना इंटरनेट के।")

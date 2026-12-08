@@ -15,6 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material.icons.outlined.Event
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.datetime.minus
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -88,6 +93,10 @@ fun CalendarScreen(nav: NavController) {
     }
     val sel = LocalDate.parse(selected)
     val selData = rememberDayData(sel, withUpcoming = false)
+    val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
+    val monthStart = LocalDate(year, month, 1)
+    val eventDays = events.flatMap { it.occurrences(monthStart, monthStart.plus(kotlinx.datetime.DatePeriod(months = 1)).minus(kotlinx.datetime.DatePeriod(days = 1))) }.toSet()
+    val selEvents = events.filter { it.occursOn(sel) }
 
     fun shift(by: Int) {
         var m = month + by; var y = year
@@ -122,7 +131,7 @@ fun CalendarScreen(nav: NavController) {
                     }
                 }
                 val list = cells
-                if (list != null) MonthGrid(list, today, sel) { selected = it.toString() }
+                if (list != null) MonthGrid(list.map { c -> if (c.date in eventDays) c.copy(hasObservance = true) else c }, today, sel) { selected = it.toString() }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Dot(Sanatan.Blue400); Spacer(Modifier.width(5.dp))
                     Text(f.str.festivalOrVrat, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
@@ -151,7 +160,21 @@ fun CalendarScreen(nav: NavController) {
                         d.day.sunset?.let { Text("${f.str.sunset} ${f.time(it)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFDBE6FF)) }
                     }
                 }
-                PrimaryButton(f.str.openPanchang, onClick = { nav.navigate(Routes.day(sel)) }, light = true)
+                for (e in selEvents) {
+                    Row(Modifier.clickable { nav.navigate(Routes.editEvent(e.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Event, null, tint = Color(0xFFE0ECFF), modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), style = MaterialTheme.typography.titleSmall, color = Color(0xFFE0ECFF))
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PrimaryButton(f.str.openPanchang, onClick = { nav.navigate(Routes.day(sel)) }, light = true)
+                    Spacer(Modifier.weight(1f))
+                    // Plain white text on the blue card, not a button.
+                    Text(f.str.addEvent, style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).clickable { nav.navigate(Routes.addEvent(sel)) }
+                            .padding(horizontal = 14.dp).wrapContentHeight(Alignment.CenterVertically))
+                }
             }
         }
     }
@@ -211,6 +234,8 @@ fun AnnualScreen(nav: NavController, year: Int) {
         value = a.panchang.hinduSpans(s.place, year, s.monthSystem)
     }
     val today = todayIn(s.place.timeZone)
+    val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
+    val eventDays = events.flatMap { it.occurrences(LocalDate(year, 1, 1), LocalDate(year, 12, 31)) }.toSet()
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
             TopBar(f.num(year), onBack = { nav.popBackStack() }) {
@@ -253,7 +278,7 @@ fun AnnualScreen(nav: NavController, year: Int) {
                                 Text(f.str.monthsGregorian[m - 1], style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
                                 Spacer(Modifier.height(4.dp))
                                 val ms = spans.filter { it.start.month.number == m }
-                                MiniMonth(year, m, marked.keys, today, ms) { nav.navigate(Routes.day(it)) }
+                                MiniMonth(year, m, marked.keys + eventDays, today, ms) { nav.navigate(Routes.day(it)) }
                                 HinduMonthLines(ms)
                             }
                         }

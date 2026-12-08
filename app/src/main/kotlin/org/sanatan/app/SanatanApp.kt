@@ -5,6 +5,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.sanatan.app.data.CityRepository
+import org.sanatan.app.data.EventStore
 import org.sanatan.app.data.PanchangRepository
 import org.sanatan.app.data.ReminderStore
 import org.sanatan.app.data.SettingsStore
@@ -13,6 +14,7 @@ import org.sanatan.app.notify.ReminderScheduler
 class SanatanApp : Application() {
     lateinit var settings: SettingsStore
     lateinit var reminders: ReminderStore
+    lateinit var events: EventStore
     lateinit var cities: CityRepository
     lateinit var panchang: PanchangRepository
 
@@ -21,6 +23,8 @@ class SanatanApp : Application() {
         panchang = PanchangRepository(this)
         settings = SettingsStore(this)
         reminders = ReminderStore(this)
+        events = EventStore(this)
+        org.sanatan.app.data.VersionGate.init(this)
         cities = CityRepository(this)
         ReminderScheduler.ensureChannel(this)
         // Keep the 7 AM / 6 PM automatic notifications scheduled (also re-set after reboot).
@@ -37,5 +41,3 @@ class SanatanApp : Application() {
         }
     }
 }
-
-const val SOURCE_URL = "https://github.com/tarunrajputsatnali/sanatan"

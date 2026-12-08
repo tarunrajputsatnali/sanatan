@@ -1,0 +1,296 @@
+package org.sanatan.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
+import kotlinx.datetime.number
+import kotlinx.datetime.toLocalDateTime
+import org.sanatan.app.data.EventLead
+import org.sanatan.app.data.PersonalEvent
+import org.sanatan.app.notify.ReminderScheduler
+import org.sanatan.app.ui.LocalFormat
+import org.sanatan.app.ui.app
+import org.sanatan.app.ui.components.Divider
+import org.sanatan.app.ui.components.Page
+import org.sanatan.app.ui.components.PrimaryButton
+import org.sanatan.app.ui.components.SCard
+import org.sanatan.app.ui.components.SectionTitle
+import org.sanatan.app.ui.components.TopBar
+import org.sanatan.app.ui.theme.Sanatan
+import java.util.UUID
+
+private fun LocalDate.toPickerMillis() = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+private fun pickerDate(ms: Long) = kotlin.time.Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date
+
+/** Create ([eventId] null, starting on [startDate]) or edit a personal event. */
+@Composable
+fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?) {
+    val a = app()
+    val ctx = LocalContext.current
+    val f = LocalFormat.current
+    val str = f.str
+    val scope = rememberCoroutineScope()
+    val fallback = startDate ?: LocalDate(2026, 1, 1)
+
+    var loaded by remember { mutableStateOf(eventId == null) }
+    var name by remember { mutableStateOf("") }
+    var nameError by remember { mutableStateOf(false) }
+    var date by remember { mutableStateOf(fallback) }
+    var allDay by remember { mutableStateOf(true) }
+    var minutes by remember { mutableIntStateOf(9 * 60) }
+    var yearly by remember { mutableStateOf(false) }
+    var remind by remember { mutableStateOf(true) }
+    var lead by remember { mutableStateOf(EventLead.ON_DAY) }
+    var dayBeforeMin by remember { mutableIntStateOf(18 * 60) }
+    var onDayMin by remember { mutableIntStateOf(8 * 60) }
+    var specificDate by remember { mutableStateOf(fallback) }
+    var specificMin by remember { mutableIntStateOf(8 * 60) }
+    var existing by remember { mutableStateOf<PersonalEvent?>(null) }
+
+    LaunchedEffect(eventId) {
+        if (eventId == null) return@LaunchedEffect
+        val e = a.events.current().firstOrNull { it.id == eventId }
+        if (e != null) {
+            existing = e
+            name = e.name; date = e.start; allDay = e.allDay; minutes = e.minutes; yearly = e.yearly
+            remind = e.remind; lead = e.lead
+            when (e.lead) {
+                EventLead.DAY_BEFORE -> dayBeforeMin = e.remindMinutes
+                EventLead.ON_DAY -> onDayMin = e.remindMinutes
+                EventLead.SPECIFIC -> { specificMin = e.remindMinutes; specificDate = e.start.minus(DatePeriod(days = e.remindOffsetDays)) }
+            }
+        }
+        loaded = true
+    }
+
+    // 0 event date, 1 event time, 2 day-before time, 3 on-the-day time, 4 specific date, 5 specific time
+    var picking by remember { mutableStateOf<Int?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    fun save() {
+        if (name.isBlank()) { nameError = true; return }
+        val (offset, rmin) = when (lead) {
+            EventLead.DAY_BEFORE -> 1 to dayBeforeMin
+            EventLead.ON_DAY -> 0 to onDayMin
+            EventLead.SPECIFIC -> specificDate.daysUntil(date) to specificMin
+        }
+        val e = PersonalEvent(
+            id = existing?.id ?: UUID.randomUUID().toString(), name = name.trim(), date = date.toString(),
+            allDay = allDay, minutes = minutes, yearly = yearly, remind = remind, lead = lead,
+            remindMinutes = rmin, remindOffsetDays = offset,
+        )
+        scope.launch {
+            a.events.upsert(e)
+            if (remind) requestNotificationPermission(ctx)
+            ReminderScheduler.reschedule(ctx)
+            nav.popBackStack()
+        }
+    }
+
+    Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(if (eventId == null) str.newEvent else str.editEvent, onBack = { nav.popBackStack() }) {
+                if (existing != null) IconButton(onClick = { confirmDelete = true }) {
+                    androidx.compose.material3.Icon(Icons.Outlined.Delete, str.delete, tint = Sanatan.Sunday)
+                }
+            }
+            if (!loaded) return@Column
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+                OutlinedTextField(
+                    value = name, onValueChange = { name = it; nameError = false }, singleLine = true,
+                    label = { Text(str.eventName) }, placeholder = { Text(str.eventNameHint) },
+                    isError = nameError, supportingText = if (nameError) ({ Text(str.eventNameMissing) }) else null,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                        unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+
+                SectionTitle(str.eventDate)
+                SCard {
+                    ValueRow(str.eventDate, "${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}") { picking = 0 }
+                    Divider()
+                    ChoiceRow(str.wholeDay, allDay) { allDay = true }
+                    ChoiceRow(str.specificTime, !allDay, trailing = if (!allDay) clock(minutes, f) else null,
+                        onTrailing = { picking = 1 }) { allDay = false; picking = 1 }
+                    Divider()
+                    SwitchRow(str.repeatYearly, str.repeatYearlyNote, yearly) { yearly = it }
+                }
+
+                SectionTitle(str.reminderRequired)
+                SCard {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        org.sanatan.app.ui.components.Chip(str.yes, remind, { remind = true })
+                        org.sanatan.app.ui.components.Chip(str.no, !remind, { remind = false })
+                    }
+                    if (remind) {
+                        Spacer(Modifier.height(14.dp))
+                        Text(str.whenToRemind, style = MaterialTheme.typography.titleSmall)
+                        ChoiceRow(str.dayBeforeAt, lead == EventLead.DAY_BEFORE, trailing = clock(dayBeforeMin, f),
+                            onTrailing = { lead = EventLead.DAY_BEFORE; picking = 2 }) { lead = EventLead.DAY_BEFORE }
+                        ChoiceRow(str.onTheDayAt, lead == EventLead.ON_DAY, trailing = clock(onDayMin, f),
+                            onTrailing = { lead = EventLead.ON_DAY; picking = 3 }) { lead = EventLead.ON_DAY }
+                        ChoiceRow(str.chooseSpecific, lead == EventLead.SPECIFIC) { lead = EventLead.SPECIFIC }
+                        if (lead == EventLead.SPECIFIC) {
+                            Row(Modifier.padding(start = 40.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Pill("${f.num(specificDate.day)} ${str.monthsGregorian[specificDate.month.number - 1]} ${f.num(specificDate.year)}") { picking = 4 }
+                                Text(str.remindAt, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                                Pill(clock(specificMin, f)) { picking = 5 }
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(str.reminderAlarmNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                PrimaryButton(str.save, onClick = { save() }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+
+    when (picking) {
+        0, 4 -> {
+            val initial = if (picking == 0) date else specificDate
+            val state = rememberDatePickerState(initialSelectedDateMillis = initial.toPickerMillis())
+            DatePickerDialog(
+                onDismissRequest = { picking = null },
+                confirmButton = { TextButton(onClick = {
+                    state.selectedDateMillis?.let { ms -> if (picking == 0) date = pickerDate(ms) else specificDate = pickerDate(ms) }
+                    picking = null
+                }) { Text(str.ok) } },
+                dismissButton = { TextButton(onClick = { picking = null }) { Text(str.cancel) } },
+                colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Color.White),
+            ) { DatePicker(state = state) }
+        }
+        1, 2, 3, 5 -> {
+            val which = picking!!
+            val initial = when (which) { 1 -> minutes; 2 -> dayBeforeMin; 3 -> onDayMin; else -> specificMin }
+            TimeDialog(initial, f.settings.use24h, onDismiss = { picking = null }) { m ->
+                when (which) { 1 -> minutes = m; 2 -> dayBeforeMin = m; 3 -> onDayMin = m; else -> specificMin = m }
+                picking = null
+            }
+        }
+    }
+
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text(str.deleteEventTitle) },
+        text = { Text(name) },
+        confirmButton = { TextButton(onClick = {
+            confirmDelete = false
+            val id = existing?.id ?: return@TextButton
+            scope.launch { a.events.remove(id); ReminderScheduler.reschedule(ctx); nav.popBackStack() }
+        }) { Text(str.delete, color = Sanatan.Sunday) } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(str.cancel) } },
+        containerColor = Color.White,
+    )
+}
+
+@Composable
+private fun Pill(text: String, onClick: () -> Unit) {
+    Text(text, style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Sanatan.Blue50).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp))
+}
+
+@Composable
+private fun ValueRow(label: String, value: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Pill(value, onClick)
+    }
+}
+
+@Composable
+private fun ChoiceRow(label: String, selected: Boolean, trailing: String? = null, onTrailing: () -> Unit = {}, onSelect: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onSelect), verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected = selected, onClick = onSelect, colors = RadioButtonDefaults.colors(selectedColor = Sanatan.Blue600))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (trailing != null) Pill(trailing, onTrailing)
+    }
+}
+
+@Composable
+private fun SwitchRow(label: String, note: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+        }
+        Switch(checked = on, onCheckedChange = onChange, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
+    }
+}
+
+/** A personal event as a row: used on Today and day screens. */
+@Composable
+fun PersonalEventList(nav: NavController, events: List<PersonalEvent>) {
+    val f = LocalFormat.current
+    SCard(padding = 0.dp) {
+        events.forEachIndexed { i, e ->
+            if (i > 0) Divider()
+            Row(
+                Modifier.fillMaxWidth().clickable { nav.navigate(org.sanatan.app.ui.Routes.editEvent(e.id)) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                org.sanatan.app.ui.components.IconBadge(Icons.Outlined.Event, size = 32.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(e.name, style = MaterialTheme.typography.titleSmall)
+                    Text(if (e.allDay) f.str.wholeDay else clock(e.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                }
+            }
+        }
+    }
+}

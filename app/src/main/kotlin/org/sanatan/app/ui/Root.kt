@@ -62,6 +62,7 @@ import org.sanatan.app.ui.screens.OnboardingScreen
 import org.sanatan.app.ui.screens.RemindersScreen
 import org.sanatan.app.ui.screens.SettingsScreen
 import org.sanatan.app.ui.screens.TodayScreen
+import org.sanatan.app.ui.screens.EventEditScreen
 import org.sanatan.app.ui.theme.Sanatan
 
 val LocalSettings = staticCompositionLocalOf { AppSettings() }
@@ -80,6 +81,8 @@ object Routes {
     fun day(d: LocalDate) = "day/$d"
     fun muhurat(d: LocalDate) = "muhurat/$d"
     fun annual(y: Int) = "annual/$y"
+    fun addEvent(d: LocalDate) = "event/new/$d"
+    fun editEvent(id: String) = "event/edit/${android.net.Uri.encode(id)}"
     fun festival(key: String) = "festival/${android.net.Uri.encode(key)}"
 }
 
@@ -89,7 +92,9 @@ fun Root(startRoute: String? = null) {
     val state by a.settings.settings.collectAsStateWithLifecycle(initialValue = null)
     val s = state ?: return
     CompositionLocalProvider(LocalSettings provides s, LocalFormat provides Format(s)) {
-        if (!s.onboarded) OnboardingScreen() else Main(startRoute)
+        val update by org.sanatan.app.data.VersionGate.state.collectAsStateWithLifecycle()
+        if (update.required) UpdateRequiredScreen(update)
+        else if (!s.onboarded) OnboardingScreen() else Main(startRoute)
     }
 }
 
@@ -121,6 +126,8 @@ private fun Main(startRoute: String?) {
             composable("day/{d}") { DayScreen(nav, LocalDate.parse(it.arguments?.getString("d")!!)) }
             composable("muhurat/{d}") { MuhuratScreen(nav, LocalDate.parse(it.arguments?.getString("d")!!)) }
             composable("annual/{y}") { AnnualScreen(nav, it.arguments?.getString("y")!!.toInt()) }
+            composable("event/new/{d}") { EventEditScreen(nav, null, LocalDate.parse(it.arguments?.getString("d")!!)) }
+            composable("event/edit/{id}") { EventEditScreen(nav, it.arguments?.getString("id")!!, null) }
             composable("festival/{k}") { FestivalDetailScreen(nav, it.arguments?.getString("k")!!) }
         }
     }
@@ -174,3 +181,23 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
 
 @Suppress("unused")
 private fun Modifier.fill() = this.fillMaxSize()
+
+/** Blocks the app until the user installs a newer version. Cannot be dismissed. */
+@Composable
+private fun UpdateRequiredScreen(u: org.sanatan.app.data.UpdateState) {
+    val f = LocalFormat.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Box(Modifier.fillMaxSize().background(Sanatan.hero))
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = {},
+        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        title = { Text(f.str.updateTitle) },
+        text = { Text((if (f.lang == org.sanatan.core.i18n.Lang.HI) u.messageHi else u.message).ifBlank { f.str.updateBody }) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u.url))) }
+            }) { Text(f.str.updateButton) }
+        },
+        containerColor = Color.White,
+    )
+}

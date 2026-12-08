@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.sanatan.app.ui.components.DetailIcons
@@ -136,6 +137,13 @@ fun DayBody(nav: NavController, date: LocalDate, isToday: Boolean, header: @Comp
         if (data.observances.isNotEmpty()) {
             SectionTitle(if (isToday) str.todaysFestivals else str.festivals)
             ObservanceList(nav, data.observances)
+        }
+
+        val myEvents by app().events.events.collectAsStateWithLifecycle(initialValue = emptyList())
+        val onDay = myEvents.filter { it.occursOn(date) }
+        if (onDay.isNotEmpty()) {
+            SectionTitle(str.myEvents)
+            PersonalEventList(nav, onDay)
         }
 
         if (isToday) NowCard(nav, p)

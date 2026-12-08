@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.sanatan.app.SOURCE_URL
+import org.sanatan.app.APP_DOWNLOAD_URL
 import org.sanatan.app.notify.ReminderScheduler
 import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.LocalSettings
@@ -73,6 +73,8 @@ import org.sanatan.app.ui.components.IconBadge
 import org.sanatan.app.ui.components.IconTint
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.Share
+import org.sanatan.app.ui.components.PrimaryButton
 import androidx.compose.material.icons.outlined.Bedtime
 import org.sanatan.app.notify.DailyNotifier
 import androidx.compose.material.icons.outlined.NotificationsNone
@@ -188,21 +190,39 @@ fun SettingsScreen(nav: NavController) {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            ExpandableCard(title = f.str.about, icon = Icons.Outlined.Info, subtitle = "Sanatan ${versionName(ctx)} · AGPL-3.0") {
-                Text(f.str.aboutText, style = MaterialTheme.typography.bodyMedium)
+            ExpandableCard(title = f.str.about, icon = Icons.Outlined.Info, subtitle = (if (f.lang == Lang.HI) "संस्करण " else "Version ") + versionName(ctx)) {
+                Text(f.str.aboutTagline, style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
+                Spacer(Modifier.height(12.dp))
+                Text(f.str.aboutFeaturesTitle, style = MaterialTheme.typography.titleSmall)
+                for (line in f.str.aboutFeatures) BulletLine(line)
+                Spacer(Modifier.height(12.dp))
+                Text(f.str.aboutTryTitle, style = MaterialTheme.typography.titleSmall)
+                for (line in f.str.aboutTry) BulletLine(line)
+                Spacer(Modifier.height(14.dp))
+                Text(f.str.aboutShareLine, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))
-                Text(f.str.sourceCode + ": " + SOURCE_URL, style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700,
-                    modifier = Modifier.clickable { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL))) })
-                Spacer(Modifier.height(6.dp))
+                PrimaryButton(f.str.shareApp, icon = Icons.Outlined.Share, modifier = Modifier.fillMaxWidth(), onClick = {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, f.str.shareAppMessage + APP_DOWNLOAD_URL)
+                    ctx.startActivity(Intent.createChooser(send, f.str.shareApp))
+                })
+                Spacer(Modifier.height(10.dp))
                 Text(f.str.cityData, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
-                Text((if (f.lang == Lang.HI) "संस्करण " else "Version ") + versionName(ctx), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
             }
         }
     }
 }
 
+@Composable
+private fun BulletLine(text: String) {
+    Row(Modifier.padding(top = 4.dp)) {
+        Text("•", style = MaterialTheme.typography.bodyMedium, color = Sanatan.Blue600)
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
 /** "7:00 AM" / "07:00" / "7:00 पूर्वाह्न" for minutes after midnight. */
-private fun clock(min: Int, f: org.sanatan.app.ui.Format): String {
+internal fun clock(min: Int, f: org.sanatan.app.ui.Format): String {
     val h24 = min / 60; val mm = (min % 60).toString().padStart(2, '0')
     val s = if (f.settings.use24h) "${h24.toString().padStart(2, '0')}:$mm" else {
         val h = if (h24 % 12 == 0) 12 else h24 % 12
@@ -229,7 +249,7 @@ private fun WhenRow(icon: ImageVector, label: String, note: String, on: Boolean,
 }
 
 @Composable
-private fun TimeDialog(min: Int, is24: Boolean, onDismiss: () -> Unit, onSet: (Int) -> Unit) {
+internal fun TimeDialog(min: Int, is24: Boolean, onDismiss: () -> Unit, onSet: (Int) -> Unit) {
     val f = LocalFormat.current
     val state = androidx.compose.material3.rememberTimePickerState(min / 60, min % 60, is24)
     androidx.compose.material3.AlertDialog(
