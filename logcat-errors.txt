@@ -1,0 +1,5 @@
+--------- beginning of main
+12-08 15:20:42.432  1590  2170 E HwDetectorWithState: a: 3
+12-08 15:20:42.524   401   401 E BpTransactionCompletedListener: Failed to transact (-32)
+--------- beginning of system
+12-08 15:20:46.312   523  3503 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
