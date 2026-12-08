@@ -62,6 +62,17 @@ sleep 2
 tap_text "More details" && shot en_today_expanded 3
 adb shell input swipe 540 1800 540 700 400
 shot en_today_expanded_2 3
+# Festival art on hero cards
+for K in "festival/diwali%402027-10-29" "festival/holi%402027-03-22" "festival/janmashtami%402027-08-25" "festival/raksha_bandhan%402027-08-17" \
+         "festival/makar_sankranti%402027-01-15" "festival/ganesh_chaturthi%402027-09-04" "festival/christmas%402026-12-25" "festival/republic_day%402027-01-26" \
+         "festival/sharad_navratri%402027-09-30" "festival/maha_shivaratri%402027-03-06" "day/2027-10-29" "day/2027-08-15"; do
+  N=$(echo "$K" | sed 's/%40.*//; s/[^a-z0-9_]/_/g')
+  [ "$N" = day_2027-10-29 ] && N=day_diwali
+  adb shell am force-stop $PKG
+  adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang en --es route "'$K'"
+  shot "art_${N}_${RANDOM}" 6
+done
+
 # Automatic notifications and the reminder alarm
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell am force-stop $PKG

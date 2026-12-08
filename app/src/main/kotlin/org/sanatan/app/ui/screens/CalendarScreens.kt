@@ -139,7 +139,10 @@ fun CalendarScreen(nav: NavController) {
                     Text(f.weekday(sel), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
                 }
                 if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 16.dp, Color.White.copy(alpha = 0.25f)) else {
-                    Text(f.tithiLine(d.day), style = MaterialTheme.typography.bodyLarge, color = Color.White)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(f.tithiLine(d.day), style = MaterialTheme.typography.bodyLarge, color = Color.White, modifier = Modifier.weight(1f))
+                        org.sanatan.app.ui.components.FestivalArt.forDay(d.observances)?.let { org.sanatan.app.ui.components.FestivalMotif(it, 48.dp) }
+                    }
                     for (o in d.observances.filter { it.recurring?.name != "PANCHAK" }) {
                         Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall, color = Color(0xFFE0ECFF))
                     }

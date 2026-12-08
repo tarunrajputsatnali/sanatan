@@ -117,7 +117,9 @@ fun DayBody(nav: NavController, date: LocalDate, isToday: Boolean, header: @Comp
                     Text("${f.samvat(p)} · ${str.shakaSamvat} ${f.num(p.shakaSamvat)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
                 }
                 Spacer(Modifier.width(12.dp))
-                MoonPhase(p.tithis.first().value.number, 52.dp)
+                val motif = org.sanatan.app.ui.components.FestivalArt.forDay(data.observances)
+                if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 64.dp)
+                else MoonPhase(p.tithis.first().value.number, 52.dp)
             }
             for (o in data.observances.filter { it.recurring?.name != "PANCHAK" }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

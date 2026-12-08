@@ -202,10 +202,14 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
             val reminder = reminders.firstOrNull { it.targetId == obs.id }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 HeroCard {
-                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                        Icon(DetailIcons.category(obs.category.name), null, tint = Color.White, modifier = Modifier.size(24.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(obs.title(f.lang), style = MaterialTheme.typography.headlineSmall, color = Color.White, modifier = Modifier.weight(1f))
+                        val motif = org.sanatan.app.ui.components.FestivalArt.motif(obs)
+                        if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 72.dp)
+                        else Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                            Icon(DetailIcons.category(obs.category.name), null, tint = Color.White, modifier = Modifier.size(24.dp))
+                        }
                     }
-                    Text(obs.title(f.lang), style = MaterialTheme.typography.headlineSmall, color = Color.White)
                     Text(f.longDate(obs.date) + (obs.endDate?.let { " – ${f.longDate(it)}" } ?: ""), style = MaterialTheme.typography.bodyLarge, color = Color.White)
                     Text(if (f.lang == Lang.HI) obs.aboutHi else obs.aboutEn, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Blue100)
                     PrimaryButton(
