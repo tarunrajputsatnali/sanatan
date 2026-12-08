@@ -56,24 +56,29 @@ class PanchangEngine(val place: Place) {
     private fun nextBoundary(f: (Double) -> Double, jdUT: Double, step: Double, speed: Double): Double {
         val v = f(jdUT)
         val target = (floor(v / step) + 1) * step
-        var t = jdUT + wrap(target - v) .let { if (it <= 0) it + 360 else it } / speed
-        repeat(40) {
-            val d = wrap(target - f(t))
-            if (abs(d) < 1e-6) return t
-            t += d / speed
-        }
-        return t
+        return solve(f, target, jdUT + wrap(target - v).let { if (it <= 0) it + 360 else it } / speed, jdUT, v, speed)
     }
 
     /** Time before or at [jdUT] when [f] last crossed a multiple of [step]. */
     private fun prevBoundary(f: (Double) -> Double, jdUT: Double, step: Double, speed: Double): Double {
         val v = f(jdUT)
         val target = floor(v / step) * step
-        var t = jdUT - (v - target) / speed
+        return solve(f, target, jdUT - (v - target) / speed, jdUT, v, speed)
+    }
+
+    /** Secant search for f(t) = target, starting at [t0] with a known point ([tp], [vp]). */
+    private fun solve(f: (Double) -> Double, target: Double, t0: Double, tp: Double, vp: Double, speed: Double): Double {
+        var t = t0
+        var pt = tp; var pv = vp
         repeat(40) {
-            val d = wrap(target - f(t))
+            val v = f(t)
+            val d = wrap(target - v)
             if (abs(d) < 1e-6) return t
-            t += d / speed
+            val dt = t - pt
+            val rate = if (abs(dt) > 1e-6) wrap(v - pv) / dt else speed
+            val r = if (rate > speed * 0.5 && rate < speed * 1.6) rate else speed
+            pt = t; pv = v
+            t += d / r
         }
         return t
     }
@@ -127,12 +132,15 @@ class PanchangEngine(val place: Place) {
         newMoonCache.add(jd); newMoonCache.sort()
     }
 
+    private val monthCache = HashMap<Double, LunarMonth>()
+
     fun lunarMonthAt(jdUT: Double): LunarMonth {
         val nm0 = newMoonBefore(jdUT)
+        monthCache[nm0]?.let { return it }
         val nm1 = newMoonNear(nm0 + 29.53)
         val r0 = floor(siderealSun(nm0) / 30.0).toInt()
         val r1 = floor(siderealSun(nm1) / 30.0).toInt()
-        return LunarMonth((r0 + 1) % 12, r0 == r1)
+        return LunarMonth((r0 + 1) % 12, r0 == r1).also { monthCache[nm0] = it }
     }
 
     // ------------------------------------------------------------------ the civil day
