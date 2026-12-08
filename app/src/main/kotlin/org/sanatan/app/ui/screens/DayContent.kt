@@ -62,7 +62,7 @@ import org.sanatan.core.panchang.Span
 import org.sanatan.app.ui.theme.Sanatan
 import kotlin.time.Clock
 
-class DayData(val day: DayPanchang, val observances: List<Observance>, val upcoming: List<Observance>)
+class DayData(val day: DayPanchang, val observances: List<Observance>, val upcoming: List<Observance>, val festivalsLoading: Boolean = false)
 
 @Composable
 fun rememberDayData(date: LocalDate, withUpcoming: Boolean): DayData? {
@@ -71,6 +71,8 @@ fun rememberDayData(date: LocalDate, withUpcoming: Boolean): DayData? {
     val data by produceState<DayData?>(null, place, date) {
         value = null
         val d = a.panchang.day(place, date)
+        // Show the day's Panchang at once; festivals need the whole year worked out first.
+        value = DayData(d, emptyList(), emptyList(), festivalsLoading = true)
         val o = a.panchang.observancesOn(place, date)
         val up = if (withUpcoming) a.panchang.upcoming(place, date, 12).filter { it.date > date && it.category.name != "PERIOD" && it.recurring?.name != "PANCHAK" }.take(5) else emptyList()
         value = DayData(d, o, up)

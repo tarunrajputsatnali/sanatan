@@ -102,7 +102,7 @@ private fun Main(startRoute: String?) {
     val nav = rememberNavController()
     val extra = startRoute?.takeIf { it != Routes.TODAY && it.isNotBlank() }
     LaunchedEffect(extra) { if (extra != null) nav.navigate(extra) { launchSingleTop = true } }
-    Scaffold(containerColor = Sanatan.PageBottom, bottomBar = { BottomBar(nav) }) { padding ->
+    Scaffold(containerColor = Sanatan.PageBottom, contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = { BottomBar(nav) }) { padding ->
         NavHost(nav, startDestination = Routes.TODAY, modifier = Modifier.padding(padding)) {
             composable(Routes.TODAY) { TodayScreen(nav) }
             composable(Routes.CALENDAR) { CalendarScreen(nav) }

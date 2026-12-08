@@ -45,7 +45,8 @@ val CardShape = RoundedCornerShape(18.dp)
 
 @Composable
 fun Page(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxSize().background(Sanatan.page)) { content() }
+    // Background first, then the caller's insets padding, so the gradient runs under the status bar.
+    Box(Modifier.fillMaxSize().background(Sanatan.page).then(modifier)) { content() }
 }
 
 @Composable

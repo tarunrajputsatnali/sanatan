@@ -76,10 +76,14 @@ class FestivalEngine(private val engine: PanchangEngine) {
 
     private fun monthOk(d: LocalDate, rule: LunarRule): Boolean {
         val t = engine.kalaTime(d, rule.kala) ?: engine.kalaTime(d, Kala.SUNRISE)!!
-        // Use the middle of the tithi so that kshaya days and day boundaries are named correctly.
-        val start = engine.tithiStart(t)
-        val mid = (start + engine.tithiEnd(start + 1e-4)) / 2
-        val m = engine.lunarMonthAt(if (engine.tithiAt(mid).number == rule.tithi) mid else t)
+        // Name the month at the middle of the rule's tithi, so that kshaya days and day boundaries
+        // are named correctly. The middle is 6 degrees (about half a day) from either end, so the
+        // Moon's mean rate is close enough to find it.
+        val e = engine.elongation(t)
+        var d = ((rule.tithi - 0.5) * 12.0 - e) % 360.0
+        if (d > 180) d -= 360 else if (d < -180) d += 360
+        val mid = t + d / 12.19
+        val m = engine.lunarMonthAt(mid)
         return m.amantaIndex == rule.month && !m.adhik
     }
 

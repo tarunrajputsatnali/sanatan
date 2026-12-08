@@ -10,6 +10,15 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell setprop persist.sys.timezone Asia/Kolkata || true
 
+tap_text() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  local b
+  b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -F "text=\"$1\"" | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+  [ -n "$b" ] || { echo "no '$1' on screen"; return 1; }
+  set -- $b
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+}
+
 shot() { sleep "${2:-6}"; adb exec-out screencap -p > "shots/$1.png"; echo "saved $1"; }
 
 # First launch: onboarding
@@ -23,7 +32,7 @@ for LANG in en hi; do
     NAME=$(echo "$R" | cut -d/ -f1)
     adb shell am force-stop $PKG
     adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang $LANG --es route "'$R'"
-    shot "${LANG}_${NAME}" 7
+    shot "${LANG}_${NAME}" 10
     if [ "$NAME" = today ] || [ "$NAME" = festival ] || [ "$NAME" = muhurat ] || [ "$NAME" = settings ]; then
       adb shell input swipe 540 1800 540 600 400
       shot "${LANG}_${NAME}_2" 3
@@ -32,4 +41,14 @@ for LANG in en hi; do
     fi
   done
 done
+# Today with the Panchang details opened
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang en --es route today
+sleep 10
+adb shell input swipe 540 1700 540 900 300
+sleep 2
+tap_text "More details" && shot en_today_expanded 3
+adb shell input swipe 540 1800 540 700 400
+shot en_today_expanded_2 3
+adb logcat -d -t 400 '*:E' > shots/logcat-errors.txt || true
 ls -la shots

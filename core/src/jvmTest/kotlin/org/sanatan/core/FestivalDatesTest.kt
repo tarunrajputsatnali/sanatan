@@ -22,12 +22,15 @@ class FestivalDatesTest {
             "makar_sankranti" to "2026-01-14", "maha_shivaratri" to "2026-02-15", "ram_navami" to "2026-03-26", "raksha_bandhan" to "2026-08-28",
             "janmashtami" to "2026-09-04", "ganesh_chaturthi" to "2026-09-14", "vijayadashami" to "2026-10-20",
             "diwali" to "2026-11-08",
+            // These three came out wrong before the month was named at the middle of the tithi.
+            "hindu_new_year" to "2026-03-19", "sharad_navratri" to "2026-10-11", "govardhan_puja" to "2026-11-10",
         ),
         2027 to mapOf(
             "makar_sankranti" to "2027-01-15", "maha_shivaratri" to "2027-03-06", "holika_dahan" to "2027-03-21",
             "holi" to "2027-03-22", "ram_navami" to "2027-04-15", "raksha_bandhan" to "2027-08-17",
             "janmashtami" to "2027-08-25", "ganesh_chaturthi" to "2027-09-04", "vijayadashami" to "2027-10-09",
             "diwali" to "2027-10-29",
+            "hindu_new_year" to "2027-04-07", "sharad_navratri" to "2027-09-30",
         ),
     )
 

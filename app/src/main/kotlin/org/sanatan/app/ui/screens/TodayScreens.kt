@@ -140,14 +140,18 @@ fun MuhuratScreen(nav: NavController, date: LocalDate) {
             val p = day
             if (p == null) { org.sanatan.app.ui.components.Loading(f.str.loading); return@Column }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     p.sunrise?.let {
-                        SkyEventIcon(SkyEvent.SUNRISE, IconTint.Sun, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                        Text("${f.str.sunrise} ${f.time(it)}", style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SkyEventIcon(SkyEvent.SUNRISE, IconTint.Sun, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                            Text("${f.str.sunrise} ${f.time(it)}", style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
+                        }
                     }
                     p.sunset?.let {
-                        SkyEventIcon(SkyEvent.SUNSET, IconTint.Sun, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                        Text("${f.str.sunset} ${f.time(it)}", style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SkyEventIcon(SkyEvent.SUNSET, IconTint.Sun, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                            Text("${f.str.sunset} ${f.time(it)}", style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
+                        }
                     }
                 }
                 for (m in p.muhurats) {
