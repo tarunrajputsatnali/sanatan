@@ -1,0 +1,11 @@
+Starting: Intent { cmp=org.sanatan.app/.MainActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: org.sanatan.app/.MainActivity
+TotalTime: 1728
+WaitTime: 1832
+Complete
+12-08 17:10:37.317   524   541 I ActivityTaskManager: Displayed org.sanatan.app/.MainActivity for user 0: +1s728ms
+12-08 17:10:38.038  4804  4867 I SanatanTiming: day 2026-12-08 234 ms
+12-08 17:10:39.256  4804  4867 I SanatanTiming: year 2026 from disk 511 ms
+12-08 17:10:39.327  4804  4867 I SanatanTiming: year 2027 from disk 65 ms

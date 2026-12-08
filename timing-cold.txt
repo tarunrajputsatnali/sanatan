@@ -1,0 +1,37 @@
+Starting: Intent { cmp=org.sanatan.app/.MainActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: org.sanatan.app/.MainActivity
+TotalTime: 2839
+WaitTime: 2845
+Complete
+12-08 17:10:15.232   524   541 I ActivityTaskManager: Displayed org.sanatan.app/.MainActivity for user 0: +2s839ms
+12-08 17:10:16.575  3934  4053 I SanatanTiming: day 2026-12-08 807 ms
+12-08 17:10:23.423  3934  4067 I SanatanTiming: year 2026 computed 7721 ms
+12-08 17:10:26.505  3934  4067 I SanatanTiming: year 2027 computed 2972 ms
+12-08 17:10:26.610  3934  4067 I SanatanTiming: month 2026-12 computed 12 ms
+12-08 17:10:26.623  3934  4067 I SanatanTiming: month 2027-1 computed 10 ms
+12-08 17:10:26.646  3934  4067 I SanatanTiming: month 2027-2 computed 5 ms
+12-08 17:10:26.675  3934  4067 I SanatanTiming: month 2027-3 computed 2 ms
+12-08 17:10:26.796  3934  4067 I SanatanTiming: month 2027-4 computed 98 ms
+12-08 17:10:26.824  3934  4052 I SanatanTiming: month 2027-5 computed 4 ms
+12-08 17:10:26.872  3934  4052 I SanatanTiming: month 2027-6 computed 21 ms
+12-08 17:10:27.032  3934  4052 I SanatanTiming: month 2027-7 computed 3 ms
+12-08 17:10:27.035  3934  4052 I SanatanTiming: month 2027-8 computed 2 ms
+12-08 17:10:27.045  3934  4052 I SanatanTiming: month 2027-9 computed 2 ms
+12-08 17:10:27.054  3934  4052 I SanatanTiming: month 2027-10 computed 2 ms
+12-08 17:10:27.069  3934  4052 I SanatanTiming: month 2027-11 computed 6 ms
+12-08 17:10:27.075  3934  4052 I SanatanTiming: month 2027-12 computed 2 ms
+12-08 17:10:27.095  3934  4067 I SanatanTiming: month 2028-1 computed 9 ms
+12-08 17:10:27.104  3934  4067 I SanatanTiming: month 2028-2 computed 8 ms
+12-08 17:10:27.118  3934  4067 I SanatanTiming: month 2028-3 computed 9 ms
+12-08 17:10:27.140  3934  4067 I SanatanTiming: month 2028-4 computed 16 ms
+12-08 17:10:27.153  3934  4067 I SanatanTiming: month 2028-5 computed 7 ms
+12-08 17:10:27.163  3934  4067 I SanatanTiming: month 2028-6 computed 2 ms
+12-08 17:10:27.175  3934  4067 I SanatanTiming: month 2028-7 computed 5 ms
+12-08 17:10:27.183  3934  4067 I SanatanTiming: month 2028-8 computed 5 ms
+12-08 17:10:27.194  3934  4067 I SanatanTiming: month 2028-9 computed 8 ms
+12-08 17:10:27.202  3934  4067 I SanatanTiming: month 2028-10 computed 5 ms
+12-08 17:10:27.214  3934  4067 I SanatanTiming: month 2028-11 computed 8 ms
+12-08 17:10:27.336  3934  4054 I SanatanTiming: spans 2026 computed 118 ms
+12-08 17:10:27.426  3934  4054 I SanatanTiming: spans 2027 computed 63 ms
