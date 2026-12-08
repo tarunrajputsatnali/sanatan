@@ -57,9 +57,7 @@ class Format(val settings: AppSettings) {
     fun hinduMonth(p: DayPanchang): String {
         val idx = p.month.index(settings.monthSystem, p.paksha)
         val name = Names.month(idx, lang)
-        // In Purnimanta naming the Krishna half before an Adhik month is not itself Adhik.
-        val adhik = p.month.adhik && (settings.monthSystem == MonthSystem.AMANTA || p.paksha.name == "SHUKLA")
-        return if (adhik) "${Names.adhik(lang)} $name" else name
+        return if (p.month.adhik) "${Names.adhik(lang)} $name" else name
     }
 
     fun samvat(p: DayPanchang) = "${str.vikramSamvat} ${num(p.vikramSamvat)}"

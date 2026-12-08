@@ -36,8 +36,12 @@ data class Span<T>(val value: T, val start: Instant, val end: Instant)
  * [adhik] marks an intercalary month (no solar ingress during it).
  */
 data class LunarMonth(val amantaIndex: Int, val adhik: Boolean) {
-    /** North Indian month name index for a moment in the given paksha. */
-    fun purnimantaIndex(paksha: Paksha) = if (paksha == Paksha.KRISHNA) (amantaIndex + 1) % 12 else amantaIndex
+    /**
+     * North Indian month name index for a moment in the given paksha. Krishna paksha takes the
+     * next month's name, except in an Adhik lunation, which keeps its name for both halves
+     * (e.g. Adhik Jyeshtha 2026 runs May 17 to June 15).
+     */
+    fun purnimantaIndex(paksha: Paksha) = if (paksha == Paksha.KRISHNA && !adhik) (amantaIndex + 1) % 12 else amantaIndex
     fun index(system: MonthSystem, paksha: Paksha) =
         if (system == MonthSystem.PURNIMANTA) purnimantaIndex(paksha) else amantaIndex
 }

@@ -33,7 +33,7 @@ for LANG in en hi; do
     adb shell am force-stop $PKG
     adb shell am start -W -n $PKG/.MainActivity --ez demo true --es lang $LANG --es route "'$R'"
     shot "${LANG}_${NAME}" 10
-    if [ "$NAME" = today ] || [ "$NAME" = festival ] || [ "$NAME" = muhurat ] || [ "$NAME" = settings ]; then
+    if [ "$NAME" = today ] || [ "$NAME" = annual ] || [ "$NAME" = festival ] || [ "$NAME" = muhurat ] || [ "$NAME" = settings ]; then
       adb shell input swipe 540 1800 540 600 400
       shot "${LANG}_${NAME}_2" 3
       adb shell input swipe 540 1800 540 600 400

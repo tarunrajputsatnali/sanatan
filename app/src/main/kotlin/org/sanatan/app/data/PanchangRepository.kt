@@ -14,6 +14,9 @@ import org.sanatan.core.panchang.PanchangEngine
 import org.sanatan.core.panchang.Place
 import org.sanatan.core.panchang.Tithi
 
+/** A run of days that share one Hindu month and paksha (named at sunrise). */
+data class HinduSpan(val monthIndex: Int, val adhik: Boolean, val paksha: org.sanatan.core.panchang.Paksha, val start: LocalDate, val end: LocalDate)
+
 /** A cell of the month grid. */
 data class MonthCell(val date: LocalDate, val tithi: Tithi, val hasObservance: Boolean)
 
@@ -42,6 +45,26 @@ class PanchangRepository {
 
     suspend fun upcoming(p: Place, from: LocalDate, count: Int): List<Observance> =
         withContext(worker) { engines(p).second.upcoming(from, count) }
+
+    /** Hindu month and paksha runs covering [year], split at Gregorian month ends. */
+    suspend fun hinduSpans(p: Place, year: Int, system: org.sanatan.core.panchang.MonthSystem): List<HinduSpan> = withContext(worker) {
+        val (e, _) = engines(p)
+        val out = ArrayList<HinduSpan>()
+        var d = LocalDate(year, 1, 1)
+        while (d.year == year) {
+            val t = e.frame(d).sunrise + 1.0 / 1440
+            val paksha = e.tithiAt(t).paksha
+            val m = e.lunarMonthAt(t)
+            val idx = m.index(system, paksha)
+            val adhik = m.adhik
+            val last = out.lastOrNull()
+            if (last != null && last.monthIndex == idx && last.adhik == adhik && last.paksha == paksha && last.end.month == d.month) {
+                out[out.size - 1] = last.copy(end = d)
+            } else out += HinduSpan(idx, adhik, paksha, d, d)
+            d = d.plus(DatePeriod(days = 1))
+        }
+        out
+    }
 
     suspend fun month(p: Place, year: Int, month: Int): List<MonthCell> = withContext(worker) {
         val (e, f) = engines(p)

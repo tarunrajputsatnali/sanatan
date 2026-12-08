@@ -65,6 +65,7 @@ import org.sanatan.core.festival.Category
 import org.sanatan.core.festival.Observance
 import org.sanatan.core.i18n.Names
 import org.sanatan.core.panchang.Paksha
+import org.sanatan.core.panchang.MonthSystem
 
 @Composable
 fun CalendarScreen(nav: NavController) {
@@ -194,6 +195,9 @@ fun AnnualScreen(nav: NavController, year: Int) {
     val f = LocalFormat.current
     var filter by rememberSaveable { mutableIntStateOf(0) } // 0 all, 1 festivals, 2 vrats
     val obs by produceState<List<Observance>?>(null, s.place, year) { value = a.panchang.observances(s.place, year) }
+    val spans by produceState<List<org.sanatan.app.data.HinduSpan>>(emptyList(), s.place, year, s.monthSystem) {
+        value = a.panchang.hinduSpans(s.place, year, s.monthSystem)
+    }
     val today = todayIn(s.place.timeZone)
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
@@ -216,13 +220,27 @@ fun AnnualScreen(nav: NavController, year: Int) {
                 }
             }.groupBy { it.date }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+                Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(width = 14.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Sanatan.Blue500))
+                    Spacer(Modifier.width(6.dp))
+                    Text(Names.paksha(Paksha.SHUKLA, f.lang), style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+                    Spacer(Modifier.width(14.dp))
+                    Box(Modifier.size(width = 14.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Sanatan.BorderStrong))
+                    Spacer(Modifier.width(6.dp))
+                    Text(Names.paksha(Paksha.KRISHNA, f.lang), style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+                    Spacer(Modifier.weight(1f))
+                    Text(if (s.monthSystem == MonthSystem.PURNIMANTA) f.str.purnimanta else f.str.amanta,
+                        style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, maxLines = 1)
+                }
                 for (rowMonths in (1..12).chunked(2)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         for (m in rowMonths) {
                             SCard(Modifier.weight(1f), padding = 8.dp) {
                                 Text(f.str.monthsGregorian[m - 1], style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
                                 Spacer(Modifier.height(4.dp))
-                                MiniMonth(year, m, marked.keys, today) { nav.navigate(Routes.day(it)) }
+                                val ms = spans.filter { it.start.month.number == m }
+                                MiniMonth(year, m, marked.keys, today, ms) { nav.navigate(Routes.day(it)) }
+                                HinduMonthLines(ms)
                             }
                         }
                     }
@@ -234,7 +252,7 @@ fun AnnualScreen(nav: NavController, year: Int) {
 }
 
 @Composable
-private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: LocalDate, onPick: (LocalDate) -> Unit) {
+private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: LocalDate, spans: List<org.sanatan.app.data.HinduSpan>, onPick: (LocalDate) -> Unit) {
     val f = LocalFormat.current
     val first = LocalDate(year, month, 1)
     val lead = first.dayOfWeek.isoDayNumber % 7
@@ -246,6 +264,12 @@ private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: Loca
                 val d = row.getOrNull(i)
                 Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
                     if (d != null) {
+                        val sp = spans.firstOrNull { d >= it.start && d <= it.end }
+                        if (sp != null) {
+                            // paksha band: a thin strip along the bottom of the cell, joined across days
+                            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp)
+                                .background(if (sp.paksha == Paksha.SHUKLA) Sanatan.Blue500 else Sanatan.BorderStrong))
+                        }
                         val isMarked = d in marked
                         Box(
                             Modifier.size(20.dp).clip(RoundedCornerShape(10.dp))
@@ -264,4 +288,28 @@ private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: Loca
     }
 }
 
-@Suppress("unused") private val unusedPaksha = Paksha.SHUKLA
+/** One line per Hindu month in this Gregorian month: name and the date range it covers. */
+@Composable
+private fun HinduMonthLines(spans: List<org.sanatan.app.data.HinduSpan>) {
+    if (spans.isEmpty()) return
+    val f = LocalFormat.current
+    // merge the two pakshas of one month into a single line
+    val groups = ArrayList<Pair<org.sanatan.app.data.HinduSpan, LocalDate>>()
+    for (sp in spans) {
+        val last = groups.lastOrNull()
+        if (last != null && last.first.monthIndex == sp.monthIndex && last.first.adhik == sp.adhik) groups[groups.size - 1] = last.first to sp.end
+        else groups += sp to sp.end
+    }
+    Spacer(Modifier.height(6.dp))
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Sanatan.Border))
+    Spacer(Modifier.height(4.dp))
+    for ((sp, end) in groups) {
+        val name = (if (sp.adhik) Names.adhik(f.lang) + " " else "") + Names.month(sp.monthIndex, f.lang)
+        val range = if (sp.start == end) f.num(sp.start.day) else "${f.num(sp.start.day)}–${f.num(end.day)}"
+        Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, style = MaterialTheme.typography.labelSmall, fontSize = 10.sp,
+                color = if (sp.adhik) Sanatan.Warn else Sanatan.Blue700, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(range, style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = Sanatan.Muted, maxLines = 1)
+        }
+    }
+}
