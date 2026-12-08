@@ -112,7 +112,8 @@ object ReminderScheduler {
             else -> f.longDate(due.date)
         }
         val time = if (due.event.allDay) (if (hi) "पूरा दिन" else "All day") else clockText(due.event.minutes, f)
-        return due.event.name to "$whenText · $time"
+        val notes = due.event.notes.trim().take(200)
+        return due.event.name to ("$whenText · $time" + if (notes.isNotEmpty()) "\n$notes" else "")
     }
 
     private fun clockText(min: Int, f: Format): String {

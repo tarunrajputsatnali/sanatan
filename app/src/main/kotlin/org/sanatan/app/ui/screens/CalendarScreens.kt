@@ -166,6 +166,8 @@ fun CalendarScreen(nav: NavController) {
                         Spacer(Modifier.width(8.dp))
                         Text(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), style = MaterialTheme.typography.titleSmall, color = Color(0xFFE0ECFF))
                     }
+                    if (e.notes.isNotBlank()) Text(e.notes.trim(), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100, maxLines = 2,
+                        modifier = Modifier.padding(start = 24.dp))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PrimaryButton(f.str.openPanchang, onClick = { nav.navigate(Routes.day(sel)) }, light = true)

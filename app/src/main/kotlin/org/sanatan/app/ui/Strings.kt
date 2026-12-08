@@ -94,6 +94,71 @@ class Strings(val lang: Lang) {
     val ok get() = s("OK", "ठीक है")
     val cancel get() = s("Cancel", "रद्द करें")
     val whatToNotifyNote get() = s("Choose which days are announced", "चुनें किन दिनों की सूचना मिले")
+    val aboutTagline get() = s("Free for everyone. No ads, no subscriptions, no paid features.", "सबके लिए निःशुल्क। कोई विज्ञापन नहीं, कोई सदस्यता नहीं, कोई सशुल्क सुविधा नहीं।")
+    val aboutFeaturesTitle get() = s("What Sanatan gives you", "सनातन में क्या मिलता है")
+    val aboutFeatures get() = if (lang == Lang.HI) listOf(
+        "हर दिन का पंचांग: तिथि, नक्षत्र, योग, करण, सूर्योदय, सूर्यास्त, चंद्रोदय और चंद्रास्त",
+        "मुहूर्त: अभिजित, राहु काल, ब्रह्म मुहूर्त और अन्य",
+        "हिंदू और अंग्रेज़ी कैलेंडर के त्योहार, व्रत, जयंती और राष्ट्रीय दिवस, किसी भी वर्ष के लिए",
+        "आपके शहर के अनुसार सटीक समय, फ़ोन पर ही गणना",
+        "हिंदी और अंग्रेज़ी, बिना इंटरनेट के, बिना पंजीकरण",
+    ) else listOf(
+        "Daily Panchang: tithi, nakshatra, yoga, karana, sunrise, sunset, moonrise and moonset",
+        "Muhurat: Abhijit, Rahu Kaal, Brahma Muhurta and more",
+        "Hindu and Gregorian festivals, vrats, jayantis and national days, for any year",
+        "Timings for your own city, calculated on your phone",
+        "Hindi and English, works offline, no sign-up",
+    )
+    val aboutTryTitle get() = s("Make it yours", "इसे अपना बनाएँ")
+    val aboutTry get() = if (lang == Lang.HI) listOf(
+        "त्योहारों के लिए अलार्म की तरह बजने वाले अनुस्मारक लगाएँ",
+        "जन्मदिन, सालगिरह और शादी जैसे अपने इवेंट पंचांग में जोड़ें",
+        "सेटिंग्स में सूचनाओं का समय और प्रकार चुनें",
+        "अपने शहर और मास पद्धति (पूर्णिमांत या अमांत) चुनें",
+    ) else listOf(
+        "Set reminders that ring like an alarm for festivals and vrats",
+        "Add your own events, such as birthdays, anniversaries and weddings",
+        "Choose when and what to be notified about in Settings",
+        "Pick your city and month system (Purnimanta or Amanta)",
+    )
+    val aboutShareLine get() = s("Know someone who would like it? Share Sanatan with family and friends.", "कोई ऐसा जानते हैं जिसे यह पसंद आए? सनातन को परिवार और दोस्तों के साथ साझा करें।")
+    val shareApp get() = s("Share app", "ऐप साझा करें")
+    val shareAppMessage get() = s(
+        "I use Sanatan, a free Hindu calendar and Panchang app with no ads. Get it here: ",
+        "मैं सनातन ऐप इस्तेमाल करता/करती हूँ, हिंदू कैलेंडर और पंचांग, निःशुल्क और बिना विज्ञापन। यहाँ से पाएँ: ",
+    )
+    val updateTitle get() = s("Please update to continue", "जारी रखने के लिए कृपया अपडेट करें")
+    val updateBody get() = s("This version of Sanatan is no longer supported. Please install the latest version to keep using the app.", "सनातन का यह संस्करण अब समर्थित नहीं है। ऐप का उपयोग जारी रखने के लिए कृपया नवीनतम संस्करण इंस्टॉल करें।")
+    val updateButton get() = s("Update", "अपडेट करें")
+    // Personal events
+    val addEvent get() = s("+ Add Event", "+ इवेंट जोड़ें")
+    val newEvent get() = s("New event", "नया इवेंट")
+    val editEvent get() = s("Edit event", "इवेंट बदलें")
+    val myEvents get() = s("My events", "मेरे इवेंट")
+    val eventName get() = s("Event name *", "इवेंट का नाम *")
+    val eventNameHint get() = s("Birthday, anniversary, wedding ...", "जन्मदिन, सालगिरह, शादी ...")
+    val eventNameMissing get() = s("Please enter a name", "कृपया नाम लिखें")
+    val eventNotes get() = s("Notes (optional)", "नोट्स (वैकल्पिक)")
+    val eventDate get() = s("Date", "तारीख")
+    val eventTime get() = s("Time", "समय")
+    val wholeDay get() = s("Whole day", "पूरा दिन")
+    val specificTime get() = s("Specific time", "निश्चित समय")
+    val whenToRepeat get() = s("When to repeat", "कब दोहराएँ")
+    val repeatNever get() = s("Never", "कभी नहीं")
+    fun repeatWeekly(weekday: String) = s("Every week, on $weekday", "हर सप्ताह, $weekday को")
+    fun repeatMonthly(day: String) = s("Every month, on day $day", "हर महीने, तारीख $day को")
+    fun repeatYearly(date: String) = s("Every year, on $date", "हर साल, $date को")
+    val reminderRequired get() = s("Reminder required? *", "अनुस्मारक चाहिए? *")
+    val yes get() = s("Yes", "हाँ")
+    val no get() = s("No", "नहीं")
+    val whenToRemind get() = s("When to remind?", "कब याद दिलाएँ?")
+    val dayBeforeAt get() = s("1 day before at", "1 दिन पहले, समय")
+    val onTheDayAt get() = s("On the day at", "उसी दिन, समय")
+    val chooseSpecific get() = s("Choose a specific time", "निश्चित समय चुनें")
+    val reminderAlarmNote get() = s("Reminders ring like an alarm.", "अनुस्मारक अलार्म की तरह बजते हैं।")
+    val save get() = s("Save", "सहेजें")
+    val deleteEventTitle get() = s("Delete this event?", "यह इवेंट हटाएँ?")
+    val remindAt get() = s("at", "समय")
     val cityData get() = s("City data: GeoNames (CC BY 4.0). Font: Inter (OFL).", "शहर डेटा: GeoNames (CC BY 4.0)। फ़ॉन्ट: Inter (OFL)।")
     val welcome get() = s("Welcome to Sanatan", "सनातन में आपका स्वागत है")
     val welcomeSub get() = s("Hindu calendar and Panchang. Free, no ads, works offline.", "हिंदू कैलेंडर और पंचांग। निःशुल्क, विज्ञापन-रहित, बिना इंटरनेट के।")

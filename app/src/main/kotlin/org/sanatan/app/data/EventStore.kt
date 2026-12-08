@@ -16,6 +16,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.sanatan.core.events.Occurrence
+import org.sanatan.core.events.Repeat
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -27,12 +28,14 @@ enum class EventLead { DAY_BEFORE, ON_DAY, SPECIFIC }
 data class PersonalEvent(
     val id: String,
     val name: String,
-    /** The event's date, ISO (first date when it repeats yearly). */
+    
     val date: String,
     val allDay: Boolean = true,
     /** Start time, minutes after local midnight, when not all day. */
     val minutes: Int = 0,
-    val yearly: Boolean = false,
+    val repeat: Repeat = Repeat.NEVER,
+    /** Optional free text shown with the event and in its alarm. */
+    val notes: String = "",
     val remind: Boolean = true,
     val lead: EventLead = EventLead.ON_DAY,
     /** Alarm time, minutes after local midnight. */
@@ -42,9 +45,9 @@ data class PersonalEvent(
 ) {
     val start: LocalDate get() = LocalDate.parse(date)
 
-    fun occursOn(d: LocalDate) = Occurrence.occursOn(start, yearly, d)
+    fun occursOn(d: LocalDate) = Occurrence.occursOn(start, repeat, d)
 
-    fun occurrences(from: LocalDate, to: LocalDate) = Occurrence.dates(start, yearly, from, to)
+    fun occurrences(from: LocalDate, to: LocalDate) = Occurrence.dates(start, repeat, from, to)
 
     /** When the alarm rings for the occurrence on [occurrence]. */
     fun alarmAt(occurrence: LocalDate, zone: TimeZone): Instant =

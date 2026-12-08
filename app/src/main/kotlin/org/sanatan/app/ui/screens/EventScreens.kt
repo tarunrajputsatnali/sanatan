@@ -61,6 +61,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.sanatan.app.data.EventLead
 import org.sanatan.app.data.PersonalEvent
 import org.sanatan.app.notify.ReminderScheduler
+import org.sanatan.core.events.Repeat
 import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.app
 import org.sanatan.app.ui.components.Divider
@@ -91,7 +92,8 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
     var date by remember { mutableStateOf(fallback) }
     var allDay by remember { mutableStateOf(true) }
     var minutes by remember { mutableIntStateOf(9 * 60) }
-    var yearly by remember { mutableStateOf(false) }
+    var repeat by remember { mutableStateOf(Repeat.NEVER) }
+    var notes by remember { mutableStateOf("") }
     var remind by remember { mutableStateOf(true) }
     var lead by remember { mutableStateOf(EventLead.ON_DAY) }
     var dayBeforeMin by remember { mutableIntStateOf(18 * 60) }
@@ -105,7 +107,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
         val e = a.events.current().firstOrNull { it.id == eventId }
         if (e != null) {
             existing = e
-            name = e.name; date = e.start; allDay = e.allDay; minutes = e.minutes; yearly = e.yearly
+            name = e.name; date = e.start; allDay = e.allDay; minutes = e.minutes; repeat = e.repeat; notes = e.notes
             remind = e.remind; lead = e.lead
             when (e.lead) {
                 EventLead.DAY_BEFORE -> dayBeforeMin = e.remindMinutes
@@ -129,7 +131,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
         }
         val e = PersonalEvent(
             id = existing?.id ?: UUID.randomUUID().toString(), name = name.trim(), date = date.toString(),
-            allDay = allDay, minutes = minutes, yearly = yearly, remind = remind, lead = lead,
+            allDay = allDay, minutes = minutes, repeat = repeat, notes = notes.trim(), remind = remind, lead = lead,
             remindMinutes = rmin, remindOffsetDays = offset,
         )
         scope.launch {
@@ -166,9 +168,24 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                     ChoiceRow(str.wholeDay, allDay) { allDay = true }
                     ChoiceRow(str.specificTime, !allDay, trailing = if (!allDay) clock(minutes, f) else null,
                         onTrailing = { picking = 1 }) { allDay = false; picking = 1 }
-                    Divider()
-                    SwitchRow(str.repeatYearly, str.repeatYearlyNote, yearly) { yearly = it }
                 }
+
+                SectionTitle(str.whenToRepeat)
+                SCard {
+                    ChoiceRow(str.repeatNever, repeat == Repeat.NEVER) { repeat = Repeat.NEVER }
+                    ChoiceRow(str.repeatWeekly(f.weekday(date)), repeat == Repeat.WEEKLY) { repeat = Repeat.WEEKLY }
+                    ChoiceRow(str.repeatMonthly(f.num(date.day)), repeat == Repeat.MONTHLY) { repeat = Repeat.MONTHLY }
+                    ChoiceRow(str.repeatYearly("${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]}"), repeat == Repeat.YEARLY) { repeat = Repeat.YEARLY }
+                }
+
+                OutlinedTextField(
+                    value = notes, onValueChange = { notes = it.take(500) }, minLines = 3, maxLines = 6,
+                    label = { Text(str.eventNotes) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                        unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                )
 
                 SectionTitle(str.reminderRequired)
                 SCard {
@@ -262,17 +279,6 @@ private fun ChoiceRow(label: String, selected: Boolean, trailing: String? = null
     }
 }
 
-@Composable
-private fun SwitchRow(label: String, note: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            Text(note, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
-        }
-        Switch(checked = on, onCheckedChange = onChange, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
-    }
-}
-
 /** A personal event as a row: used on Today and day screens. */
 @Composable
 fun PersonalEventList(nav: NavController, events: List<PersonalEvent>) {
@@ -289,6 +295,8 @@ fun PersonalEventList(nav: NavController, events: List<PersonalEvent>) {
                 Column(Modifier.weight(1f)) {
                     Text(e.name, style = MaterialTheme.typography.titleSmall)
                     Text(if (e.allDay) f.str.wholeDay else clock(e.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                    if (e.notes.isNotBlank()) Text(e.notes.trim(), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
         }
