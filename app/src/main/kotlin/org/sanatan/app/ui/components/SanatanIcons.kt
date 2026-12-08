@@ -1,0 +1,246 @@
+package org.sanatan.app.ui.components
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AllInclusive
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Celebration
+import androidx.compose.material.icons.outlined.Contrast
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.LocalFlorist
+import androidx.compose.material.icons.outlined.ReportGmailerrorred
+import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Stars
+import androidx.compose.material.icons.outlined.Timelapse
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.WbTwilight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import org.sanatan.app.ui.theme.Sanatan
+import org.sanatan.core.panchang.MuhuratKind
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Accent colours for icon badges. Blue stays the brand; sun and moon get their own warm and cool tints. */
+object IconTint {
+    val Sun = Color(0xFFF59E0B); val SunBg = Color(0xFFFFF4DB)
+    val Moon = Color(0xFF6366F1); val MoonBg = Color(0xFFEEF0FF)
+    val Blue = Sanatan.Blue600; val BlueBg = Sanatan.Blue50
+    val Good = Sanatan.Good; val GoodBg = Color(0xFFE7F6EF)
+    val Bad = Sanatan.Sunday; val BadBg = Color(0xFFFDECEA)
+}
+
+/** Panchang detail icons. */
+object DetailIcons {
+    val tithi: ImageVector = Icons.Outlined.DarkMode
+    val nakshatra: ImageVector = Icons.Outlined.AutoAwesome
+    val yoga: ImageVector = Icons.Outlined.AllInclusive
+    val karana: ImageVector = Icons.Outlined.HourglassEmpty
+    val vara: ImageVector = Icons.Outlined.CalendarToday
+    val month: ImageVector = Icons.Outlined.DateRange
+    val paksha: ImageVector = Icons.Outlined.Contrast
+    val sunSign: ImageVector = Icons.Outlined.WbSunny
+    val moonSign: ImageVector = Icons.Outlined.DarkMode
+
+    fun muhurat(k: MuhuratKind): ImageVector = when (k) {
+        MuhuratKind.BRAHMA_MUHURTA -> Icons.Outlined.SelfImprovement
+        MuhuratKind.ABHIJIT -> Icons.Outlined.Stars
+        MuhuratKind.VIJAYA -> Icons.Outlined.AutoAwesome
+        MuhuratKind.GODHULI -> Icons.Outlined.WbTwilight
+        MuhuratKind.RAHU_KAAL -> Icons.Outlined.Block
+        MuhuratKind.YAMAGANDA, MuhuratKind.GULIKA -> Icons.Outlined.ReportGmailerrorred
+        MuhuratKind.DUR_MUHURTA, MuhuratKind.VARJYAM -> Icons.Outlined.Timelapse
+    }
+
+    fun category(name: String): ImageVector = when (name) {
+        "VRAT" -> Icons.Outlined.Spa
+        "JAYANTI" -> Icons.Outlined.Stars
+        "PERIOD" -> Icons.Outlined.DateRange
+        "SANKRANTI" -> Icons.Outlined.WbSunny
+        "FESTIVAL" -> Icons.Outlined.Celebration
+        else -> Icons.Outlined.LocalFlorist
+    }
+}
+
+/** A round tinted badge holding an icon. */
+@Composable
+fun IconBadge(icon: ImageVector, tint: Color = IconTint.Blue, bg: Color = IconTint.BlueBg, size: Dp = 34.dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.55f))
+    }
+}
+
+enum class SkyEvent { SUNRISE, SUNSET, MOONRISE, MOONSET }
+
+/** Hand-drawn sunrise / sunset / moonrise / moonset glyph: body on the horizon with an up or down arrow. */
+@Composable
+fun SkyEventIcon(event: SkyEvent, tint: Color, modifier: Modifier = Modifier.size(24.dp)) {
+    Canvas(modifier) {
+        val s = size.width / 24f
+        val w = 1.8f * s
+        val stroke = Stroke(width = w, cap = StrokeCap.Round)
+        val up = event == SkyEvent.SUNRISE || event == SkyEvent.MOONRISE
+        val sun = event == SkyEvent.SUNRISE || event == SkyEvent.SUNSET
+        val horizon = 18.5f * s
+        // horizon
+        drawLine(tint, Offset(2.5f * s, horizon), Offset(21.5f * s, horizon), w, StrokeCap.Round)
+        if (sun) {
+            // half sun
+            drawArc(tint, 180f, 180f, false, Offset(7f * s, horizon - 5f * s), Size(10f * s, 10f * s), style = stroke)
+            for (a in listOf(200.0, 245.0, 295.0, 340.0)) {
+                val r = a * PI / 180
+                val c = Offset(12f * s, horizon)
+                drawLine(tint, c + Offset((7.6 * cos(r)).toFloat() * s, (7.6 * sin(r)).toFloat() * s),
+                    c + Offset((9.6 * cos(r)).toFloat() * s, (9.6 * sin(r)).toFloat() * s), w, StrokeCap.Round)
+            }
+            arrow(tint, up, 12f * s, 2.5f * s, 8.5f * s, s, w)
+        } else {
+            val a = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(9.5f * s, 11.8f * s), 5.5f * s)) }
+            val b = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(12.6f * s, 9.6f * s), 4.6f * s)) }
+            drawPath(Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, a, b), tint)
+            arrow(tint, up, 19.5f * s, 6.5f * s, 14f * s, s, w)
+        }
+    }
+}
+
+private fun DrawScope.arrow(c: Color, up: Boolean, x: Float, top: Float, bottom: Float, s: Float, w: Float) {
+    drawLine(c, Offset(x, top), Offset(x, bottom), w, StrokeCap.Round)
+    if (up) {
+        drawLine(c, Offset(x, top), Offset(x - 2.6f * s, top + 2.6f * s), w, StrokeCap.Round)
+        drawLine(c, Offset(x, top), Offset(x + 2.6f * s, top + 2.6f * s), w, StrokeCap.Round)
+    } else {
+        drawLine(c, Offset(x, bottom), Offset(x - 2.6f * s, bottom - 2.6f * s), w, StrokeCap.Round)
+        drawLine(c, Offset(x, bottom), Offset(x + 2.6f * s, bottom - 2.6f * s), w, StrokeCap.Round)
+    }
+}
+
+/**
+ * The Moon's look for a tithi (1..30): lit part grows through Shukla paksha, full at 15, shrinks to new at 30.
+ * Drawn as seen from the northern hemisphere: waxing lit on the right.
+ */
+@Composable
+fun MoonPhase(tithi: Int, size: Dp, lit: Color = Color(0xFFFFF7E0), dark: Color = Color(0x33FFFFFF), modifier: Modifier = Modifier) {
+    Canvas(modifier.size(size)) {
+        val r = this.size.width / 2f
+        val c = Offset(r, r)
+        drawCircle(dark, r, c)
+        val phase = ((tithi - 0.5) / 30.0) // 0 new .. 0.5 full .. 1 new
+        val illum = (1 - cos(2 * PI * phase)) / 2 // 0..1
+        val waxing = phase < 0.5
+        // terminator ellipse half-width
+        val tx = (r * (1 - 2 * illum)).toFloat()
+        val p = Path().apply {
+            // outer limb on the lit side
+            val rect = androidx.compose.ui.geometry.Rect(c, r)
+            moveTo(r, 0f)
+            if (waxing) arcTo(rect, -90f, 180f, false) else arcTo(rect, -90f, -180f, false)
+            // terminator back to the top
+            val trect = androidx.compose.ui.geometry.Rect(Offset(r - kotlin.math.abs(tx), 0f), Size(2 * kotlin.math.abs(tx), 2 * r))
+            val sweep = if (waxing) (if (tx > 0) -180f else 180f) else (if (tx > 0) 180f else -180f)
+            arcTo(trect, 90f, sweep, false)
+            close()
+        }
+        drawPath(p, lit)
+    }
+}
+
+/**
+ * A card that shows [header] (and [preview]) and reveals [content] when tapped.
+ * Keeps the screen calm: details are one tap away.
+ */
+@Composable
+fun ExpandableCard(
+    title: String,
+    icon: ImageVector? = null,
+    subtitle: String? = null,
+    initiallyExpanded: Boolean = false,
+    moreLabel: String? = null,
+    lessLabel: String? = null,
+    preview: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var open by rememberSaveable(title) { mutableStateOf(initiallyExpanded) }
+    val angle by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
+    SCard(padding = 0.dp) {
+        Row(
+            Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) { IconBadge(icon, size = 32.dp); Spacer(Modifier.width(12.dp)) }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 1)
+            }
+            Icon(Icons.Outlined.ExpandMore, contentDescription = if (open) lessLabel else moreLabel, tint = Sanatan.Blue600, modifier = Modifier.rotate(angle))
+        }
+        if (preview != null) Column(Modifier.padding(horizontal = 16.dp).padding(bottom = if (open) 0.dp else 12.dp)) { preview() }
+        AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) { content() }
+        }
+        if (moreLabel != null && !open) {
+            Divider()
+            Row(Modifier.fillMaxWidth().clickable { open = true }.padding(vertical = 10.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+                Text(moreLabel, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700)
+            }
+        }
+    }
+}
+
+/** A detail row: icon badge, small label, value and an optional note. */
+@Composable
+fun DetailRow(icon: ImageVector, label: String, value: String, sub: String? = null, tint: Color = IconTint.Blue, bg: Color = IconTint.BlueBg) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBadge(icon, tint, bg, 34.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted)
+            Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+        }
+    }
+}

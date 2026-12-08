@@ -51,6 +51,11 @@ import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.LocalSettings
 import org.sanatan.app.ui.Routes
 import org.sanatan.app.ui.app
+import org.sanatan.app.ui.components.DetailIcons
+import org.sanatan.app.ui.components.IconBadge
+import org.sanatan.app.ui.components.IconTint
+import org.sanatan.app.ui.components.SkyEvent
+import org.sanatan.app.ui.components.SkyEventIcon
 import org.sanatan.app.ui.components.LotusMark
 import org.sanatan.app.ui.components.Page
 import org.sanatan.app.ui.components.TopBar
@@ -135,9 +140,15 @@ fun MuhuratScreen(nav: NavController, date: LocalDate) {
             val p = day
             if (p == null) { org.sanatan.app.ui.components.Loading(f.str.loading); return@Column }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    p.sunrise?.let { Text("${f.str.sunrise} ${f.time(it)}", style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted) }
-                    p.sunset?.let { Text("${f.str.sunset} ${f.time(it)}", style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted) }
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    p.sunrise?.let {
+                        SkyEventIcon(SkyEvent.SUNRISE, IconTint.Sun, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                        Text("${f.str.sunrise} ${f.time(it)}", style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
+                    }
+                    p.sunset?.let {
+                        SkyEventIcon(SkyEvent.SUNSET, IconTint.Sun, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                        Text("${f.str.sunset} ${f.time(it)}", style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
+                    }
                 }
                 for (m in p.muhurats) {
                     val isNow = m.start <= now && now < m.end
@@ -148,7 +159,7 @@ fun MuhuratScreen(nav: NavController, date: LocalDate) {
                             .border(if (isNow) 2.dp else 1.dp, if (isNow) Sanatan.Blue600 else Sanatan.Border, shape).padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.width(4.dp).height(36.dp).clip(RoundedCornerShape(2.dp)).background(color))
+                        IconBadge(DetailIcons.muhurat(m.kind), color, if (m.kind.auspicious) IconTint.GoodBg else IconTint.BadBg, 36.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(Names.muhurat(m.kind, f.lang), style = MaterialTheme.typography.titleSmall)

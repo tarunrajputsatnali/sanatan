@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +54,11 @@ import org.sanatan.app.notify.ReminderScheduler
 import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.app
 import org.sanatan.app.ui.components.Chip
+import org.sanatan.app.ui.components.IconBadge
+import org.sanatan.app.ui.components.IconTint
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsOff
 import org.sanatan.app.ui.components.Page
 import org.sanatan.app.ui.components.PrimaryButton
 import org.sanatan.app.ui.components.SCard
@@ -114,23 +120,35 @@ fun RemindersScreen(nav: NavController) {
                 Text(f.str.noReminders, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
             }
             for (r in list) {
-                SCard(Modifier.padding(bottom = 10.dp)) {
+                var open by remember(r.targetId) { mutableStateOf(false) }
+                SCard(Modifier.padding(bottom = 10.dp), onClick = { open = !open }, padding = 12.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(
+                            if (r.enabled) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff,
+                            if (r.enabled) IconTint.Blue else Sanatan.Muted, if (r.enabled) IconTint.BlueBg else Sanatan.Border,
+                        )
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(if (f.lang == Lang.HI) r.nameHi else r.nameEn, style = MaterialTheme.typography.titleSmall)
                             Text(leadLabel(r, f.lang, f.str.eveningBefore, f.str.morningOf), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                         }
                         Switch(checked = r.enabled, onCheckedChange = { save(r.copy(enabled = it)) },
                             colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
-                        IconButton(onClick = { scope.launch { a.reminders.remove(r.targetId); ReminderScheduler.reschedule(ctx) } }) {
-                            Icon(Icons.Outlined.Delete, f.str.delete, tint = Sanatan.Muted)
-                        }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip(f.str.eveningBefore, r.lead == Lead.EVENING_BEFORE, { save(r.copy(lead = Lead.EVENING_BEFORE)) })
-                        Chip(f.str.morningOf, r.lead == Lead.MORNING_OF, { save(r.copy(lead = Lead.MORNING_OF)) })
-                        Chip(f.str.customTime, r.lead == Lead.CUSTOM, { editing = r })
+                    AnimatedVisibility(open) {
+                        Column {
+                            Spacer(Modifier.height(10.dp))
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Chip(f.str.eveningBefore, r.lead == Lead.EVENING_BEFORE, { save(r.copy(lead = Lead.EVENING_BEFORE)) })
+                                Chip(f.str.morningOf, r.lead == Lead.MORNING_OF, { save(r.copy(lead = Lead.MORNING_OF)) })
+                                Chip(f.str.customTime, r.lead == Lead.CUSTOM, { editing = r })
+                            }
+                            TextButton(onClick = { scope.launch { a.reminders.remove(r.targetId); ReminderScheduler.reschedule(ctx) } }) {
+                                Icon(Icons.Outlined.Delete, null, tint = Sanatan.Sunday, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(f.str.delete, color = Sanatan.Sunday)
+                            }
+                        }
                     }
                 }
             }

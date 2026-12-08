@@ -65,6 +65,16 @@ import org.sanatan.app.ui.LocalSettings
 import org.sanatan.app.ui.Routes
 import org.sanatan.app.ui.app
 import org.sanatan.app.ui.components.Chip
+import org.sanatan.app.ui.components.DetailIcons
+import org.sanatan.app.ui.components.ExpandableCard
+import org.sanatan.app.ui.components.IconBadge
+import org.sanatan.app.ui.components.IconTint
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Pin
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.ui.graphics.vector.ImageVector
 import org.sanatan.app.ui.components.Divider
 import org.sanatan.app.ui.components.Page
 import org.sanatan.app.ui.components.SCard
@@ -88,8 +98,8 @@ fun SettingsScreen(nav: NavController) {
             SectionTitle(f.str.city)
             SCard(onClick = { nav.navigate(Routes.CITY) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.LocationOn, null, tint = Sanatan.Blue600)
-                    Spacer(Modifier.width(10.dp))
+                    IconBadge(Icons.Outlined.LocationOn)
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(placeName(s.place, f.lang), style = MaterialTheme.typography.titleSmall)
                         Text("${a.cities.countryName(s.place.country)} · ${s.place.timeZone}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
@@ -98,30 +108,42 @@ fun SettingsScreen(nav: NavController) {
                 }
             }
             SectionTitle(f.str.language)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("English", s.lang == Lang.EN, { scope.launch { a.settings.setLang(Lang.EN) } })
-                Chip("हिन्दी", s.lang == Lang.HI, { scope.launch { a.settings.setLang(Lang.HI) } })
+            SCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(Icons.Outlined.Translate)
+                    Spacer(Modifier.width(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Chip("English", s.lang == Lang.EN, { scope.launch { a.settings.setLang(Lang.EN) } })
+                        Chip("हिन्दी", s.lang == Lang.HI, { scope.launch { a.settings.setLang(Lang.HI) } })
+                    }
+                }
             }
             SectionTitle(f.str.monthSystem)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(f.str.purnimanta, s.monthSystem == MonthSystem.PURNIMANTA, { scope.launch { a.settings.setMonthSystem(MonthSystem.PURNIMANTA) } })
-                Chip(f.str.amanta, s.monthSystem == MonthSystem.AMANTA, { scope.launch { a.settings.setMonthSystem(MonthSystem.AMANTA) } })
+            SCard {
+                Row(verticalAlignment = Alignment.Top) {
+                    IconBadge(DetailIcons.month, IconTint.Moon, IconTint.MoonBg)
+                    Spacer(Modifier.width(12.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Chip(f.str.purnimanta, s.monthSystem == MonthSystem.PURNIMANTA, { scope.launch { a.settings.setMonthSystem(MonthSystem.PURNIMANTA) } })
+                        Chip(f.str.amanta, s.monthSystem == MonthSystem.AMANTA, { scope.launch { a.settings.setMonthSystem(MonthSystem.AMANTA) } })
+                    }
+                }
             }
             SectionTitle(f.str.settings)
             SCard {
-                ToggleRow(f.str.timeFormat, s.use24h) { scope.launch { a.settings.setUse24h(it) } }
+                ToggleRow(Icons.Outlined.Schedule, f.str.timeFormat, s.use24h) { scope.launch { a.settings.setUse24h(it) } }
                 if (s.lang == Lang.HI) {
                     Divider()
-                    ToggleRow(f.str.devanagariDigits, s.devanagariDigits) { scope.launch { a.settings.setDevanagariDigits(it) } }
+                    ToggleRow(Icons.Outlined.Pin, f.str.devanagariDigits, s.devanagariDigits) { scope.launch { a.settings.setDevanagariDigits(it) } }
                 }
                 Divider()
-                ToggleRow(f.str.notifications, hasNotificationPermission(ctx)) {
+                ToggleRow(Icons.Outlined.NotificationsNone, f.str.notifications, hasNotificationPermission(ctx)) {
                     if (it) requestNotificationPermission(ctx)
                     else ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
                 }
             }
-            SectionTitle(f.str.about)
-            SCard {
+            Spacer(Modifier.height(18.dp))
+            ExpandableCard(title = f.str.about, icon = Icons.Outlined.Info, subtitle = "Sanatan ${versionName(ctx)} · AGPL-3.0") {
                 Text(f.str.aboutText, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))
                 Text(f.str.sourceCode + ": " + SOURCE_URL, style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700,
@@ -138,8 +160,10 @@ private fun versionName(ctx: Context): String =
     runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "" }.getOrDefault("")
 
 @Composable
-private fun ToggleRow(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleRow(icon: ImageVector, label: String, value: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBadge(icon)
+        Spacer(Modifier.width(12.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Switch(checked = value, onCheckedChange = onChange, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
     }

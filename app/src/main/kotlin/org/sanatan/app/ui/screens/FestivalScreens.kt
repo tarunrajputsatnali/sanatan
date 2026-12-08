@@ -64,6 +64,12 @@ import org.sanatan.app.ui.LocalSettings
 import org.sanatan.app.ui.Routes
 import org.sanatan.app.ui.app
 import org.sanatan.app.ui.components.Chip
+import org.sanatan.app.ui.components.DetailIcons
+import org.sanatan.app.ui.components.DetailRow
+import org.sanatan.app.ui.components.ExpandableCard
+import org.sanatan.app.ui.components.IconTint
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Restaurant
 import org.sanatan.app.ui.components.Divider
 import org.sanatan.app.ui.components.HeroCard
 import org.sanatan.app.ui.components.InfoRow
@@ -157,7 +163,11 @@ private fun FestivalRow(o: Observance, hasReminder: Boolean, onClick: () -> Unit
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(DetailIcons.category(o.category.name), null, tint = Sanatan.Blue600, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall)
+            }
             val sub = o.endDate?.let { "${f.shortDate(o.date)} – ${f.shortDate(it)}" }
                 ?: (if (f.lang == Lang.HI) o.aboutHi else o.aboutEn)
             Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 1)
@@ -191,6 +201,9 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
             val reminder = reminders.firstOrNull { it.targetId == obs.id }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 HeroCard {
+                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                        Icon(DetailIcons.category(obs.category.name), null, tint = Color.White, modifier = Modifier.size(24.dp))
+                    }
                     Text(obs.title(f.lang), style = MaterialTheme.typography.headlineSmall, color = Color.White)
                     Text(f.longDate(obs.date) + (obs.endDate?.let { " – ${f.longDate(it)}" } ?: ""), style = MaterialTheme.typography.bodyLarge, color = Color.White)
                     Text(if (f.lang == Lang.HI) obs.aboutHi else obs.aboutEn, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Blue100)
@@ -209,20 +222,21 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                     )
                 }
                 SectionTitle(f.str.panchang)
-                SCard {
+                SCard(padding = 12.dp) {
                     if (obs.start != null && obs.end != null && obs.recurring?.name != "SANKRANTI") {
-                        InfoRow(f.str.tithiTime, "${f.timeOn(obs.start!!, obs.date)} – ${f.timeOn(obs.end!!, obs.date)}")
-                        Divider()
+                        DetailRow(DetailIcons.tithi, f.str.tithiTime, "${f.timeOn(obs.start!!, obs.date)} – ${f.timeOn(obs.end!!, obs.date)}", tint = IconTint.Moon, bg = IconTint.MoonBg)
                     }
                     if (obs.recurring?.name == "SANKRANTI" && obs.start != null) {
-                        InfoRow(if (f.lang == Lang.HI) "संक्रांति क्षण" else "Sankranti moment", f.timeOn(obs.start!!, obs.date))
-                        Divider()
+                        DetailRow(DetailIcons.sunSign, if (f.lang == Lang.HI) "संक्रांति क्षण" else "Sankranti moment", f.timeOn(obs.start!!, obs.date), tint = IconTint.Sun, bg = IconTint.SunBg)
                     }
                     if (obs.paranaStart != null && obs.paranaEnd != null) {
-                        InfoRow(f.str.parana, "${f.weekday(obs.paranaStart!!)}, ${f.range(obs.paranaStart!!, obs.paranaEnd!!)}")
-                        Divider()
+                        DetailRow(Icons.Outlined.Restaurant, f.str.parana, "${f.weekday(obs.paranaStart!!)}, ${f.range(obs.paranaStart!!, obs.paranaEnd!!)}", tint = IconTint.Good, bg = IconTint.GoodBg)
                     }
-                    InfoRow(f.str.rule, obs.ruleEn)
+                    DetailRow(DetailIcons.category(obs.category.name), if (f.lang == Lang.HI) "दिन" else "Day", f.longDate(obs.date))
+                }
+                Spacer(Modifier.height(12.dp))
+                ExpandableCard(title = f.str.rule, icon = Icons.Outlined.Info, subtitle = if (f.lang == Lang.HI) "तिथि कैसे तय होती है" else "How the date is chosen") {
+                    Text(obs.ruleEn, style = MaterialTheme.typography.bodyMedium)
                 }
                 if (obs.id in DISPUTED) {
                     Spacer(Modifier.height(12.dp))
