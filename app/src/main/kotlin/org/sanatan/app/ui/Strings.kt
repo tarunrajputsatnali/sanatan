@@ -39,6 +39,7 @@ class Strings(val lang: Lang) {
     val openPanchang get() = s("Open full Panchang", "पूरा पंचांग देखें")
     val todaysFestivals get() = s("Today", "आज")
     val comingUp get() = s("Coming up", "आगामी")
+    val national get() = s("National & global", "राष्ट्रीय व अन्य")
     val sunAndMoon get() = s("Sun & Moon", "सूर्य और चंद्र")
     val dayLength get() = s("Day length", "दिनमान")
     val nightLength get() = s("Night length", "रात्रिमान")

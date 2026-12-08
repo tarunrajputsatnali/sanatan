@@ -1,6 +1,7 @@
 package org.sanatan.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -205,17 +206,19 @@ fun AnnualScreen(nav: NavController, year: Int) {
                 IconButton(onClick = { nav.navigate(Routes.annual(year - 1)) }) { Icon(Icons.Outlined.ChevronLeft, "Previous year", tint = Sanatan.Blue700) }
                 IconButton(onClick = { nav.navigate(Routes.annual(year + 1)) }) { Icon(Icons.Outlined.ChevronRight, "Next year", tint = Sanatan.Blue700) }
             }
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip(f.str.all, filter == 0, { filter = 0 })
                 Chip(f.str.festivalsFilter, filter == 1, { filter = 1 })
                 Chip(f.str.vrats, filter == 2, { filter = 2 })
+                Chip(f.str.national, filter == 3, { filter = 3 })
             }
             val list = obs
             if (list == null) { Loading(f.str.loading); return@Column }
             val marked = list.filter {
                 it.category != Category.PERIOD && when (filter) {
-                    1 -> it.category != Category.VRAT
+                    1 -> it.category != Category.VRAT && it.category != Category.GREGORIAN
                     2 -> it.category == Category.VRAT
+                    3 -> it.category == Category.GREGORIAN
                     else -> true
                 }
             }.groupBy { it.date }

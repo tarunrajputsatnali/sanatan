@@ -114,7 +114,7 @@ fun FestivalsScreen(nav: NavController) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             )
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(f.str.all, f.str.festivalsFilter, f.str.vrats, f.str.jayantis, f.str.periods).forEachIndexed { i, label ->
+                listOf(f.str.all, f.str.festivalsFilter, f.str.vrats, f.str.jayantis, f.str.national, f.str.periods).forEachIndexed { i, label ->
                     Chip(label, filter == i, { filter = i })
                 }
             }
@@ -126,7 +126,8 @@ fun FestivalsScreen(nav: NavController) {
                     1 -> o.category == Category.FESTIVAL || o.category == Category.SANKRANTI
                     2 -> o.category == Category.VRAT
                     3 -> o.category == Category.JAYANTI
-                    4 -> o.category == Category.PERIOD
+                    4 -> o.category == Category.GREGORIAN
+                    5 -> o.category == Category.PERIOD
                     else -> o.recurring?.name != "PANCHAK"
                 }
                 catOk && (q.isEmpty() || o.nameEn.lowercase().contains(q) || o.nameHi.contains(query.trim()))
@@ -155,7 +156,7 @@ private fun FestivalRow(o: Observance, hasReminder: Boolean, onClick: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            Modifier.width(48.dp).clip(RoundedCornerShape(10.dp)).background(if (o.category == Category.VRAT) Sanatan.Blue50 else Sanatan.Blue100).padding(vertical = 6.dp),
+            Modifier.width(48.dp).clip(RoundedCornerShape(10.dp)).background(when (o.category) { Category.VRAT -> Sanatan.Blue50; Category.GREGORIAN -> androidx.compose.ui.graphics.Color(0xFFF1F5F9); else -> Sanatan.Blue100 }).padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(f.num(o.date.day), style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue900)

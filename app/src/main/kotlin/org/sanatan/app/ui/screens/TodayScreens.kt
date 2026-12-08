@@ -76,7 +76,7 @@ fun ShareDayButton(date: LocalDate) {
     IconButton(onClick = {
         scope.launch {
             val d = a.panchang.day(s.place, date)
-            val o = a.panchang.observancesOn(s.place, date)
+            val o = a.panchang.allOn(s.place, date)
             ShareCards.shareDay(ctx, s, d, o)
         }
     }) { Icon(Icons.Outlined.Share, contentDescription = LocalFormat.current.str.share, tint = Sanatan.Blue700) }

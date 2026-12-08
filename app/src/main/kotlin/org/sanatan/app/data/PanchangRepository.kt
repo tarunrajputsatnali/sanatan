@@ -39,7 +39,10 @@ class PanchangRepository {
 
     suspend fun day(p: Place, date: LocalDate): DayPanchang = withContext(worker) { engines(p).first.day(date) }
 
-    suspend fun observances(p: Place, year: Int): List<Observance> = withContext(worker) { engines(p).second.year(year) }
+    /** Every observance of [year] from both calendars: Hindu ones and well-known Gregorian days. */
+    suspend fun observances(p: Place, year: Int): List<Observance> = withContext(worker) {
+        (engines(p).second.year(year) + org.sanatan.core.festival.Gregorian.year(year)).sortedBy { it.date }
+    }
 
     suspend fun observancesOn(p: Place, date: LocalDate): List<Observance> = withContext(worker) { engines(p).second.on(date) }
 
@@ -80,7 +83,7 @@ class PanchangRepository {
     suspend fun month(p: Place, year: Int, month: Int): List<MonthCell> = withContext(worker) {
         val (e, f) = engines(p)
         val first = LocalDate(year, month, 1)
-        val obs = f.year(year).map { it.date }.toSet()
+        val obs = (f.year(year) + org.sanatan.core.festival.Gregorian.year(year)).map { it.date }.toSet()
         generateSequence(first) { it.plus(DatePeriod(days = 1)) }.takeWhile { it.month.number == month }.map { d ->
             MonthCell(d, e.tithiAt(e.frame(d).sunrise + 1.0 / 1440), d in obs)
         }.toList()
