@@ -209,7 +209,8 @@ fun ExpandableCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var open by rememberSaveable(title) { mutableStateOf(initiallyExpanded) }
-    val angle by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
+    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
+    val angle by animateFloatAsState(if (open) 180f else 0f, org.sanatan.app.ui.Motion.medium(reduced), label = "chevron")
     SCard(padding = 0.dp) {
         Row(
             Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -223,7 +224,7 @@ fun ExpandableCard(
             Icon(Icons.Outlined.ExpandMore, contentDescription = if (open) lessLabel else moreLabel, tint = Sanatan.Blue600, modifier = Modifier.rotate(angle))
         }
         if (preview != null) Column(Modifier.padding(horizontal = 16.dp).padding(bottom = if (open) 0.dp else 12.dp)) { preview() }
-        AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        AnimatedVisibility(open, enter = expandSection(reduced), exit = collapseSection(reduced)) {
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) { content() }
         }
         if (moreLabel != null && !open) {
@@ -248,3 +249,15 @@ fun DetailRow(icon: ImageVector, label: String, value: String, sub: String? = nu
         }
     }
 }
+
+/** Section opening: height grows with a soft ease while the content fades in (250 ms). */
+fun expandSection(reduced: Boolean): androidx.compose.animation.EnterTransition =
+    if (reduced) androidx.compose.animation.EnterTransition.None
+    else expandVertically(androidx.compose.animation.core.tween(org.sanatan.app.ui.Motion.MEDIUM, easing = org.sanatan.app.ui.Motion.Standard)) +
+        fadeIn(androidx.compose.animation.core.tween(org.sanatan.app.ui.Motion.MEDIUM, delayMillis = 50))
+
+/** Section closing: a little quicker than opening (200 ms). */
+fun collapseSection(reduced: Boolean): androidx.compose.animation.ExitTransition =
+    if (reduced) androidx.compose.animation.ExitTransition.None
+    else shrinkVertically(androidx.compose.animation.core.tween(200, easing = org.sanatan.app.ui.Motion.Standard)) +
+        fadeOut(androidx.compose.animation.core.tween(org.sanatan.app.ui.Motion.FAST))

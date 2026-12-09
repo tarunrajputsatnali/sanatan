@@ -106,3 +106,6 @@ object Gregorian {
 
     fun on(date: LocalDate): List<Observance> = year(date.year).filter { it.date == date }
 }
+
+/** Joins observance lists of several years. A period that runs over New Year (such as Panchak) is listed in both years; it is kept once. */
+fun mergeYears(vararg years: List<Observance>): List<Observance> = years.asList().flatten().distinctBy { it.key }.sortedBy { it.date }

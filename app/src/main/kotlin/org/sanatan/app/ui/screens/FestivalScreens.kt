@@ -1,5 +1,9 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.imePadding
+import org.sanatan.app.ui.go
+import org.sanatan.app.ui.back
 import androidx.compose.material.icons.outlined.AlarmOn
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.foundation.background
@@ -98,14 +102,15 @@ fun FestivalsScreen(nav: NavController) {
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     val list by produceState<List<Observance>?>(null, s.place, today) {
-        value = (a.panchang.observances(s.place, today.year) + a.panchang.observances(s.place, today.year + 1))
+        // Merged by key: a period running over New Year (Panchak) is in both years, and a repeated key crashes the list.
+        value = org.sanatan.core.festival.mergeYears(a.panchang.observances(s.place, today.year), a.panchang.observances(s.place, today.year + 1))
             .filter { (it.endDate ?: it.date) >= today && it.date <= LocalDate(today.year + 1, today.month.number, 1) }
     }
     val reminders by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
     val reminderIds = reminders.map { it.targetId }.toSet()
     val cycleOn = a.cycle.settings.collectAsStateWithLifecycle(initialValue = null).value?.active == true
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().imePadding()) {
             Text(f.str.occasions, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 16.dp, top = 12.dp))
             OutlinedTextField(
@@ -127,6 +132,8 @@ fun FestivalsScreen(nav: NavController) {
             if (filter == 7) { CycleList(nav, today); return@Column }
             val all = list
             if (all == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(6, 2) }; return@Column }
+            // Filtering and grouping run again only when the list, filter or search text change.
+            val grouped = remember(all, filter, query) {
             val q = query.trim().lowercase()
             val shown = all.filter { o ->
                 val catOk = when (filter) {
@@ -139,14 +146,16 @@ fun FestivalsScreen(nav: NavController) {
                 }
                 catOk && (q.isEmpty() || o.nameEn.lowercase().contains(q) || o.nameHi.contains(query.trim()))
             }
-            val grouped = shown.groupBy { it.date.year * 100 + it.date.month.number }
+            shown.groupBy { it.date.year * 100 + it.date.month.number }
+            }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
                 for ((ym, items) in grouped) {
                     item(key = "h$ym") {
                         Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
-                            modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+                            modifier = Modifier.animateItem().padding(top = 10.dp, bottom = 6.dp))
                     }
-                    items(items, key = { it.key }) { o -> FestivalRow(o, o.id in reminderIds) { nav.navigate(Routes.festival(o.key)) } }
+                    // Rows fade and slide into place when the filter or search changes.
+                    items(items, key = { it.key }) { o -> FestivalRow(o, o.id in reminderIds, Modifier.animateItem()) { nav.go(Routes.festival(o.key)) } }
                 }
             }
         }
@@ -154,11 +163,11 @@ fun FestivalsScreen(nav: NavController) {
 }
 
 @Composable
-private fun FestivalRow(o: Observance, hasReminder: Boolean, onClick: () -> Unit) {
+private fun FestivalRow(o: Observance, hasReminder: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val f = LocalFormat.current
     val shape = RoundedCornerShape(14.dp)
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White).border(1.dp, Sanatan.Border, shape)
+        modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White).border(1.dp, Sanatan.Border, shape)
             .clickable(onClick = onClick).then(if (o.minor) Modifier.alpha(0.6f).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier.padding(12.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -200,7 +209,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
             val obs = o
-            TopBar(obs?.title(f.lang) ?: "", onBack = { nav.popBackStack() }) {
+            TopBar(obs?.title(f.lang) ?: "", onBack = { nav.back() }) {
                 if (obs != null) IconButton(onClick = { ShareCards.shareObservance(ctx, s, obs) }) {
                     Icon(Icons.Outlined.Share, f.str.share, tint = Sanatan.Blue700)
                 }
@@ -258,7 +267,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                PrimaryButton(f.str.openPanchang, onClick = { nav.navigate(Routes.day(obs.date)) })
+                PrimaryButton(f.str.openPanchang, onClick = { nav.go(Routes.day(obs.date)) })
             }
         }
     }

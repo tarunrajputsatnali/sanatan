@@ -1,5 +1,28 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import org.sanatan.app.ui.Motion
+import org.sanatan.app.ui.pressScale
+import org.sanatan.app.ui.go
+import org.sanatan.app.ui.back
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
@@ -88,28 +111,25 @@ fun CalendarScreen(nav: NavController) {
     var month by rememberSaveable { mutableIntStateOf(today.month.number) }
     var selected by rememberSaveable { mutableStateOf(today.toString()) }
     // Dates show at once; tithis (fast, cached) and festival dots fill in behind.
-    val cells by produceState<List<MonthCell>?>(null, s.place, year, month) {
-        val first = LocalDate(year, month, 1)
-        value = generateSequence(first) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it.month.number == month }
-            .map { MonthCell(it, null, false) }.toList()
-        value = a.panchang.monthTithis(s.place, year, month)
-        value = a.panchang.month(s.place, year, month)
+    // Kept per month so the month sliding out keeps its own cells while the new one slides in.
+    val monthCells = remember(s.place) { androidx.compose.runtime.mutableStateMapOf<Int, List<MonthCell>>() }
+    LaunchedEffect(s.place, year, month) {
+        val ym = year * 100 + month
+        if (monthCells[ym]?.firstOrNull()?.tithi == null) monthCells[ym] = a.panchang.monthTithis(s.place, year, month)
+        monthCells[ym] = a.panchang.month(s.place, year, month)
     }
     val sel = LocalDate.parse(selected)
     val selData = rememberDayData(sel, withUpcoming = false)
     val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
-    val monthStart = LocalDate(year, month, 1)
-    val eventDays = events.flatMap { it.occurrences(monthStart, monthStart.plus(kotlinx.datetime.DatePeriod(months = 1)).minus(kotlinx.datetime.DatePeriod(days = 1))) }.toSet()
-    val selEvents = events.filter { it.occursOn(sel) }
+    val selEvents = remember(events, sel) { events.filter { it.occursOn(sel) } }
     // Expected period days (estimates, only when the user turned cycle tracking on). Never leaves the phone.
     val cycle by a.cycle.settings.collectAsStateWithLifecycle(initialValue = null)
-    val monthEnd = monthStart.plus(kotlinx.datetime.DatePeriod(months = 1)).minus(kotlinx.datetime.DatePeriod(days = 1))
-    val cycleDays: Set<LocalDate> = cycle?.periods(monthStart, monthEnd)?.flatMap { r ->
-        generateSequence(r.start) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it <= r.end }.toList()
-    }?.toSet() ?: emptySet()
-    val selCycle = cycle?.periods(sel, sel)?.firstOrNull()
+    val selCycle = remember(cycle, sel) { cycle?.periods(sel, sel)?.firstOrNull() }
+    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
+    var direction by remember { mutableIntStateOf(1) }
 
     fun shift(by: Int) {
+        direction = by
         var m = month + by; var y = year
         if (m < 1) { m = 12; y-- }
         if (m > 12) { m = 1; y++ }
@@ -121,17 +141,17 @@ fun CalendarScreen(nav: NavController) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(f.str.calendar, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                PrimaryButton(f.str.year, onClick = { nav.navigate(Routes.annual(year)) }, icon = Icons.Outlined.GridView, light = true)
+                PrimaryButton(f.str.year, onClick = { nav.go(Routes.annual(year)) }, icon = Icons.Outlined.GridView, light = true)
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { shift(-1) }) { Icon(Icons.Outlined.ChevronLeft, "Previous month", tint = Sanatan.Blue700) }
+                IconButton(onClick = { shift(-1) }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousMonth, tint = Sanatan.Blue700) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(f.monthTitle(year, month), style = MaterialTheme.typography.headlineMedium)
                     selData?.let {
                         Text("${f.hinduMonth(it.day)} · ${f.samvat(it.day)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue600, fontWeight = FontWeight.Medium)
                     }
                 }
-                IconButton(onClick = { shift(1) }) { Icon(Icons.Outlined.ChevronRight, "Next month", tint = Sanatan.Blue700) }
+                IconButton(onClick = { shift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextMonth, tint = Sanatan.Blue700) }
             }
             Spacer(Modifier.height(10.dp))
             SCard(padding = 8.dp) {
@@ -141,24 +161,54 @@ fun CalendarScreen(nav: NavController) {
                             color = if (i == 0) Sanatan.Sunday else Sanatan.Muted)
                     }
                 }
-                val list = cells
-                if (list != null) MonthGrid(list.map { c -> if (c.date in eventDays) c.copy(hasObservance = true) else c }, today, sel, cycleDays) { selected = it.toString() }
+                // Months slide sideways in the direction of travel; swipe left or right to change month.
+                val swipe = Modifier.pointerInput(today) {
+                    var total = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { total = 0f },
+                        onDragEnd = { if (total < -60.dp.toPx()) shift(1) else if (total > 60.dp.toPx()) shift(-1) },
+                    ) { _, d -> total += d }
+                }
+                androidx.compose.animation.AnimatedContent(
+                    targetState = year * 100 + month,
+                    modifier = swipe,
+                    transitionSpec = {
+                        if (reduced) (androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None)
+                        else {
+                            val d = direction
+                            (slideInHorizontally(tween(Motion.SLOW, easing = Motion.Decelerate)) { w -> d * w / 3 } + fadeIn(tween(Motion.MEDIUM, 60)))
+                                .togetherWith(slideOutHorizontally(tween(Motion.SLOW, easing = Motion.Decelerate)) { w -> -d * w / 3 } + fadeOut(tween(Motion.FAST)))
+                                .using(SizeTransform(clip = true))
+                        }
+                    },
+                    label = "month",
+                ) { ym ->
+                    val y = ym / 100; val m = ym % 100
+                    val plain = remember(ym) { plainMonth(y, m) }
+                    val list = monthCells[ym] ?: plain
+                    val start = LocalDate(y, m, 1)
+                    val end = start.plus(kotlinx.datetime.DatePeriod(months = 1)).minus(kotlinx.datetime.DatePeriod(days = 1))
+                    val eventDays = remember(events, ym) { events.flatMap { it.occurrences(start, end) }.toSet() }
+                    val cycleDays = remember(cycle, ym) {
+                        cycle?.periods(start, end)?.flatMap { r ->
+                            generateSequence(r.start) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it <= r.end }.toList()
+                        }?.toSet() ?: emptySet()
+                    }
+                    Column {
+                        MonthGrid(list.map { c -> if (c.date in eventDays) c.copy(hasObservance = true) else c }, today, sel, cycleDays) { selected = it.toString() }
+                        if (cycleDays.isNotEmpty()) CycleLegend()
+                    }
+                }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Dot(Sanatan.Blue400); Spacer(Modifier.width(5.dp))
                     Text(f.str.festivalOrVrat, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
                     Spacer(Modifier.width(14.dp))
                     Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
-                    if (cycleDays.isNotEmpty()) {
-                        Spacer(Modifier.width(14.dp))
-                        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(CycleColors.RoseBg))
-                        Spacer(Modifier.width(5.dp))
-                        Text(f.str.cycleChip, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
-                    }
                 }
             }
             Spacer(Modifier.height(14.dp))
             val d = selData
-            HeroCard {
+            HeroCard(Modifier.animateContentSize(Motion.medium(reduced))) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${f.num(sel.day)} ${f.str.monthsGregorian[sel.month.number - 1]}${if (sel == today) " · ${f.str.today}" else ""}",
                         style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.weight(1f))
@@ -186,7 +236,7 @@ fun CalendarScreen(nav: NavController) {
                     }
                 }
                 for (e in selEvents) {
-                    Row(Modifier.clickable { nav.navigate(Routes.editEvent(e.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clickable { nav.go(Routes.editEvent(e.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Event, null, tint = Color(0xFFE0ECFF), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), style = MaterialTheme.typography.titleSmall, color = Color(0xFFE0ECFF))
@@ -196,11 +246,11 @@ fun CalendarScreen(nav: NavController) {
                 }
                 // Side by side when they fit; "+ Add Event" drops below Open full Panchang when space is tight.
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    PrimaryButton(f.str.openPanchang, onClick = { nav.navigate(Routes.day(sel)) }, light = true)
+                    PrimaryButton(f.str.openPanchang, onClick = { nav.go(Routes.day(sel)) }, light = true)
                     // Plain white text on the blue card, not a button.
                     Text(f.str.addEvent, style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.SemiBold,
                         maxLines = 1, softWrap = false,
-                        modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).clickable { nav.navigate(Routes.addEvent(sel)) }
+                        modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).clickable { nav.go(Routes.addEvent(sel)) }
                             .padding(horizontal = 14.dp).wrapContentHeight(Alignment.CenterVertically))
                 }
             }
@@ -208,9 +258,25 @@ fun CalendarScreen(nav: NavController) {
     }
 }
 
+/** Dates of a month without tithis yet, shown until the cached grid arrives. */
+private fun plainMonth(year: Int, month: Int): List<MonthCell> =
+    generateSequence(LocalDate(year, month, 1)) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it.month.number == month }
+        .map { MonthCell(it, null, false) }.toList()
+
+@Composable
+private fun CycleLegend() {
+    val f = LocalFormat.current
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(CycleColors.RoseBg))
+        Spacer(Modifier.width(5.dp))
+        Text(f.str.cycleChip, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+    }
+}
+
 @Composable
 private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalDate, cycleDays: Set<LocalDate> = emptySet(), onPick: (LocalDate) -> Unit) {
     val f = LocalFormat.current
+    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     val lead = cells.first().date.dayOfWeek.isoDayNumber % 7
     val slots: List<MonthCell?> = List(lead) { null } + cells
     for (row in slots.chunked(7)) {
@@ -222,17 +288,29 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                         val isSel = c.date == selected
                         val isToday = c.date == today
                         val shape = RoundedCornerShape(12.dp)
+                        // The blue selection fades and grows into place, and fades from the day left behind.
+                        val selA by animateFloatAsState(if (isSel) 1f else 0f, Motion.medium(reduced), label = "sel")
+                        val sunday = c.date.dayOfWeek.isoDayNumber == 7
+                        val base = if (sunday) Sanatan.Sunday else Sanatan.Text
+                        val numColor by animateColorAsState(if (isSel) Color.White else base, Motion.medium(reduced), label = "selText")
+                        val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         Column(
-                            Modifier.fillMaxSize().clip(shape)
-                                .then(if (isSel) Modifier.background(Sanatan.hero) else if (isToday) Modifier.background(Sanatan.Blue50)
+                            Modifier.fillMaxSize().pressScale(press, 0.94f).clip(shape)
+                                .then(if (isToday) Modifier.background(Sanatan.Blue50)
                                     else if (c.date in cycleDays) Modifier.background(CycleColors.RoseBg) else Modifier)
-                                .clickable { onPick(c.date) }
+                                .drawBehind {
+                                    if (selA > 0f) {
+                                        val k = 0.85f + 0.15f * selA
+                                        scale(k) { drawRoundRect(Sanatan.hero, cornerRadius = CornerRadius(12.dp.toPx()), alpha = selA) }
+                                    }
+                                }
+                                .clickable(interactionSource = press, indication = androidx.compose.foundation.LocalIndication.current) { onPick(c.date) }
+                                .semantics { this.selected = isSel }
                                 .padding(top = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            val sunday = c.date.dayOfWeek.isoDayNumber == 7
                             Text(f.num(c.date.day), fontSize = 17.sp, fontWeight = if (isSel || isToday) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSel) Color.White else if (sunday) Sanatan.Sunday else Sanatan.Text, style = MaterialTheme.typography.bodyLarge)
+                                color = numColor, style = MaterialTheme.typography.bodyLarge)
                             val t = c.tithi
                             val label = if (t == null) "" else when (t.number) {
                                 15 -> if (f.lang.name == "HI") "पूर्णिमा" else "Purn."
@@ -264,12 +342,12 @@ fun AnnualScreen(nav: NavController, year: Int) {
     }
     val today = todayIn(s.place.timeZone)
     val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
-    val eventDays = events.flatMap { it.occurrences(LocalDate(year, 1, 1), LocalDate(year, 12, 31)) }.toSet()
+    val eventDays = remember(events, year) { events.flatMap { it.occurrences(LocalDate(year, 1, 1), LocalDate(year, 12, 31)) }.toSet() }
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(f.num(year), onBack = { nav.popBackStack() }) {
-                IconButton(onClick = { nav.navigate(Routes.annual(year - 1)) }) { Icon(Icons.Outlined.ChevronLeft, "Previous year", tint = Sanatan.Blue700) }
-                IconButton(onClick = { nav.navigate(Routes.annual(year + 1)) }) { Icon(Icons.Outlined.ChevronRight, "Next year", tint = Sanatan.Blue700) }
+            TopBar(f.num(year), onBack = { nav.back() }) {
+                IconButton(onClick = { nav.go(Routes.annual(year - 1)) { popUpTo("annual/{y}") { inclusive = true } } }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousYear, tint = Sanatan.Blue700) }
+                IconButton(onClick = { nav.go(Routes.annual(year + 1)) { popUpTo("annual/{y}") { inclusive = true } } }) { Icon(Icons.Outlined.ChevronRight, f.str.nextYear, tint = Sanatan.Blue700) }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip(f.str.all, filter == 0, { filter = 0 })
@@ -278,8 +356,9 @@ fun AnnualScreen(nav: NavController, year: Int) {
                 Chip(f.str.national, filter == 3, { filter = 3 })
             }
             // Months draw at once; festival marks and Hindu months fill in when ready.
-            val list = obs.orEmpty()
-            val marked = list.filter {
+            val marked = remember(obs, filter) {
+                val list = obs.orEmpty()
+                list.filter {
                 it.category != Category.PERIOD && !it.minor && when (filter) {
                     1 -> it.category != Category.VRAT && it.category != Category.GREGORIAN
                     2 -> it.category == Category.VRAT
@@ -287,6 +366,8 @@ fun AnnualScreen(nav: NavController, year: Int) {
                     else -> true
                 }
             }.groupBy { it.date }
+            }
+            val markedDays = remember(marked, eventDays) { marked.keys + eventDays }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(width = 14.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Sanatan.Blue500))
@@ -307,7 +388,7 @@ fun AnnualScreen(nav: NavController, year: Int) {
                                 Text(f.str.monthsGregorian[m - 1], style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
                                 Spacer(Modifier.height(4.dp))
                                 val ms = spans.filter { it.start.month.number == m }
-                                MiniMonth(year, m, marked.keys + eventDays, today, ms) { nav.navigate(Routes.day(it)) }
+                                MiniMonth(year, m, markedDays, today, ms) { nav.go(Routes.day(it)) }
                                 HinduMonthLines(ms)
                             }
                         }

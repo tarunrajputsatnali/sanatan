@@ -1,5 +1,9 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.imePadding
+import org.sanatan.app.ui.go
+import org.sanatan.app.ui.back
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -80,6 +84,9 @@ import org.sanatan.app.ui.components.TopBar
 import org.sanatan.app.ui.theme.Sanatan
 import java.util.UUID
 
+/** Saves a date across rotation and process death. */
+val LocalDateSaver = androidx.compose.runtime.saveable.Saver<LocalDate, String>({ it.toString() }, { LocalDate.parse(it) })
+
 private fun LocalDate.toPickerMillis() = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 private fun pickerDate(ms: Long) = kotlin.time.Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date
 
@@ -94,33 +101,40 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
     val scope = rememberCoroutineScope()
     val fallback = startDate ?: LocalDate(2026, 1, 1)
 
-    var loaded by remember { mutableStateOf(eventId == null) }
-    var name by remember { mutableStateOf("") }
-    var nameError by remember { mutableStateOf(false) }
-    var date by remember { mutableStateOf(fallback) }
-    var allDay by remember { mutableStateOf(true) }
-    var minutes by remember { mutableIntStateOf(9 * 60) }
-    var repeat by remember { mutableStateOf(Repeat.NEVER) }
-    var notes by remember { mutableStateOf("") }
-    var remind by remember { mutableStateOf(true) }
-    var lead by remember { mutableStateOf(EventLead.ON_DAY) }
-    var dayBeforeMin by remember { mutableIntStateOf(18 * 60) }
-    var onDayMin by remember { mutableIntStateOf(8 * 60) }
-    var specificDate by remember { mutableStateOf(fallback) }
-    var specificMin by remember { mutableIntStateOf(8 * 60) }
+    // Saveable, so typing survives rotation and the app being sent to the background.
+    var loaded by rememberSaveable { mutableStateOf(eventId == null) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var nameError by rememberSaveable { mutableStateOf(false) }
+    var date by rememberSaveable(stateSaver = LocalDateSaver) { mutableStateOf(fallback) }
+    var allDay by rememberSaveable { mutableStateOf(true) }
+    var minutes by rememberSaveable { mutableIntStateOf(9 * 60) }
+    var repeat by rememberSaveable { mutableStateOf(Repeat.NEVER) }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var remind by rememberSaveable { mutableStateOf(true) }
+    var lead by rememberSaveable { mutableStateOf(EventLead.ON_DAY) }
+    var dayBeforeMin by rememberSaveable { mutableIntStateOf(18 * 60) }
+    var onDayMin by rememberSaveable { mutableIntStateOf(8 * 60) }
+    var specificDate by rememberSaveable(stateSaver = LocalDateSaver) { mutableStateOf(fallback) }
+    var specificMin by rememberSaveable { mutableIntStateOf(8 * 60) }
+    var specificError by rememberSaveable { mutableStateOf(false) }
+    // A new event keeps one id from the first Save, so a double tap cannot add it twice.
+    val eventKey = rememberSaveable { eventId ?: UUID.randomUUID().toString() }
     var existing by remember { mutableStateOf<PersonalEvent?>(null) }
+    var saving by remember { mutableStateOf(false) }
 
     LaunchedEffect(eventId) {
         if (eventId == null) return@LaunchedEffect
         val e = a.events.current().firstOrNull { it.id == eventId }
         if (e != null) {
             existing = e
-            name = e.name; date = e.start; allDay = e.allDay; minutes = e.minutes; repeat = e.repeat; notes = e.notes
-            remind = e.remind; lead = e.lead
-            when (e.lead) {
-                EventLead.DAY_BEFORE -> dayBeforeMin = e.remindMinutes
-                EventLead.ON_DAY -> onDayMin = e.remindMinutes
-                EventLead.SPECIFIC -> { specificMin = e.remindMinutes; specificDate = e.start.minus(DatePeriod(days = e.remindOffsetDays)) }
+            if (!loaded) {
+                name = e.name; date = e.start; allDay = e.allDay; minutes = e.minutes; repeat = e.repeat; notes = e.notes
+                remind = e.remind; lead = e.lead
+                when (e.lead) {
+                    EventLead.DAY_BEFORE -> dayBeforeMin = e.remindMinutes
+                    EventLead.ON_DAY -> onDayMin = e.remindMinutes
+                    EventLead.SPECIFIC -> { specificMin = e.remindMinutes; specificDate = e.start.minus(DatePeriod(days = e.remindOffsetDays)) }
+                }
             }
         }
         loaded = true
@@ -131,17 +145,21 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
     var confirmDelete by remember { mutableStateOf(false) }
 
     fun save() {
+        if (saving) return
         if (name.isBlank()) { nameError = true; return }
+        // A reminder after the event never rings in time: ask for a day on or before it.
+        if (remind && lead == EventLead.SPECIFIC && specificDate > date) { specificError = true; return }
         val (offset, rmin) = when (lead) {
             EventLead.DAY_BEFORE -> 1 to dayBeforeMin
             EventLead.ON_DAY -> 0 to onDayMin
             EventLead.SPECIFIC -> specificDate.daysUntil(date) to specificMin
         }
         val e = PersonalEvent(
-            id = existing?.id ?: UUID.randomUUID().toString(), name = name.trim(), date = date.toString(),
+            id = existing?.id ?: eventKey, name = name.trim(), date = date.toString(),
             allDay = allDay, minutes = minutes, repeat = repeat, notes = notes.trim(), remind = remind, lead = lead,
             remindMinutes = rmin, remindOffsetDays = offset,
         )
+        saving = true
         scope.launch {
             a.events.upsert(e)
             if (remind) requestNotificationPermission(ctx)
@@ -152,13 +170,14 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
 
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(if (eventId == null) str.newEvent else str.editEvent, onBack = { nav.popBackStack() }) {
+            TopBar(if (eventId == null) str.newEvent else str.editEvent, onBack = { nav.back() }) {
                 if (existing != null) IconButton(onClick = { confirmDelete = true }) {
                     androidx.compose.material3.Icon(Icons.Outlined.Delete, str.delete, tint = Sanatan.Sunday)
                 }
             }
             if (!loaded) return@Column
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            // imePadding keeps the field being typed in above the keyboard.
+            Column(Modifier.weight(1f).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 OutlinedTextField(
                     value = name, onValueChange = { name = it; nameError = false }, singleLine = true,
                     label = { Text(str.eventName) }, placeholder = { Text(str.eventNameHint) },
@@ -215,6 +234,10 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                                 Text(str.remindAt, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                                 Pill(clock(specificMin, f)) { picking = 5 }
                             }
+                            androidx.compose.animation.AnimatedVisibility(specificError) {
+                                Text(str.remindAfterEvent, style = MaterialTheme.typography.bodySmall, color = Sanatan.Sunday,
+                                    modifier = Modifier.padding(start = 40.dp, top = 6.dp))
+                            }
                         }
                         Spacer(Modifier.height(10.dp))
                         Text(str.reminderAlarmNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
@@ -234,6 +257,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                 onDismissRequest = { picking = null },
                 confirmButton = { TextButton(onClick = {
                     state.selectedDateMillis?.let { ms -> if (picking == 0) date = pickerDate(ms) else specificDate = pickerDate(ms) }
+                    specificError = false
                     picking = null
                 }) { Text(str.ok) } },
                 dismissButton = { TextButton(onClick = { picking = null }) { Text(str.cancel) } },
@@ -257,6 +281,8 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
         confirmButton = { TextButton(onClick = {
             confirmDelete = false
             val id = existing?.id ?: return@TextButton
+            if (saving) return@TextButton
+            saving = true
             scope.launch { a.events.remove(id); ReminderScheduler.reschedule(ctx); nav.popBackStack() }
         }) { Text(str.delete, color = Sanatan.Sunday) } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(str.cancel) } },
@@ -295,7 +321,7 @@ fun PersonalEventList(nav: NavController, events: List<PersonalEvent>) {
         events.forEachIndexed { i, e ->
             if (i > 0) Divider()
             Row(
-                Modifier.fillMaxWidth().clickable { nav.navigate(org.sanatan.app.ui.Routes.editEvent(e.id)) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().clickable { nav.go(org.sanatan.app.ui.Routes.editEvent(e.id)) }.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 org.sanatan.app.ui.components.IconBadge(Icons.Outlined.Event, size = 32.dp)
@@ -321,10 +347,12 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
     val all = events ?: return
     val from = LocalDate(today.year, 1, 1)
     val to = today.plus(DatePeriod(years = 1))
-    val q = query.trim().lowercase()
-    val rows = all.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.notes.lowercase().contains(q) }
-        .flatMap { e -> e.occurrences(from, to).map { e to it } }
-        .sortedWith(compareBy({ it.second }, { if (it.first.allDay) -1 else it.first.minutes }))
+    val rows = remember(all, query, today) {
+        val q = query.trim().lowercase()
+        all.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.notes.lowercase().contains(q) }
+            .flatMap { e -> e.occurrences(from, to).map { e to it } }
+            .sortedWith(compareBy({ it.second }, { if (it.first.allDay) -1 else it.first.minutes }))
+    }
     if (all.isEmpty()) {
         Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             org.sanatan.app.ui.components.IconBadge(Icons.Outlined.Event, size = 56.dp)
@@ -333,7 +361,7 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
             Spacer(Modifier.height(6.dp))
             Text(str.noEventsNote, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Spacer(Modifier.height(18.dp))
-            PrimaryButton(str.addEvent, onClick = { nav.navigate(org.sanatan.app.ui.Routes.addEvent(today)) })
+            PrimaryButton(str.addEvent, onClick = { nav.go(org.sanatan.app.ui.Routes.addEvent(today)) })
         }
         return
     }
@@ -341,7 +369,7 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
         item(key = "top") {
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(str.eventCount(all.size), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted, modifier = Modifier.weight(1f))
-                PrimaryButton(str.addEvent, onClick = { nav.navigate(org.sanatan.app.ui.Routes.addEvent(today)) })
+                PrimaryButton(str.addEvent, onClick = { nav.go(org.sanatan.app.ui.Routes.addEvent(today)) })
             }
         }
         for ((ym, group) in rows.groupBy { it.second.year * 100 + it.second.month.number }) {
@@ -352,9 +380,9 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
             items(group, key = { "${it.first.id}@${it.second}" }) { (e, d) ->
                 val shape = RoundedCornerShape(14.dp)
                 Row(
-                    Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White)
+                    Modifier.animateItem().fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White)
                         .border(1.dp, Sanatan.Border, shape)
-                        .clickable { nav.navigate(org.sanatan.app.ui.Routes.editEvent(e.id)) }
+                        .clickable { nav.go(org.sanatan.app.ui.Routes.editEvent(e.id)) }
                         .padding(12.dp).then(if (d < today) Modifier.alpha(0.6f) else Modifier),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

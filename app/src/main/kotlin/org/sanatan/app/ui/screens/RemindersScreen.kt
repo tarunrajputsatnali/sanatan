@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.go
+import org.sanatan.app.ui.back
 import org.sanatan.app.ui.LocalSettings
 import kotlinx.datetime.toLocalDateTime
 import org.sanatan.app.ui.Routes
@@ -101,7 +103,9 @@ fun RemindersScreen(nav: NavController) {
                 Text(f.str.reminders, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text(f.str.reminderCount(list.count { it.enabled }), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
             }
-            if (!canExactAlarm(ctx) && list.isNotEmpty()) {
+            val resumed = org.sanatan.app.ui.rememberResumeTick()
+            val exactOk = remember(resumed) { canExactAlarm(ctx) }
+            if (!exactOk && list.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFF7ED)).padding(14.dp)) {
                     Text(f.str.exactAlarmNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Warn)
@@ -129,8 +133,8 @@ fun RemindersScreen(nav: NavController) {
             if (list.isEmpty()) {
                 Text(f.str.noReminders, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
             }
-            for (r in list) {
-                var open by remember(r.targetId) { mutableStateOf(false) }
+            for (r in list) androidx.compose.runtime.key(r.targetId) {
+                var open by remember { mutableStateOf(false) }
                 SCard(Modifier.padding(bottom = 10.dp), onClick = { open = !open }, padding = 12.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconBadge(
@@ -140,12 +144,13 @@ fun RemindersScreen(nav: NavController) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(if (f.lang == Lang.HI) r.nameHi else r.nameEn, style = MaterialTheme.typography.titleSmall)
-                            Text(leadLabel(r, f.lang, f.str.eveningBefore, f.str.morningOf), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                            Text(leadLabel(r, f, f.str.eveningBefore, f.str.morningOf), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                         }
                         Switch(checked = r.enabled, onCheckedChange = { save(r.copy(enabled = it)) },
                             colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
                     }
-                    AnimatedVisibility(open) {
+                    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
+                    AnimatedVisibility(open, enter = org.sanatan.app.ui.components.expandSection(reduced), exit = org.sanatan.app.ui.components.collapseSection(reduced)) {
                         Column {
                             Spacer(Modifier.height(10.dp))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -175,15 +180,16 @@ fun RemindersScreen(nav: NavController) {
                 TextButton(onClick = {
                     save(r.copy(lead = Lead.CUSTOM, customMinutes = state.hour * 60 + state.minute, customDayBefore = dayBefore))
                     editing = null
-                }) { Text("OK") }
+                }) { Text(f.str.ok) }
             },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text(if (f.lang == Lang.HI) "रद्द करें" else "Cancel") } },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text(f.str.cancel) } },
+            containerColor = Color.White,
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     TimePicker(state = state)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip(if (f.lang == Lang.HI) "एक दिन पहले" else "Day before", dayBefore, { dayBefore = true })
-                        Chip(if (f.lang == Lang.HI) "उसी दिन" else "Same day", !dayBefore, { dayBefore = false })
+                        Chip(f.str.dayBeforeShort, dayBefore, { dayBefore = true })
+                        Chip(f.str.sameDayShort, !dayBefore, { dayBefore = false })
                     }
                 }
             },
@@ -191,15 +197,11 @@ fun RemindersScreen(nav: NavController) {
     }
 }
 
-private fun leadLabel(r: Reminder, lang: Lang, evening: String, morning: String): String = when (r.lead) {
+private fun leadLabel(r: Reminder, f: org.sanatan.app.ui.Format, evening: String, morning: String): String = when (r.lead) {
     Lead.EVENING_BEFORE -> evening
     Lead.MORNING_OF -> morning
-    Lead.CUSTOM -> {
-        val h = r.customMinutes / 60
-        val m = (r.customMinutes % 60).toString().padStart(2, '0')
-        val day = if (r.customDayBefore) (if (lang == Lang.HI) "एक दिन पहले" else "Day before") else (if (lang == Lang.HI) "उसी दिन" else "Same day")
-        "$day, $h:$m"
-    }
+    // Same clock style as the rest of the app (12/24-hour, Devanagari digits).
+    Lead.CUSTOM -> "${if (r.customDayBefore) f.str.dayBeforeShort else f.str.sameDayShort}, ${clock(r.customMinutes, f)}"
 }
 
 @Suppress("unused") private val keepBox: @Composable () -> Unit = { Box(Modifier.width(0.dp)) }
@@ -223,7 +225,7 @@ private fun EventAlarmsSection(nav: NavController) {
     }
     for (d in next) {
         val e = d.event
-        SCard(Modifier.padding(bottom = 10.dp), onClick = { nav.navigate(Routes.editEvent(e.id)) }, padding = 12.dp) {
+        SCard(Modifier.padding(bottom = 10.dp), onClick = { nav.go(Routes.editEvent(e.id)) }, padding = 12.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconBadge(Icons.Outlined.AlarmOn)
                 Spacer(Modifier.width(12.dp))

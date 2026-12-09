@@ -105,7 +105,7 @@ class PanchangRepository(context: Context) {
     /** Upcoming observances of both calendars from [from], in date order. */
     suspend fun upcomingAll(p: Place, from: LocalDate, count: Int): List<Observance> {
         val first = observances(p, from.year).filter { it.date >= from && !it.minor }
-        val list = if (first.size >= count * 3) first else first + observances(p, from.year + 1).filter { !it.minor }
+        val list = if (first.size >= count * 3) first else org.sanatan.core.festival.mergeYears(first, observances(p, from.year + 1).filter { !it.minor })
         return list.take(count * 3)
     }
 

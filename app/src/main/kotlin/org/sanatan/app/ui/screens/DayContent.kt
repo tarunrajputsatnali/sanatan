@@ -1,5 +1,9 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.ColumnScope
+import org.sanatan.app.ui.go
+import org.sanatan.app.ui.back
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.clickable
@@ -101,87 +105,99 @@ fun DayBody(nav: NavController, date: LocalDate, isToday: Boolean, header: @Comp
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
     ) {
         header()
-        if (data == null) {
-            Spacer(Modifier.height(12.dp))
-            HeroCard {
-                Text(f.longDate(date), style = MaterialTheme.typography.titleLarge, color = Color.White)
-                SkeletonBar(0.6f, 16.dp, Color.White.copy(alpha = 0.25f))
-                SkeletonBar(0.45f, 12.dp, Color.White.copy(alpha = 0.18f))
-            }
-            SkeletonCards(3, 2)
-            return@Column
-        }
-        val p = data.day
-        Spacer(Modifier.height(12.dp))
-        HeroCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Placeholders cross-fade into the day's details; sections that fill in later grow into place.
+        val reduced = org.sanatan.app.ui.LocalReducedMotion.current
+        androidx.compose.animation.Crossfade(targetState = data != null, animationSpec = org.sanatan.app.ui.Motion.medium(reduced), label = "day") { ready ->
+            val loaded = data
+            if (!ready || loaded == null) Column {
+                Spacer(Modifier.height(12.dp))
+                HeroCard {
                     Text(f.longDate(date), style = MaterialTheme.typography.titleLarge, color = Color.White)
-                    Text("${f.hinduMonth(p)} · ${f.tithiLine(p)}", style = MaterialTheme.typography.bodyLarge, color = Color.White, fontWeight = FontWeight.Medium)
-                    Text("${f.samvat(p)} · ${str.shakaSamvat} ${f.num(p.shakaSamvat)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
+                    SkeletonBar(0.6f, 16.dp, Color.White.copy(alpha = 0.25f))
+                    SkeletonBar(0.45f, 12.dp, Color.White.copy(alpha = 0.18f))
                 }
-                Spacer(Modifier.width(12.dp))
-                val motif = org.sanatan.app.ui.components.FestivalArt.forDay(data.observances.filter { !it.minor })
-                if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 64.dp)
-                else MoonPhase(p.tithis.first().value.number, 52.dp)
-            }
-            for (o in data.observances.filter { it.recurring?.name != "PANCHAK" && !it.minor }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(DetailIcons.category(o.category.name), null, tint = Color(0xFFE0ECFF), modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall, color = Color(0xFFE0ECFF))
-                }
+                SkeletonCards(3, 2)
+            } else Column(Modifier.animateContentSize(org.sanatan.app.ui.Motion.medium(reduced))) {
+                DayDetails(nav, date, isToday, loaded)
             }
         }
+    }
+}
 
-        SunMoonCard(p, f)
-
-        if (data.observances.isNotEmpty()) {
-            SectionTitle(if (isToday) str.todaysFestivals else str.festivals)
-            ObservanceList(nav, data.observances)
+@Composable
+private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday: Boolean, data: DayData) {
+    val f = LocalFormat.current
+    val str = f.str
+    val p = data.day
+    Spacer(Modifier.height(12.dp))
+    HeroCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(f.longDate(date), style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Text("${f.hinduMonth(p)} · ${f.tithiLine(p)}", style = MaterialTheme.typography.bodyLarge, color = Color.White, fontWeight = FontWeight.Medium)
+                Text("${f.samvat(p)} · ${str.shakaSamvat} ${f.num(p.shakaSamvat)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
+            }
+            Spacer(Modifier.width(12.dp))
+            val motif = org.sanatan.app.ui.components.FestivalArt.forDay(data.observances.filter { !it.minor })
+            if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 64.dp)
+            else MoonPhase(p.tithis.first().value.number, 52.dp)
         }
-
-        val myEvents by app().events.events.collectAsStateWithLifecycle(initialValue = emptyList())
-        val onDay = myEvents.filter { it.occursOn(date) }
-        if (onDay.isNotEmpty()) {
-            SectionTitle(str.myEvents)
-            PersonalEventList(nav, onDay)
-        }
-
-        if (isToday) NowCard(nav, p)
-
-        SectionTitle(str.panchang)
-        ExpandableCard(
-            title = f.hinduMonth(p),
-            icon = DetailIcons.month,
-            subtitle = "${Names.vara(p.vara, f.lang)} · ${f.samvat(p)}",
-            moreLabel = str.moreDetails,
-            lessLabel = str.showLess,
-            preview = {
-                LimbRow(DetailIcons.tithi, str.tithi, p.tithis, date, f, IconTint.Moon, IconTint.MoonBg) { "${Names.paksha(it.paksha, f.lang)} ${Names.tithi(it, f.lang)}" }
-                LimbRow(DetailIcons.nakshatra, str.nakshatra, p.nakshatras, date, f) { Names.nakshatra(it, f.lang) }
-            },
-        ) {
-            LimbRow(DetailIcons.yoga, str.yoga, p.yogas, date, f) { Names.yoga(it, f.lang) }
-            LimbRow(DetailIcons.karana, str.karana, p.karanas, date, f) { Names.karana(it, f.lang) }
-            DetailRow(DetailIcons.vara, str.vara, Names.vara(p.vara, f.lang))
-            DetailRow(DetailIcons.month, str.month, f.hinduMonth(p), if (p.month.adhik) str.adhikMaas else null)
-            DetailRow(DetailIcons.paksha, str.paksha, Names.paksha(p.paksha, f.lang))
-            DetailRow(DetailIcons.sunSign, str.sunSign, Names.rashi(p.sunSign, f.lang), tint = IconTint.Sun, bg = IconTint.SunBg)
-            DetailRow(DetailIcons.moonSign, str.moonSign, Names.rashi(p.moonSign, f.lang), tint = IconTint.Moon, bg = IconTint.MoonBg)
-        }
-
-        if (!isToday) {
-            SectionTitle(str.muhurat)
-            SCard(onClick = { nav.navigate(Routes.muhurat(date)) }) {
-                MuhuratSummary(p, f)
+        for (o in data.observances.filter { it.recurring?.name != "PANCHAK" && !it.minor }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(DetailIcons.category(o.category.name), null, tint = Color(0xFFE0ECFF), modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall, color = Color(0xFFE0ECFF))
             }
         }
+    }
 
-        if (data.upcoming.isNotEmpty()) {
-            SectionTitle(str.comingUp)
-            ObservanceList(nav, data.upcoming, showDate = true)
+    SunMoonCard(p, f)
+
+    if (data.observances.isNotEmpty()) {
+        SectionTitle(if (isToday) str.todaysFestivals else str.festivals)
+        ObservanceList(nav, data.observances)
+    }
+
+    val myEvents by app().events.events.collectAsStateWithLifecycle(initialValue = emptyList())
+    val onDay = myEvents.filter { it.occursOn(date) }
+    if (onDay.isNotEmpty()) {
+        SectionTitle(str.myEvents)
+        PersonalEventList(nav, onDay)
+    }
+
+    if (isToday) NowCard(nav, p)
+
+    SectionTitle(str.panchang)
+    ExpandableCard(
+        title = f.hinduMonth(p),
+        icon = DetailIcons.month,
+        subtitle = "${Names.vara(p.vara, f.lang)} · ${f.samvat(p)}",
+        moreLabel = str.moreDetails,
+        lessLabel = str.showLess,
+        preview = {
+            LimbRow(DetailIcons.tithi, str.tithi, p.tithis, date, f, IconTint.Moon, IconTint.MoonBg) { "${Names.paksha(it.paksha, f.lang)} ${Names.tithi(it, f.lang)}" }
+            LimbRow(DetailIcons.nakshatra, str.nakshatra, p.nakshatras, date, f) { Names.nakshatra(it, f.lang) }
+        },
+    ) {
+        LimbRow(DetailIcons.yoga, str.yoga, p.yogas, date, f) { Names.yoga(it, f.lang) }
+        LimbRow(DetailIcons.karana, str.karana, p.karanas, date, f) { Names.karana(it, f.lang) }
+        DetailRow(DetailIcons.vara, str.vara, Names.vara(p.vara, f.lang))
+        DetailRow(DetailIcons.month, str.month, f.hinduMonth(p), if (p.month.adhik) str.adhikMaas else null)
+        DetailRow(DetailIcons.paksha, str.paksha, Names.paksha(p.paksha, f.lang))
+        DetailRow(DetailIcons.sunSign, str.sunSign, Names.rashi(p.sunSign, f.lang), tint = IconTint.Sun, bg = IconTint.SunBg)
+        DetailRow(DetailIcons.moonSign, str.moonSign, Names.rashi(p.moonSign, f.lang), tint = IconTint.Moon, bg = IconTint.MoonBg)
+    }
+
+    if (!isToday) {
+        SectionTitle(str.muhurat)
+        SCard(onClick = { nav.go(Routes.muhurat(date)) }) {
+            MuhuratSummary(p, f)
         }
+    }
+
+    if (data.upcoming.isNotEmpty()) {
+        SectionTitle(str.comingUp)
+        ObservanceList(nav, data.upcoming, showDate = true)
     }
 }
 
@@ -273,7 +289,7 @@ fun MuhuratSummary(p: DayPanchang, f: Format) {
 @Composable
 private fun NowCard(nav: NavController, p: DayPanchang) {
     val f = LocalFormat.current
-    val now = Clock.System.now()
+    val now = org.sanatan.app.ui.rememberNow()
     val current = p.muhurats.filter { it.start <= now && now < it.end }
     val next = p.muhurats.filter { it.start > now }.minByOrNull { it.start }
     SectionTitle(f.str.muhurat)
@@ -285,7 +301,7 @@ private fun NowCard(nav: NavController, p: DayPanchang) {
             Text("${Names.muhurat(m.kind, f.lang)} · ${f.range(m.start, m.end)}", style = MaterialTheme.typography.bodySmall,
                 color = if (m.kind.auspicious) Sanatan.Good else Sanatan.Sunday)
         }
-        Column(Modifier.fillMaxWidth().clickableRow { nav.navigate(Routes.muhurat(p.date)) }) { MuhuratSummary(p, f) }
+        Column(Modifier.fillMaxWidth().clickableRow { nav.go(Routes.muhurat(p.date)) }) { MuhuratSummary(p, f) }
     }
 }
 
@@ -296,7 +312,7 @@ fun ObservanceList(nav: NavController, list: List<Observance>, showDate: Boolean
         list.forEachIndexed { i, o ->
             if (i > 0) Divider()
             Row(
-                Modifier.fillMaxWidth().clickableRow { nav.navigate(Routes.festival(o.key)) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().clickableRow { nav.go(Routes.festival(o.key)) }.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(if (o.minor) Modifier.alpha(0.55f) else Modifier) { IconBadge(DetailIcons.category(o.category.name), size = 32.dp) }

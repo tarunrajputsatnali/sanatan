@@ -1,5 +1,24 @@
 package org.sanatan.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import org.sanatan.app.ui.LocalReducedMotion
+import org.sanatan.app.ui.Motion
+import org.sanatan.app.ui.pressScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,13 +70,15 @@ fun Page(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 
 @Composable
 fun SCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
+    val press = remember { MutableInteractionSource() }
     Column(
         modifier
             .fillMaxWidth()
+            .let { if (onClick != null) it.pressScale(press, 0.985f) else it }
             .clip(CardShape)
             .background(Sanatan.Card)
             .border(1.dp, Sanatan.Border, CardShape)
-            .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+            .let { if (onClick != null) it.clickable(interactionSource = press, indication = LocalIndication.current, onClick = onClick) else it }
             .padding(padding),
         content = content,
     )
@@ -98,28 +119,39 @@ fun Divider() { Box(Modifier.fillMaxWidth().height(1.dp).background(Sanatan.Bord
 @Composable
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(18.dp)
+    val reduced = LocalReducedMotion.current
+    val press = remember { MutableInteractionSource() }
+    // The blue fill fades in and out instead of switching, and the label colour follows.
+    val fill by animateFloatAsState(if (selected) 1f else 0f, Motion.medium(reduced), label = "chipFill")
+    val textColor by animateColorAsState(if (selected) Color.White else Sanatan.Blue700, Motion.medium(reduced), label = "chipText")
     Box(
         modifier
             .heightIn(min = 36.dp)
+            .pressScale(press, 0.95f)
             .clip(shape)
-            .then(if (selected) Modifier.background(Sanatan.hero) else Modifier.background(Sanatan.Card).border(1.dp, Sanatan.BorderStrong, shape))
-            .clickable(onClick = onClick)
+            .background(Sanatan.Card)
+            .border(1.dp, Sanatan.BorderStrong.copy(alpha = 1f - fill), shape)
+            .drawBehind { if (fill > 0f) drawRect(Sanatan.hero, alpha = fill) }
+            .clickable(interactionSource = press, indication = LocalIndication.current, onClick = onClick)
+            .semantics { this.selected = selected }
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = if (selected) Color.White else Sanatan.Blue700, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = textColor, maxLines = 1)
     }
 }
 
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, light: Boolean = false) {
     val shape = RoundedCornerShape(22.dp)
+    val press = remember { MutableInteractionSource() }
     Row(
         modifier
             .heightIn(min = 44.dp)
+            .pressScale(press, 0.96f)
             .clip(shape)
             .then(if (light) Modifier.background(Color.White) else Modifier.background(Sanatan.hero))
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = press, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -135,7 +167,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 fun TopBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = Sanatan.Blue700) }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = org.sanatan.app.ui.LocalFormat.current.str.back, tint = Sanatan.Blue700) }
         } else Spacer(Modifier.width(12.dp))
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         actions()
@@ -171,7 +203,13 @@ fun LotusMark(size: Dp = 26.dp, color: Color = Sanatan.Blue400) {
 /** A light placeholder block shown while data fills in (instead of a "Calculating…" screen). */
 @Composable
 fun SkeletonBar(width: Float = 1f, height: Dp = 14.dp, color: Color = Sanatan.Border) {
-    Box(Modifier.fillMaxWidth(width).height(height).clip(RoundedCornerShape(7.dp)).background(color))
+    // A slow, soft pulse says "loading" without a spinner; still when the phone asks for no animations.
+    val reduced = LocalReducedMotion.current
+    val alpha = if (reduced) 1f else {
+        val t = rememberInfiniteTransition(label = "skeleton")
+        t.animateFloat(1f, 0.55f, infiniteRepeatable(tween(900, easing = Motion.Standard), RepeatMode.Reverse), label = "pulse").value
+    }
+    Box(Modifier.fillMaxWidth(width).height(height).graphicsLayer { this.alpha = alpha }.clip(RoundedCornerShape(7.dp)).background(color))
 }
 
 /** Placeholder cards with a few grey lines. */
