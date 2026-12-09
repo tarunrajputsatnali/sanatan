@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.AlertDialog
@@ -57,6 +58,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
@@ -144,19 +146,69 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
         if (onSkip != null) TextButton(onClick = onSkip, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(str.skip) }
     }
 
-    if (picking) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = last.toPickerMillis(),
-            selectableDates = object : androidx.compose.material3.SelectableDates {
-                // A last start in the future makes no sense; allow up to today.
-                override fun isSelectableDate(utcTimeMillis: Long) = pickerDate(utcTimeMillis) <= now
-            })
-        DatePickerDialog(
-            onDismissRequest = { picking = false },
-            confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { last = pickerDate(it) }; picking = false }) { Text(str.ok) } },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text(str.cancel) } },
-            colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Color.White),
-        ) { DatePicker(state = state) }
+    if (picking) PastDatePicker(last, now, onDismiss = { picking = false }) { last = it; picking = false }
+}
+
+/** Date picker that allows today and earlier only (a period start cannot be in the future). */
+@Composable
+private fun PastDatePicker(initial: LocalDate, max: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+    val str = LocalFormat.current.str
+    val state = rememberDatePickerState(initialSelectedDateMillis = initial.toPickerMillis(),
+        selectableDates = object : androidx.compose.material3.SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = pickerDate(utcTimeMillis) <= max
+        })
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { onPick(pickerDate(it)) } ?: onDismiss() }) { Text(str.ok) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str.cancel) } },
+        colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Color.White),
+    ) { DatePicker(state = state) }
+}
+
+/** Opened from the "did it start?" notification: log today, another day, or not yet. */
+@Composable
+fun CycleLogScreen(nav: NavController) {
+    val a = app()
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val str = LocalFormat.current.str
+    val now = today()
+    var picking by remember { mutableStateOf(false) }
+    var done by remember { mutableStateOf(false) }
+    fun log(d: LocalDate) = scope.launch {
+        a.cycle.logStart(d)
+        androidx.core.app.NotificationManagerCompat.from(ctx).cancel(CycleReminder.CHECK_NOTIFICATION_ID)
+        CycleReminder.reschedule(ctx)
+        done = true
     }
+    Page {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(str.cycleLogTitle, onBack = { nav.popBackStack() })
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(24.dp))
+                IconBadge(Icons.Outlined.WaterDrop, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 64.dp)
+                Spacer(Modifier.height(16.dp))
+                if (done) {
+                    Text(str.cycleLogged, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(24.dp))
+                    PrimaryButton(str.ok, onClick = { nav.popBackStack() }, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Text(str.cycleLogAsk, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(8.dp))
+                    Text(str.cyclePrivacy, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(28.dp))
+                    PrimaryButton(str.cycleCheckYes, onClick = { log(now) }, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                    PrimaryButton(str.cycleLogOther, onClick = { picking = true }, modifier = Modifier.fillMaxWidth(), light = true)
+                    TextButton(onClick = {
+                        androidx.core.app.NotificationManagerCompat.from(ctx).cancel(CycleReminder.CHECK_NOTIFICATION_ID)
+                        nav.popBackStack()
+                    }) { Text(str.cycleCheckNotYet) }
+                }
+            }
+        }
+    }
+    if (picking) PastDatePicker(now, now, onDismiss = { picking = false }) { picking = false; log(it) }
 }
 
 @Composable
@@ -273,6 +325,23 @@ fun CycleList(nav: NavController, today: LocalDate) {
     val c by a.cycle.settings.collectAsStateWithLifecycle<CycleSettings?>(initialValue = null)
     val s = c ?: return
     var saved by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<LocalDate?>(null) }
+    fun log(d: LocalDate) = scope.launch { a.cycle.logStart(d); CycleReminder.reschedule(ctx); saved = true }
+    if (picking) PastDatePicker(today, today, onDismiss = { picking = false }) { picking = false; log(it) }
+    removing?.let { d ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text(str.cycleRemoveTitle) },
+            text = { Text(longDate(d)) },
+            confirmButton = { TextButton(onClick = {
+                removing = null
+                scope.launch { a.cycle.removeStart(d); CycleReminder.reschedule(ctx) }
+            }) { Text(str.remove, color = Sanatan.Sunday) } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(str.cancel) } },
+            containerColor = Color.White,
+        )
+    }
     if (!s.active) {
         Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             IconBadge(Icons.Outlined.WaterDrop, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 56.dp)
@@ -290,17 +359,36 @@ fun CycleList(nav: NavController, today: LocalDate) {
             PrivacyNote()
             Spacer(Modifier.height(10.dp))
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                PrimaryButton(str.cycleStartedToday, onClick = {
-                    scope.launch { a.cycle.setLastStart(today); CycleReminder.reschedule(ctx); saved = true }
-                }, light = true)
+                PrimaryButton(str.cycleStartedToday, onClick = { log(today) }, light = true)
+                PrimaryButton(str.cycleLogStart, onClick = { picking = true }, light = true)
                 TextButton(onClick = { nav.navigate(CYCLE_SETUP_ROUTE) }) { Text(str.cycleEdit) }
             }
             if (saved) Text(str.cycleStartedSaved, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(top = 4.dp))
+            Spacer(Modifier.height(10.dp))
+            InsightsCard(s)
             Spacer(Modifier.height(6.dp))
         }
         items(ranges, key = { it.start.toString() }) { r -> CycleRow(r, today, first = r == ranges.firstOrNull()) }
         item(key = "note") {
             Text(str.cycleEstimate, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(top = 12.dp))
+        }
+        if (s.history.isNotEmpty()) {
+            item(key = "historyTitle") {
+                Text(str.cycleHistory, style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+            }
+            val newestFirst = s.history.sortedDescending()
+            items(newestFirst, key = { "h$it" }) { d ->
+                val idx = s.history.indexOf(d)
+                val next = s.history.getOrNull(idx + 1)
+                val len = next?.let { d.daysUntil(it) }
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(longDate(d), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    if (len != null) Text(str.days(f.num(len)), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                    androidx.compose.material3.IconButton(onClick = { removing = d }) {
+                        Icon(Icons.Outlined.Close, str.remove, tint = Sanatan.Muted, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
         }
     }
 }
@@ -332,6 +420,57 @@ private fun CycleRow(r: CycleRange, today: LocalDate, first: Boolean) {
             Text(label, style = MaterialTheme.typography.titleSmall)
             Text("${f.shortDate(r.start)} – ${f.shortDate(r.end)} · ${str.days(f.num(r.days))}",
                 style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+        }
+    }
+}
+
+/** Average, recent lengths and a Regular / Varies label from the logged history. Not medical advice. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun InsightsCard(s: CycleSettings) {
+    val f = LocalFormat.current
+    val str = f.str
+    val i = s.insights
+    SCard {
+        Text(str.cycleInsights, style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(8.dp))
+        val avg = i.average
+        if (avg == null) {
+            Text(str.cycleNoHistory, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+            return@SCard
+        }
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column {
+                Text(str.cycleAverage, style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted)
+                Text(str.days(f.num(avg)), style = MaterialTheme.typography.titleLarge, color = CycleColors.RoseText)
+            }
+            i.regular?.let { reg ->
+                Text(if (reg) str.cycleRegular else str.cycleVaries, style = MaterialTheme.typography.labelLarge,
+                    color = if (reg) Color(0xFF047857) else Color(0xFFB45309),
+                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (reg) Color(0xFFD1FAE5) else Color(0xFFFEF3C7))
+                        .padding(horizontal = 12.dp, vertical = 6.dp))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(str.cycleRecent, style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted)
+        Spacer(Modifier.height(4.dp))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (len in i.lengths) Text(f.num(len), style = MaterialTheme.typography.labelLarge, color = CycleColors.RoseText,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(CycleColors.RoseBg).padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        val note = when (i.regular) {
+            true -> str.cycleRegularNote
+            false -> str.cycleVariesNote
+            null -> str.cycleNeedMore(f.num(org.sanatan.core.cycle.CycleHistory.MIN_FOR_REGULARITY - i.lengths.size))
+        }
+        Text(note, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+        if (i.lengths.size >= org.sanatan.core.cycle.CycleHistory.MIN_FOR_AVERAGE)
+            Text(str.cycleUsingAverage, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+        if (i.outsideTypical) {
+            Spacer(Modifier.height(8.dp))
+            Text(str.cycleDoctor, style = MaterialTheme.typography.bodySmall, color = CycleColors.RoseText,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(CycleColors.RoseDay).padding(10.dp))
         }
     }
 }

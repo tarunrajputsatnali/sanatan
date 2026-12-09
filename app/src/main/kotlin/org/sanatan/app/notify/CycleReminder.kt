@@ -28,24 +28,32 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * Optional reminder a few days before an expected period, at 9 AM. The wording is deliberately
+ * Optional reminder a few days before an expected period (9 AM), and a "did it start?" check-in on the
+ * days just after it (10 AM, at most 3 days, only while no newer start is logged). The wording is deliberately
  * discreet ("Personal reminder"), and the lock screen shows only a generic line.
  */
 object CycleReminder {
     private const val NOTIFICATION_ID = 7003
+    const val CHECK_NOTIFICATION_ID = 7004
     private const val AT_MINUTES = 9 * 60
+    private const val CHECK_AT_MINUTES = 10 * 60
+    const val ACTION_YES = "org.sanatan.app.cycle.YES"
+    const val ACTION_NOT_YET = "org.sanatan.app.cycle.NOT_YET"
+    const val LOG_ROUTE = "cycle/log"
 
-    /** Alarm times of upcoming reminders after [after], earliest first. */
-    private suspend fun upcoming(context: Context, after: Instant): List<Instant> {
+    private enum class Kind { REMIND, CHECK }
+
+    /** Alarm times of upcoming reminders and check-ins after [after], earliest first. */
+    private suspend fun upcoming(context: Context, after: Instant): List<Pair<Instant, Kind>> {
         val app = context.applicationContext as SanatanApp
         val c = app.cycle.current()
-        if (!c.active || !c.remind) return emptyList()
+        if (!c.active) return emptyList()
         val zone = TimeZone.of(app.settings.current().place.timeZone)
         val today = after.toLocalDateTime(zone).date
-        return c.periods(today.minus(DatePeriod(days = 10)), today.plus(DatePeriod(days = 400)))
-            .map { it.start.minus(DatePeriod(days = c.remindDaysBefore)).atStartOfDayIn(zone) + AT_MINUTES.minutes }
-            .filter { it > after }
-            .sorted()
+        val reminders = if (!c.remind) emptyList() else c.periods(today.minus(DatePeriod(days = 10)), today.plus(DatePeriod(days = 400)))
+            .map { it.start.minus(DatePeriod(days = c.remindDaysBefore)).atStartOfDayIn(zone) + AT_MINUTES.minutes to Kind.REMIND }
+        val checks = c.checkDays().map { it.atStartOfDayIn(zone) + CHECK_AT_MINUTES.minutes to Kind.CHECK }
+        return (reminders + checks).filter { it.first > after }.sortedBy { it.first }
     }
 
     private fun intent(context: Context) = PendingIntent.getBroadcast(
@@ -58,7 +66,7 @@ object CycleReminder {
         val pi = intent(context)
         am.cancel(pi)
         val next = upcoming(context, Clock.System.now()).firstOrNull() ?: return
-        val t = next.toEpochMilliseconds()
+        val t = next.first.toEpochMilliseconds()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi)
         } else {
@@ -66,36 +74,69 @@ object CycleReminder {
         }
     }
 
+    private fun openIntent(context: Context, id: Int, route: String) = PendingIntent.getActivity(
+        context, id,
+        Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, route)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    private fun actionIntent(context: Context, action: String, code: Int) = PendingIntent.getBroadcast(
+        context, code, Intent(context, CycleReceiver::class.java).setAction(action),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
     suspend fun fire(context: Context) {
         val app = context.applicationContext as SanatanApp
         val now = Clock.System.now()
-        // Post only if a reminder was due in the last 6 hours (not after the phone was off for days).
-        val due = upcoming(context, now - 6.hours).any { it <= now + 1.minutes }
-        if (due && ReminderScheduler.canNotify(context)) {
+        // Post only what was due in the last 6 hours (not after the phone was off for days).
+        val due = upcoming(context, now - 6.hours).filter { it.first <= now + 1.minutes }.map { it.second }.toSet()
+        if (due.isNotEmpty() && ReminderScheduler.canNotify(context)) {
             val str = Strings(app.settings.current().lang)
             DailyNotifier.ensureChannel(context)
-            val open = PendingIntent.getActivity(
-                context, NOTIFICATION_ID,
-                Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, "calendar")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
             val public = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(str.cycleNotifTitle)
                 .build()
-            val n = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(str.cycleNotifTitle)
-                .setContentText(str.cycleNotifBody)
-                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                .setPublicVersion(public)
-                .setContentIntent(open)
-                .setAutoCancel(true)
-                .build()
-            @Suppress("MissingPermission")
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n)
+            val nm = NotificationManagerCompat.from(context)
+            if (Kind.REMIND in due) {
+                val n = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle(str.cycleNotifTitle)
+                    .setContentText(str.cycleNotifBody)
+                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                    .setPublicVersion(public)
+                    .setContentIntent(openIntent(context, NOTIFICATION_ID, "calendar"))
+                    .setAutoCancel(true)
+                    .build()
+                @Suppress("MissingPermission")
+                nm.notify(NOTIFICATION_ID, n)
+            }
+            if (Kind.CHECK in due) {
+                val n = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle(str.cycleNotifTitle)
+                    .setContentText(str.cycleCheckBody)
+                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                    .setPublicVersion(public)
+                    .setContentIntent(openIntent(context, CHECK_NOTIFICATION_ID, LOG_ROUTE))
+                    .addAction(0, str.cycleCheckYes, actionIntent(context, ACTION_YES, 41))
+                    .addAction(0, str.cycleCheckNotYet, actionIntent(context, ACTION_NOT_YET, 42))
+                    .setAutoCancel(true)
+                    .build()
+                @Suppress("MissingPermission")
+                nm.notify(CHECK_NOTIFICATION_ID, n)
+            }
         }
+        reschedule(context)
+    }
+
+    /** "Yes" on the check-in: log today as a period start. */
+    suspend fun confirmToday(context: Context) {
+        val app = context.applicationContext as SanatanApp
+        val zone = TimeZone.of(app.settings.current().place.timeZone)
+        app.cycle.logStart(Clock.System.now().toLocalDateTime(zone).date)
+        NotificationManagerCompat.from(context).cancel(CHECK_NOTIFICATION_ID)
         reschedule(context)
     }
 }
@@ -104,7 +145,14 @@ class CycleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            try { CycleReminder.fire(context) } finally { pending.finish() }
+            try {
+                when (intent.action) {
+                    CycleReminder.ACTION_YES -> CycleReminder.confirmToday(context)
+                    // "Not yet": just close it; the next day's check-in is already scheduled (3 days at most).
+                    CycleReminder.ACTION_NOT_YET -> NotificationManagerCompat.from(context).cancel(CycleReminder.CHECK_NOTIFICATION_ID)
+                    else -> CycleReminder.fire(context)
+                }
+            } finally { pending.finish() }
         }
     }
 }
