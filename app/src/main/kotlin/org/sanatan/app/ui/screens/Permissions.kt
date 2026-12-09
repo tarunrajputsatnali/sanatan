@@ -42,3 +42,22 @@ fun openExactAlarmSettings(ctx: Context) {
 
 fun hasCoarseLocation(ctx: Context) =
     ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+/** False when the phone's battery saver may delay or stop the app's alarms. */
+fun ignoresBatteryOptimizations(ctx: Context): Boolean =
+    ctx.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) ?: true
+
+/** Android 14+: whether reminders may open full screen over the lock screen. */
+fun canFullScreenAlarm(ctx: Context): Boolean = Build.VERSION.SDK_INT < 34 ||
+    ctx.getSystemService(android.app.NotificationManager::class.java)?.canUseFullScreenIntent() ?: true
+
+fun openNotificationSettings(ctx: Context) = runCatching {
+    ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+}
+
+fun openBatterySettings(ctx: Context) = runCatching { ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+    .recoverCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) }
+
+fun openFullScreenSettings(ctx: Context) = runCatching {
+    if (Build.VERSION.SDK_INT >= 34) ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${ctx.packageName}")))
+}

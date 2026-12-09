@@ -276,4 +276,11 @@ class Strings(val lang: Lang) {
     val locationDenied get() = s("Location permission was not given. Search for your city.", "स्थान की अनुमति नहीं मिली। शहर खोजें।")
     val dayBeforeShort get() = s("Day before", "एक दिन पहले")
     val sameDayShort get() = s("Same day", "उसी दिन")
+    val notNow get() = s("Not now", "अभी नहीं")
+    val alarmNeedsNotifications get() = s("Notifications are off, so reminders cannot ring. Turn them on for Sanatan.",
+        "सूचनाएँ बंद हैं, इसलिए अनुस्मारक नहीं बज सकते। सनातन के लिए सूचनाएँ चालू करें।")
+    val alarmNeedsFullScreen get() = s("Allow full-screen alarms so reminders show over the lock screen.",
+        "पूरी स्क्रीन वाले अलार्म की अनुमति दें, ताकि अनुस्मारक लॉक स्क्रीन पर दिखें।")
+    val alarmBatteryNote get() = s("Your phone's battery saver can delay or stop reminders. Set Sanatan's battery use to Unrestricted. On Xiaomi, Oppo, Vivo, Realme and some other phones, also turn on Autostart for Sanatan.",
+        "फ़ोन का बैटरी सेवर अनुस्मारक को देर से या बंद कर सकता है। सनातन का बैटरी उपयोग \"अप्रतिबंधित\" करें। शाओमी, ओप्पो, वीवो, रियलमी जैसे फ़ोन पर सनातन के लिए ऑटोस्टार्ट भी चालू करें।")
 }

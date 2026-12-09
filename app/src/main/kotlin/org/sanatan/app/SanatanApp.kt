@@ -29,10 +29,10 @@ class SanatanApp : Application() {
         org.sanatan.app.data.VersionGate.init(this)
         cities = CityRepository(this)
         ReminderScheduler.ensureChannel(this)
-        // Keep the 7 AM / 6 PM automatic notifications scheduled (also re-set after reboot).
+        // Keep every alarm scheduled: reminders, event alarms, 7 AM / 6 PM notifications, cycle (also on boot and update).
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
-            runCatching { org.sanatan.app.notify.DailyNotifier.reschedule(this@SanatanApp) }
-            runCatching { org.sanatan.app.notify.CycleReminder.reschedule(this@SanatanApp) }
+            // Every alarm, re-armed at each start (after an update the system has dropped them), catching up missed ones.
+            org.sanatan.app.notify.AlarmRearm.all(this@SanatanApp, catchUp = true)
         }
         // Precompute festivals and months in the background: now, on city change, and weekly.
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
