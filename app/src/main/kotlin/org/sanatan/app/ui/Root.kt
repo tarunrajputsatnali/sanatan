@@ -1,5 +1,8 @@
 package org.sanatan.app.ui
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -172,8 +175,14 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
             ) {
                 val c = if (selected) Sanatan.Blue700 else Sanatan.Muted
                 Box(Modifier.padding(top = 2.dp)) { Icon(t.icon, null, tint = c, modifier = Modifier.size(22.dp)) }
-                Text(t.label(str), style = MaterialTheme.typography.labelSmall, color = c,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                // Tab labels stay near normal size (system bars do the same) and never get cut: smaller text, one line.
+                val d = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.0f))) {
+                    Text(t.label(str), style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = c,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 2.dp))
+                }
             }
         }
     }

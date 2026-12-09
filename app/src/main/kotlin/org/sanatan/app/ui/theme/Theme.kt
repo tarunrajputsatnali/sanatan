@@ -1,5 +1,8 @@
 package org.sanatan.app.ui.theme
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
@@ -68,6 +71,9 @@ private val typography = Typography(
 
 @Composable
 fun SanatanTheme(content: @Composable () -> Unit) {
+    // Text follows the phone's font size, but only up to 1.25x so layouts keep working on small, zoomed screens.
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, MAX_FONT_SCALE))) {
     MaterialTheme(
         colorScheme = lightColorScheme(
             primary = Sanatan.Blue600,
@@ -87,4 +93,7 @@ fun SanatanTheme(content: @Composable () -> Unit) {
         typography = typography,
         content = content,
     )
+    }
 }
+
+const val MAX_FONT_SCALE = 1.25f

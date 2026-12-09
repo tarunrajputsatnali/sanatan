@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -89,12 +90,20 @@ fun TodayScreen(nav: NavController) {
     val today = todayIn(s.place.timeZone)
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         DayBody(nav, today, isToday = true) {
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                LotusMark()
-                Spacer(Modifier.width(8.dp))
-                Text(f.str.appName, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                CityChip { nav.navigate(Routes.CITY) }
-                ShareDayButton(today)
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                // The name is dropped (the lotus stays) when it would not fit beside the city chip and share button.
+                val showName = maxWidth >= 230.dp + 90.dp * LocalDensity.current.fontScale
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    LotusMark()
+                    if (showName) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(f.str.appName, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,
+                            maxLines = 1, softWrap = false)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    CityChip { nav.navigate(Routes.CITY) }
+                    ShareDayButton(today)
+                }
             }
         }
     }
@@ -106,7 +115,7 @@ fun CityChip(onClick: () -> Unit) {
     val name = if (s.lang == Lang.HI) s.place.nameHi ?: s.place.name else s.place.name
     val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.heightIn(min = 36.dp).widthIn(max = 170.dp).clip(shape).border(1.dp, Sanatan.BorderStrong, shape).clickable(onClick = onClick)
+        Modifier.heightIn(min = 36.dp).widthIn(max = 140.dp).clip(shape).border(1.dp, Sanatan.BorderStrong, shape).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

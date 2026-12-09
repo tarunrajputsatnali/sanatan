@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -77,6 +78,7 @@ private fun LocalDate.toPickerMillis() = atStartOfDayIn(TimeZone.UTC).toEpochMil
 private fun pickerDate(ms: Long) = kotlin.time.Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date
 
 /** Create ([eventId] null, starting on [startDate]) or edit a personal event. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?) {
     val a = app()
@@ -202,7 +204,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                             onTrailing = { lead = EventLead.ON_DAY; picking = 3 }) { lead = EventLead.ON_DAY }
                         ChoiceRow(str.chooseSpecific, lead == EventLead.SPECIFIC) { lead = EventLead.SPECIFIC }
                         if (lead == EventLead.SPECIFIC) {
-                            Row(Modifier.padding(start = 40.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            FlowRow(Modifier.padding(start = 40.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Pill("${f.num(specificDate.day)} ${str.monthsGregorian[specificDate.month.number - 1]} ${f.num(specificDate.year)}") { picking = 4 }
                                 Text(str.remindAt, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                                 Pill(clock(specificMin, f)) { picking = 5 }

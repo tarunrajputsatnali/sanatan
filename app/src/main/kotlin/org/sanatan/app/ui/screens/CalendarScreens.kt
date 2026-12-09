@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
@@ -74,6 +76,7 @@ import org.sanatan.core.i18n.Names
 import org.sanatan.core.panchang.Paksha
 import org.sanatan.core.panchang.MonthSystem
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun CalendarScreen(nav: NavController) {
     val a = app()
@@ -145,7 +148,8 @@ fun CalendarScreen(nav: NavController) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${f.num(sel.day)} ${f.str.monthsGregorian[sel.month.number - 1]}${if (sel == today) " · ${f.str.today}" else ""}",
                         style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.weight(1f))
-                    Text(f.weekday(sel), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
+                    Spacer(Modifier.width(8.dp))
+                    Text(f.weekday(sel), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100, maxLines = 1, softWrap = false)
                 }
                 if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 16.dp, Color.White.copy(alpha = 0.25f)) else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -155,7 +159,7 @@ fun CalendarScreen(nav: NavController) {
                     for (o in d.observances.filter { it.recurring?.name != "PANCHAK" }) {
                         Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall, color = Color(0xFFE0ECFF))
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         d.day.sunrise?.let { Text("${f.str.sunrise} ${f.time(it)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFDBE6FF)) }
                         d.day.sunset?.let { Text("${f.str.sunset} ${f.time(it)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFDBE6FF)) }
                     }
@@ -169,11 +173,12 @@ fun CalendarScreen(nav: NavController) {
                     if (e.notes.isNotBlank()) Text(e.notes.trim(), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100, maxLines = 2,
                         modifier = Modifier.padding(start = 24.dp))
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Side by side when they fit; "+ Add Event" drops below Open full Panchang when space is tight.
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     PrimaryButton(f.str.openPanchang, onClick = { nav.navigate(Routes.day(sel)) }, light = true)
-                    Spacer(Modifier.weight(1f))
                     // Plain white text on the blue card, not a button.
                     Text(f.str.addEvent, style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, softWrap = false,
                         modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).clickable { nav.navigate(Routes.addEvent(sel)) }
                             .padding(horizontal = 14.dp).wrapContentHeight(Alignment.CenterVertically))
                 }
@@ -313,7 +318,7 @@ private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: Loca
                         }
                         val isMarked = d in marked
                         Box(
-                            Modifier.size(20.dp).clip(RoundedCornerShape(10.dp))
+                            Modifier.fillMaxWidth(0.95f).widthIn(max = 22.dp).aspectRatio(1f).clip(RoundedCornerShape(50))
                                 .then(if (isMarked) Modifier.background(Sanatan.Blue100) else Modifier)
                                 .then(if (d == today) Modifier.background(Sanatan.Blue600) else Modifier)
                                 .clickable { onPick(d) },

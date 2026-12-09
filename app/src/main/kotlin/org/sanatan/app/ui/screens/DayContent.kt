@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.ui.semantics.contentDescription
@@ -201,18 +203,33 @@ private fun <T> LimbRow(
 @Composable
 private fun SunMoonCard(p: DayPanchang, f: Format) {
     Spacer(Modifier.height(10.dp))
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White)
-            .border(1.dp, Sanatan.Border, RoundedCornerShape(16.dp)).padding(horizontal = 6.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SkyItem(SkyEvent.SUNRISE, f.str.sunrise, p.sunrise?.let { f.timeShort(it) }, IconTint.Sun, Modifier.weight(1f))
+    // One slim bar of four when there is room; two rows of two on narrow screens or with larger text.
+    val compact = LocalDensity.current.fontScale > 1.1f || LocalConfiguration.current.screenWidthDp < 360
+    val shape = RoundedCornerShape(16.dp)
+    val card = Modifier.fillMaxWidth().clip(shape).background(Color.White).border(1.dp, Sanatan.Border, shape).padding(horizontal = 6.dp, vertical = 10.dp)
+    val sunrise = p.sunrise?.let { f.timeShort(it) }; val sunset = p.sunset?.let { f.timeShort(it) }
+    val moonrise = p.moonrise?.let { f.timeShort(it) }; val moonset = p.moonset?.let { f.timeShort(it) }
+    if (compact) {
+        Column(card, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SkyItem(SkyEvent.SUNRISE, f.str.sunrise, sunrise, IconTint.Sun, Modifier.weight(1f))
+                BarDivider()
+                SkyItem(SkyEvent.SUNSET, f.str.sunset, sunset, IconTint.Sun, Modifier.weight(1f))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SkyItem(SkyEvent.MOONRISE, f.str.moonrise, moonrise, IconTint.Moon, Modifier.weight(1f))
+                BarDivider()
+                SkyItem(SkyEvent.MOONSET, f.str.moonset, moonset, IconTint.Moon, Modifier.weight(1f))
+            }
+        }
+    } else Row(card, verticalAlignment = Alignment.CenterVertically) {
+        SkyItem(SkyEvent.SUNRISE, f.str.sunrise, sunrise, IconTint.Sun, Modifier.weight(1f))
         BarDivider()
-        SkyItem(SkyEvent.SUNSET, f.str.sunset, p.sunset?.let { f.timeShort(it) }, IconTint.Sun, Modifier.weight(1f))
+        SkyItem(SkyEvent.SUNSET, f.str.sunset, sunset, IconTint.Sun, Modifier.weight(1f))
         BarDivider()
-        SkyItem(SkyEvent.MOONRISE, f.str.moonrise, p.moonrise?.let { f.timeShort(it) }, IconTint.Moon, Modifier.weight(1f))
+        SkyItem(SkyEvent.MOONRISE, f.str.moonrise, moonrise, IconTint.Moon, Modifier.weight(1f))
         BarDivider()
-        SkyItem(SkyEvent.MOONSET, f.str.moonset, p.moonset?.let { f.timeShort(it) }, IconTint.Moon, Modifier.weight(1f))
+        SkyItem(SkyEvent.MOONSET, f.str.moonset, moonset, IconTint.Moon, Modifier.weight(1f))
     }
 }
 
