@@ -285,7 +285,6 @@ class Strings(val lang: Lang) {
         "फ़ोन का बैटरी सेवर अनुस्मारक को देर से या बंद कर सकता है। सनातन का बैटरी उपयोग \"अप्रतिबंधित\" करें। शाओमी, ओप्पो, वीवो, रियलमी जैसे फ़ोन पर सनातन के लिए ऑटोस्टार्ट भी चालू करें।")
 
     // Notifications and reminders (Dec 2026): "Notify me" = notification, "Remind me" = alarm.
-    val notifications get() = s("Notifications", "सूचनाएँ")
     val notifyMe get() = s("Notify me", "सूचना दें")
     val notifyOn get() = s("Notification on", "सूचना चालू")
     val notifyMeNote get() = s("Sends you a notification, like a message.", "आपको एक सामान्य सूचना भेजेगा, संदेश की तरह।")
