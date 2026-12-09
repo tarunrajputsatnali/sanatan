@@ -190,6 +190,8 @@ fun SettingsScreen(nav: NavController) {
                 }
             }
             Spacer(Modifier.height(10.dp))
+            CycleSettingsCard(nav)
+            Spacer(Modifier.height(10.dp))
             ExpandableCard(title = f.str.about, icon = Icons.Outlined.Info, subtitle = (if (f.lang == Lang.HI) "संस्करण " else "Version ") + versionName(ctx)) {
                 Text(f.str.aboutTagline, style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
                 Spacer(Modifier.height(12.dp))

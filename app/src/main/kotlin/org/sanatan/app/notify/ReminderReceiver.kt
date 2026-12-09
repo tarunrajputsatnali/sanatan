@@ -45,7 +45,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            try { ReminderScheduler.reschedule(context); DailyNotifier.reschedule(context) } finally { pending.finish() }
+            try { ReminderScheduler.reschedule(context); DailyNotifier.reschedule(context); CycleReminder.reschedule(context) } finally { pending.finish() }
         }
     }
 }

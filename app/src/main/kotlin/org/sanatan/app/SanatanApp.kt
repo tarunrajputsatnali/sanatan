@@ -15,6 +15,7 @@ class SanatanApp : Application() {
     lateinit var settings: SettingsStore
     lateinit var reminders: ReminderStore
     lateinit var events: EventStore
+    lateinit var cycle: org.sanatan.app.data.CycleStore
     lateinit var cities: CityRepository
     lateinit var panchang: PanchangRepository
 
@@ -24,12 +25,14 @@ class SanatanApp : Application() {
         settings = SettingsStore(this)
         reminders = ReminderStore(this)
         events = EventStore(this)
+        cycle = org.sanatan.app.data.CycleStore(this)
         org.sanatan.app.data.VersionGate.init(this)
         cities = CityRepository(this)
         ReminderScheduler.ensureChannel(this)
         // Keep the 7 AM / 6 PM automatic notifications scheduled (also re-set after reboot).
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
             runCatching { org.sanatan.app.notify.DailyNotifier.reschedule(this@SanatanApp) }
+            runCatching { org.sanatan.app.notify.CycleReminder.reschedule(this@SanatanApp) }
         }
         // Precompute festivals and months in the background: now, on city change, and weekly.
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {

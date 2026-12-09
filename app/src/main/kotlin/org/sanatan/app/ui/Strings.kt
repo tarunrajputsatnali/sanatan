@@ -2,6 +2,10 @@ package org.sanatan.app.ui
 
 import org.sanatan.core.i18n.Lang
 
+/** Name of the festivals/vrats/events tab, kept in one place. */
+const val OCCASIONS_EN = "Occasions"
+const val OCCASIONS_HI = "अवसर"
+
 /** UI strings in English and Hindi. Hindi needs native review before release. */
 class Strings(val lang: Lang) {
     private fun s(en: String, hi: String) = if (lang == Lang.HI) hi else en
@@ -172,7 +176,44 @@ class Strings(val lang: Lang) {
     val save get() = s("Save", "सहेजें")
     val deleteEventTitle get() = s("Delete this event?", "यह इवेंट हटाएँ?")
     val remindAt get() = s("at", "समय")
-    val cityData get() = s("City data: GeoNames (CC BY 4.0). Font: Inter (OFL).", "शहर डेटा: GeoNames (CC BY 4.0)। फ़ॉन्ट: Inter (OFL)।")
+    val occasions get() = s(OCCASIONS_EN, OCCASIONS_HI)
+    val cycleTitle get() = s("Cycle tracking", "मासिक चक्र")
+    val cycleChip get() = s("Cycle", "चक्र")
+    val cycleAsk get() = s("Track your menstrual cycle?", "क्या आप अपना मासिक चक्र ट्रैक करना चाहेंगी?")
+    val cycleAskNote get() = s(
+        "See your expected period days on the calendar and get a quiet reminder before they start. You can change this any time in Settings.",
+        "कैलेंडर पर अपेक्षित मासिक दिन देखें और शुरू होने से पहले एक निजी अनुस्मारक पाएँ। इसे कभी भी सेटिंग्स में बदल सकते हैं।")
+    val cycleYes get() = s("Yes, set it up", "हाँ, सेट करें")
+    val cycleNo get() = s("No, thanks", "नहीं, धन्यवाद")
+    val cyclePrivacy get() = s(
+        "Stays only on this phone. Never uploaded or shared. Dates are estimates, not medical advice.",
+        "यह जानकारी केवल इसी फ़ोन पर रहती है, कभी अपलोड या साझा नहीं होती। तिथियाँ अनुमान हैं, चिकित्सकीय सलाह नहीं।")
+    val cycleLastStart get() = s("Last period started on", "पिछला मासिक धर्म शुरू हुआ")
+    val cycleLength get() = s("Average cycle length", "औसत चक्र अवधि")
+    val periodLength get() = s("Period length", "मासिक धर्म की अवधि")
+    fun days(n: String) = s("$n days", "$n दिन")
+    val cycleRemind get() = s("Remind me before it starts", "शुरू होने से पहले याद दिलाएँ")
+    fun cycleRemindDays(n: String) = s("$n days before, at 9 AM", "$n दिन पहले, सुबह 9 बजे")
+    val cycleSetUp get() = s("Set up", "सेट करें")
+    val cycleEdit get() = s("Edit details", "विवरण बदलें")
+    val cycleTurnOff get() = s("Turn off", "बंद करें")
+    val cycleOffTitle get() = s("Turn off cycle tracking?", "मासिक चक्र ट्रैकिंग बंद करें?")
+    val cycleOffNote get() = s("You can delete the saved dates, or keep them for later.", "आप सहेजी तिथियाँ हटा सकती हैं या बाद के लिए रख सकती हैं।")
+    val cycleOffDelete get() = s("Turn off and delete", "बंद करें और हटाएँ")
+    val cycleOffKeep get() = s("Turn off, keep data", "बंद करें, डेटा रखें")
+    val cycleOffSummary get() = s("Off", "बंद")
+    fun cycleSummary(cl: String, pl: String) = s("Every $cl days · lasts $pl days", "हर $cl दिन · $pl दिन तक")
+    val cycleExpected get() = s("Expected period", "अपेक्षित मासिक धर्म")
+    val cycleNext get() = s("Next expected", "अगला अपेक्षित")
+    val cycleInProgress get() = s("Expected now", "अभी अपेक्षित")
+    val cycleStartedToday get() = s("My period started today", "आज मासिक धर्म शुरू हुआ")
+    val cycleStartedSaved get() = s("Saved. Future dates updated.", "सहेजा गया। आगे की तिथियाँ अपडेट हुईं।")
+    val cycleEstimate get() = s("Estimates based on your average cycle. Not medical advice.", "आपके औसत चक्र पर आधारित अनुमान। चिकित्सकीय सलाह नहीं।")
+    val cycleCalendarLine get() = s("Expected period day (estimate)", "अपेक्षित मासिक दिन (अनुमान)")
+    val cycleNotifTitle get() = s("Personal reminder", "निजी अनुस्मारक")
+    val cycleNotifBody get() = s("Open Sanatan to see your calendar.", "अपना कैलेंडर देखने के लिए सनातन खोलें।")
+    val cycleNotSet get() = s("Cycle tracking is off. Turn it on in Settings, Advanced settings.", "मासिक चक्र ट्रैकिंग बंद है। इसे सेटिंग्स, उन्नत सेटिंग्स में चालू करें।")
+    val cityData get() =s("City data: GeoNames (CC BY 4.0). Font: Inter (OFL).", "शहर डेटा: GeoNames (CC BY 4.0)। फ़ॉन्ट: Inter (OFL)।")
     val welcome get() = s("Welcome to Sanatan", "सनातन में आपका स्वागत है")
     val welcomeSub get() = s("Hindu calendar and Panchang. Free, no ads, works offline.", "हिंदू कैलेंडर और पंचांग। निःशुल्क, विज्ञापन-रहित, बिना इंटरनेट के।")
     val chooseLanguage get() = s("Choose your language", "अपनी भाषा चुनें")

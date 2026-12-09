@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,13 +77,36 @@ fun OnboardingScreen() {
                     Text("${f.str.skip} (${placeName(s.place, f.lang)})")
                 }
             }
-            else -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            2 -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(f.str.allowNotifications, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 Text(f.str.notifWhy, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(32.dp))
-                PrimaryButton(f.str.allow, onClick = { requestNotificationPermission(ctx); finish() }, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = { finish() }) { Text(f.str.skip) }
+                PrimaryButton(f.str.allow, onClick = { requestNotificationPermission(ctx); step = 3 }, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = { step = 3 }) { Text(f.str.skip) }
+            }
+            3 -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                org.sanatan.app.ui.components.IconBadge(androidx.compose.material.icons.Icons.Outlined.WaterDrop,
+                    tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 64.dp)
+                Spacer(Modifier.height(16.dp))
+                Text(f.str.cycleAsk, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(f.str.cycleAskNote, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(f.str.cyclePrivacy, style = MaterialTheme.typography.bodySmall, color = CycleColors.RoseText, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(32.dp))
+                PrimaryButton(f.str.cycleYes, onClick = { step = 4 }, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = { finish() }) { Text(f.str.cycleNo) }
+            }
+            else -> Column(Modifier.fillMaxSize()) {
+                Text(f.str.cycleTitle, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp))
+                CycleSetupForm(org.sanatan.app.data.CycleSettings(), f.str.continueLabel, onSave = { c ->
+                    scope.launch {
+                        a.cycle.save(c)
+                        org.sanatan.app.notify.CycleReminder.reschedule(ctx)
+                        a.settings.setOnboarded()
+                    }
+                }, onSkip = { finish() })
             }
         }
     }

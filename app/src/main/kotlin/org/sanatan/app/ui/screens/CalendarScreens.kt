@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.datetime.minus
 import androidx.compose.foundation.layout.statusBars
@@ -100,6 +101,13 @@ fun CalendarScreen(nav: NavController) {
     val monthStart = LocalDate(year, month, 1)
     val eventDays = events.flatMap { it.occurrences(monthStart, monthStart.plus(kotlinx.datetime.DatePeriod(months = 1)).minus(kotlinx.datetime.DatePeriod(days = 1))) }.toSet()
     val selEvents = events.filter { it.occursOn(sel) }
+    // Expected period days (estimates, only when the user turned cycle tracking on). Never leaves the phone.
+    val cycle by a.cycle.settings.collectAsStateWithLifecycle(initialValue = null)
+    val monthEnd = monthStart.plus(kotlinx.datetime.DatePeriod(months = 1)).minus(kotlinx.datetime.DatePeriod(days = 1))
+    val cycleDays: Set<LocalDate> = cycle?.periods(monthStart, monthEnd)?.flatMap { r ->
+        generateSequence(r.start) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it <= r.end }.toList()
+    }?.toSet() ?: emptySet()
+    val selCycle = cycle?.periods(sel, sel)?.firstOrNull()
 
     fun shift(by: Int) {
         var m = month + by; var y = year
@@ -134,12 +142,18 @@ fun CalendarScreen(nav: NavController) {
                     }
                 }
                 val list = cells
-                if (list != null) MonthGrid(list.map { c -> if (c.date in eventDays) c.copy(hasObservance = true) else c }, today, sel) { selected = it.toString() }
+                if (list != null) MonthGrid(list.map { c -> if (c.date in eventDays) c.copy(hasObservance = true) else c }, today, sel, cycleDays) { selected = it.toString() }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Dot(Sanatan.Blue400); Spacer(Modifier.width(5.dp))
                     Text(f.str.festivalOrVrat, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
                     Spacer(Modifier.width(14.dp))
                     Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+                    if (cycleDays.isNotEmpty()) {
+                        Spacer(Modifier.width(14.dp))
+                        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(CycleColors.RoseBg))
+                        Spacer(Modifier.width(5.dp))
+                        Text(f.str.cycleChip, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+                    }
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -162,6 +176,13 @@ fun CalendarScreen(nav: NavController) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         d.day.sunrise?.let { Text("${f.str.sunrise} ${f.time(it)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFDBE6FF)) }
                         d.day.sunset?.let { Text("${f.str.sunset} ${f.time(it)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFDBE6FF)) }
+                    }
+                }
+                if (selCycle != null) {
+                    Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.WaterDrop, null, tint = Color(0xFFFFD1DC), modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(f.str.cycleCalendarLine, style = MaterialTheme.typography.titleSmall, color = Color(0xFFFFE4EA))
                     }
                 }
                 for (e in selEvents) {
@@ -188,7 +209,7 @@ fun CalendarScreen(nav: NavController) {
 }
 
 @Composable
-private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalDate, onPick: (LocalDate) -> Unit) {
+private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalDate, cycleDays: Set<LocalDate> = emptySet(), onPick: (LocalDate) -> Unit) {
     val f = LocalFormat.current
     val lead = cells.first().date.dayOfWeek.isoDayNumber % 7
     val slots: List<MonthCell?> = List(lead) { null } + cells
@@ -203,7 +224,8 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                         val shape = RoundedCornerShape(12.dp)
                         Column(
                             Modifier.fillMaxSize().clip(shape)
-                                .then(if (isSel) Modifier.background(Sanatan.hero) else if (isToday) Modifier.background(Sanatan.Blue50) else Modifier)
+                                .then(if (isSel) Modifier.background(Sanatan.hero) else if (isToday) Modifier.background(Sanatan.Blue50)
+                                    else if (c.date in cycleDays) Modifier.background(CycleColors.RoseBg) else Modifier)
                                 .clickable { onPick(c.date) }
                                 .padding(top = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,

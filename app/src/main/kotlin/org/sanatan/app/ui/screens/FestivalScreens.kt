@@ -103,9 +103,10 @@ fun FestivalsScreen(nav: NavController) {
     }
     val reminders by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
     val reminderIds = reminders.map { it.targetId }.toSet()
+    val cycleOn = a.cycle.settings.collectAsStateWithLifecycle(initialValue = null).value?.active == true
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
-            Text(f.str.festivals, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,
+            Text(f.str.occasions, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 16.dp, top = 12.dp))
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
@@ -117,11 +118,13 @@ fun FestivalsScreen(nav: NavController) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             )
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Filter ids: 0 all, 1 festivals, 2 vrats, 3 jayantis, 4 national, 5 Hindu months, 6 my events.
-                val labels = listOf(f.str.all, f.str.festivalsFilter, f.str.vrats, f.str.jayantis, f.str.national, f.str.periods, f.str.myEvents)
-                for (i in listOf(0, 6, 1, 2, 3, 4, 5)) Chip(labels[i], filter == i, { filter = i })
+                // Filter ids: 0 all, 1 festivals, 2 vrats, 3 jayantis, 4 national, 5 Hindu months, 6 my events, 7 cycle (only when on).
+                val labels = listOf(f.str.all, f.str.festivalsFilter, f.str.vrats, f.str.jayantis, f.str.national, f.str.periods, f.str.myEvents, f.str.cycleChip)
+                val order = if (cycleOn) listOf(0, 6, 7, 1, 2, 3, 4, 5) else listOf(0, 6, 1, 2, 3, 4, 5)
+                for (i in order) Chip(labels[i], filter == i, { filter = i })
             }
             if (filter == 6) { MyEventsList(nav, query, today); return@Column }
+            if (filter == 7) { CycleList(nav, today); return@Column }
             val all = list
             if (all == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(6, 2) }; return@Column }
             val q = query.trim().lowercase()

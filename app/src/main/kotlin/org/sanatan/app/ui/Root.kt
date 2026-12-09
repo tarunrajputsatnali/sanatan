@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.LocalFlorist
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WbSunny
@@ -107,7 +106,7 @@ private data class Tab(val route: String, val icon: ImageVector, val label: (Str
 private val tabs = listOf(
     Tab(Routes.TODAY, Icons.Outlined.WbSunny) { it.today },
     Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth) { it.calendar },
-    Tab(Routes.FESTIVALS, Icons.Outlined.LocalFlorist) { it.festivals },
+    Tab(Routes.FESTIVALS, org.sanatan.app.ui.components.OccasionsIcon) { it.occasions },
     Tab(Routes.REMINDERS, Icons.Outlined.Alarm) { it.reminders },
     Tab(Routes.SETTINGS, Icons.Outlined.Settings) { it.settings },
 )
@@ -132,6 +131,7 @@ private fun Main(startRoute: String?) {
             composable("annual/{y}") { AnnualScreen(nav, it.arguments?.getString("y")!!.toInt()) }
             composable("event/new/{d}") { EventEditScreen(nav, null, LocalDate.parse(it.arguments?.getString("d")!!)) }
             composable("event/edit/{id}") { EventEditScreen(nav, it.arguments?.getString("id")!!, null) }
+            composable(org.sanatan.app.ui.screens.CYCLE_SETUP_ROUTE) { org.sanatan.app.ui.screens.CycleSetupScreen(nav) }
             composable("festival/{k}") { FestivalDetailScreen(nav, it.arguments?.getString("k")!!) }
         }
     }
