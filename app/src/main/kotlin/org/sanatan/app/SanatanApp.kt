@@ -34,6 +34,12 @@ class SanatanApp : Application() {
             // Every alarm, re-armed at each start (after an update the system has dropped them), catching up missed ones.
             org.sanatan.app.notify.AlarmRearm.all(this@SanatanApp, catchUp = true)
         }
+        // The widget redraws when anything it shows changes: city, language, month system, clock or digit style.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            settings.settings.map { listOf(it.place, it.lang, it.monthSystem, it.use24h, it.devanagariDigits) }.distinctUntilChanged().collect {
+                runCatching { org.sanatan.app.widget.TodayWidget.updateAll(this@SanatanApp) }
+            }
+        }
         // Precompute festivals and months in the background: now, on city change, and weekly.
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
             var first = true

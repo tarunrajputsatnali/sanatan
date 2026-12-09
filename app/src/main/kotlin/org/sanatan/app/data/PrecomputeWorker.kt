@@ -33,6 +33,8 @@ class PrecomputeWorker(context: Context, params: WorkerParameters) : CoroutineWo
         var m = kotlinx.datetime.LocalDate(today.year, today.month.number, 1)
         repeat(24) { repo.monthTithis(s.place, m.year, m.month.number); m = m.plus(DatePeriod(months = 1)) }
         for (y in listOf(today.year, today.year + 1)) repo.hinduSpans(s.place, y, s.monthSystem)
+        // Festivals are now cached: the widget can show today's.
+        runCatching { org.sanatan.app.widget.TodayWidget.updateAll(applicationContext) }
         return Result.success()
     }
 
