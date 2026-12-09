@@ -139,6 +139,10 @@ class Strings(val lang: Lang) {
     val eventNameHint get() = s("Birthday, anniversary, wedding ...", "जन्मदिन, सालगिरह, शादी ...")
     val eventNameMissing get() = s("Please enter a name", "कृपया नाम लिखें")
     val eventNotes get() = s("Notes (optional)", "नोट्स (वैकल्पिक)")
+    val myEventAlarms get() = s("Alarms for my events", "मेरे इवेंट के अलार्म")
+    val noEventAlarms get() = s("None of your events has an alarm. Open an event to add one.", "किसी इवेंट में अलार्म नहीं है। अलार्म जोड़ने के लिए इवेंट खोलें।")
+    val rings get() = s("Rings", "बजेगा")
+    val eventOn get() = s("Event on", "इवेंट")
     val noEvents get() = s("No events yet", "अभी कोई इवेंट नहीं")
     val noEventsNote get() = s("Add birthdays, anniversaries and other dates you do not want to miss.", "जन्मदिन, सालगिरह और अन्य ज़रूरी तारीखें जोड़ें।")
     fun eventCount(n: Int) = if (lang == Lang.HI) "$n इवेंट" else if (n == 1) "1 event" else "$n events"

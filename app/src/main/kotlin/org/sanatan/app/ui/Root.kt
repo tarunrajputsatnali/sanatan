@@ -1,5 +1,6 @@
 package org.sanatan.app.ui
 
+import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
@@ -107,7 +108,7 @@ private val tabs = listOf(
     Tab(Routes.TODAY, Icons.Outlined.WbSunny) { it.today },
     Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth) { it.calendar },
     Tab(Routes.FESTIVALS, Icons.Outlined.LocalFlorist) { it.festivals },
-    Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone) { it.reminders },
+    Tab(Routes.REMINDERS, Icons.Outlined.Alarm) { it.reminders },
     Tab(Routes.SETTINGS, Icons.Outlined.Settings) { it.settings },
 )
 

@@ -1,5 +1,11 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.LocalSettings
+import kotlinx.datetime.toLocalDateTime
+import org.sanatan.app.ui.Routes
+import androidx.compose.runtime.produceState
+import androidx.compose.material.icons.outlined.AlarmOff
+import androidx.compose.material.icons.outlined.AlarmOn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -119,6 +125,7 @@ fun RemindersScreen(nav: NavController) {
             Text(if (f.lang == Lang.HI) "अनुस्मारक अलार्म की तरह बजते हैं। त्योहारों की सामान्य सूचनाएँ अपने आप आती हैं (सेटिंग्स में बदलें)।"
                 else "Reminders ring as an alarm. Festival notifications come automatically (change them in Settings).",
                 style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(bottom = 8.dp))
+            EventAlarmsSection(nav)
             if (list.isEmpty()) {
                 Text(f.str.noReminders, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
             }
@@ -127,7 +134,7 @@ fun RemindersScreen(nav: NavController) {
                 SCard(Modifier.padding(bottom = 10.dp), onClick = { open = !open }, padding = 12.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconBadge(
-                            if (r.enabled) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff,
+                            if (r.enabled) Icons.Outlined.AlarmOn else Icons.Outlined.AlarmOff,
                             if (r.enabled) IconTint.Blue else Sanatan.Muted, if (r.enabled) IconTint.BlueBg else Sanatan.Border,
                         )
                         Spacer(Modifier.width(12.dp))
@@ -196,3 +203,42 @@ private fun leadLabel(r: Reminder, lang: Lang, evening: String, morning: String)
 }
 
 @Suppress("unused") private val keepBox: @Composable () -> Unit = { Box(Modifier.width(0.dp)) }
+
+/** Alarms of the user's own events: the next ring of each, tap to open the event. */
+@Composable
+private fun EventAlarmsSection(nav: NavController) {
+    val a = app()
+    val ctx = LocalContext.current
+    val f = LocalFormat.current
+    val events by a.events.events.collectAsStateWithLifecycle<List<org.sanatan.app.data.PersonalEvent>?>(initialValue = null)
+    val next by produceState<List<ReminderScheduler.EventDue>>(emptyList(), events) {
+        value = if (events == null) emptyList()
+        else ReminderScheduler.upcomingEvents(ctx, kotlin.time.Clock.System.now()).distinctBy { it.event.id }
+    }
+    if (events.isNullOrEmpty()) return
+    val zone = kotlinx.datetime.TimeZone.of(LocalSettings.current.place.timeZone)
+    SectionTitle(f.str.myEventAlarms)
+    if (next.isEmpty()) {
+        Text(f.str.noEventAlarms, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, modifier = Modifier.padding(bottom = 8.dp))
+    }
+    for (d in next) {
+        val e = d.event
+        SCard(Modifier.padding(bottom = 10.dp), onClick = { nav.navigate(Routes.editEvent(e.id)) }, padding = 12.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(Icons.Outlined.AlarmOn)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(e.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    val ring = d.at.toLocalDateTime(zone)
+                    val rings = "${f.str.rings} ${f.shortDate(ring.date)}, ${clock(ring.hour * 60 + ring.minute, f)}"
+                    Text(rings, style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700, maxLines = 2)
+                    val sub = listOfNotNull(
+                        "${f.str.eventOn} ${f.shortDate(d.date)}" + if (e.allDay) "" else ", " + clock(e.minutes, f),
+                        f.str.repeatShort(e.repeat).ifEmpty { null },
+                    ).joinToString(" · ")
+                    Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 2)
+                }
+            }
+        }
+    }
+}

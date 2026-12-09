@@ -343,12 +343,12 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
                 PrimaryButton(str.addEvent, onClick = { nav.navigate(org.sanatan.app.ui.Routes.addEvent(today)) })
             }
         }
-        for ((ym, items) in rows.groupBy { it.second.year * 100 + it.second.month.number }) {
+        for ((ym, group) in rows.groupBy { it.second.year * 100 + it.second.month.number }) {
             item(key = "h$ym") {
                 Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
                     modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
             }
-            items(items, key = { "${it.first.id}@${it.second}" }) { (e, d) ->
+            items(group, key = { "${it.first.id}@${it.second}" }) { (e, d) ->
                 val shape = RoundedCornerShape(14.dp)
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White)

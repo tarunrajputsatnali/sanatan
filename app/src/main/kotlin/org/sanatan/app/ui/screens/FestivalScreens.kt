@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.material.icons.outlined.AlarmOn
+import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -175,7 +177,7 @@ private fun FestivalRow(o: Observance, hasReminder: Boolean, onClick: () -> Unit
                 ?: (if (f.lang == Lang.HI) o.aboutHi else o.aboutEn)
             Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 1)
         }
-        if (hasReminder) Icon(Icons.Outlined.NotificationsActive, null, tint = Sanatan.Blue600, modifier = Modifier.size(18.dp))
+        if (hasReminder) Icon(Icons.Outlined.AlarmOn, null, tint = Sanatan.Blue600, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -216,7 +218,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                     Text(if (f.lang == Lang.HI) obs.aboutHi else obs.aboutEn, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Blue100)
                     PrimaryButton(
                         if (reminder != null) f.str.reminderOn else if (obs.recurring != null) f.str.remindEvery else f.str.remindMe,
-                        icon = if (reminder != null) Icons.Outlined.NotificationsActive else Icons.Outlined.Notifications,
+                        icon = if (reminder != null) Icons.Outlined.AlarmOn else Icons.Outlined.Alarm,
                         light = true,
                         onClick = {
                             scope.launch {
