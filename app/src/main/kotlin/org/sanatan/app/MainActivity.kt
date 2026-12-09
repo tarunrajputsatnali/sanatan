@@ -31,6 +31,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Learn the minimum supported version (offline-safe: failures change nothing).
         lifecycleScope.launch { org.sanatan.app.data.VersionGate.refresh(this@MainActivity) }
+        // Re-arm alarms each time the app comes to the front: battery savers on some phones clear them.
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) { org.sanatan.app.notify.AlarmRearm.all(applicationContext, catchUp = true) }
     }
 
     /**

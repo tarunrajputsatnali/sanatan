@@ -9,8 +9,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.sanatan.app.SanatanApp
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Instant
+import kotlin.time.Duration.Companion.minutes
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -19,21 +18,19 @@ class ReminderReceiver : BroadcastReceiver() {
             try {
                 val app = context.applicationContext as SanatanApp
                 val now = Clock.System.now()
-                val last = Instant.fromEpochMilliseconds(app.reminders.lastFired())
-                // Everything due since the last run, but not older than 6 hours (phone was off).
-                val from = maxOf(last, now - 6.hours)
-                val due = ReminderScheduler.upcoming(context, from - 1.hours).filter { it.at > from && it.at <= now + 1.hours / 60 }
+                // Everything due since the last ring, not older than 6 hours (phone was off), not past when last edited.
+                val (due, dueEvents) = ReminderScheduler.dueNow(context, now)
                 for (d in due) {
                     val (title, body) = ReminderScheduler.message(context, d)
                     ReminderScheduler.post(context, d.observance.key.hashCode(), title, body)
                 }
-                val dueEvents = ReminderScheduler.upcomingEvents(context, from - 1.hours).filter { it.at > from && it.at <= now + 1.hours / 60 }
                 for (d in dueEvents) {
                     val (title, body) = ReminderScheduler.eventMessage(context, d)
                     ReminderScheduler.post(context, "${d.event.id}@${d.date}".hashCode(), title, body)
                 }
-                app.reminders.setLastFired(now.toEpochMilliseconds())
-                ReminderScheduler.reschedule(context)
+                // Up to the end of the window just posted, so an alarm a few seconds ahead does not ring twice.
+                app.reminders.setLastFired((now + 1.minutes).toEpochMilliseconds())
+                ReminderScheduler.reschedule(context, catchUp = true)
             } finally {
                 pending.finish()
             }
@@ -45,7 +42,21 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            try { ReminderScheduler.reschedule(context); DailyNotifier.reschedule(context); CycleReminder.reschedule(context) } finally { pending.finish() }
+            try { AlarmRearm.all(context, catchUp = true) } finally { pending.finish() }
         }
+    }
+}
+
+/**
+ * Arms every alarm again: personal reminders and event alarms, the daily notifications and cycle reminders.
+ * Called on boot, after an app update, after a time or time zone change, at app start and whenever the app
+ * comes to the front, because phones drop alarms in all of those cases. Each part is independent: one
+ * failing never stops the others.
+ */
+object AlarmRearm {
+    suspend fun all(context: Context, catchUp: Boolean) {
+        runCatching { ReminderScheduler.reschedule(context, catchUp) }.onFailure { android.util.Log.w("SanatanAlarm", "reminders", it) }
+        runCatching { DailyNotifier.reschedule(context) }.onFailure { android.util.Log.w("SanatanAlarm", "daily", it) }
+        runCatching { CycleReminder.reschedule(context) }.onFailure { android.util.Log.w("SanatanAlarm", "cycle", it) }
     }
 }

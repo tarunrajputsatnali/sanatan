@@ -103,15 +103,8 @@ fun RemindersScreen(nav: NavController) {
                 Text(f.str.reminders, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text(f.str.reminderCount(list.count { it.enabled }), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
             }
-            val resumed = org.sanatan.app.ui.rememberResumeTick()
-            val exactOk = remember(resumed) { canExactAlarm(ctx) }
-            if (!exactOk && list.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFF7ED)).padding(14.dp)) {
-                    Text(f.str.exactAlarmNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Warn)
-                    TextButton(onClick = { openExactAlarmSettings(ctx) }) { Text(f.str.openSettings) }
-                }
-            }
+            val eventsForHealth by a.events.events.collectAsStateWithLifecycle<List<org.sanatan.app.data.PersonalEvent>>(initialValue = emptyList())
+            AlarmHealth(hasAlarms = list.any { it.enabled } || eventsForHealth.any { it.remind })
             SectionTitle(f.str.quickAdd)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (q in QUICK) {
@@ -243,4 +236,49 @@ private fun EventAlarmsSection(nav: NavController) {
             }
         }
     }
+}
+
+/**
+ * Everything that can stop a reminder from ringing, checked each time the screen comes back:
+ * notifications off, exact alarms not allowed, full-screen alarms not allowed (Android 14+), and the
+ * battery saver. Each shows one line and a button to the right system screen; only shown when the user
+ * has reminders, and the battery note can be dismissed.
+ */
+@Composable
+private fun AlarmHealth(hasAlarms: Boolean) {
+    if (!hasAlarms) return
+    val ctx = LocalContext.current
+    val str = LocalFormat.current.str
+    val resumed = org.sanatan.app.ui.rememberResumeTick()
+    val prefs = remember { ctx.getSharedPreferences("alarm_health", android.content.Context.MODE_PRIVATE) }
+    var batteryDismissed by remember { mutableStateOf(prefs.getBoolean("battery_dismissed", false)) }
+    val notifOk = remember(resumed) { hasNotificationPermission(ctx) }
+    val exactOk = remember(resumed) { canExactAlarm(ctx) }
+    val fullOk = remember(resumed) { canFullScreenAlarm(ctx) }
+    val batteryOk = remember(resumed) { ignoresBatteryOptimizations(ctx) }
+    @Composable
+    fun Note(text: String, button: String, onClick: () -> Unit, onDismiss: (() -> Unit)? = null) {
+        Spacer(Modifier.height(10.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFF7ED)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(Icons.Outlined.AlarmOff, null, tint = Sanatan.Warn, modifier = Modifier.padding(top = 2.dp).size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(text, style = MaterialTheme.typography.bodySmall, color = Sanatan.Warn)
+            }
+            Row {
+                TextButton(onClick = onClick) { Text(button) }
+                if (onDismiss != null) TextButton(onClick = onDismiss) { Text(str.notNow, color = Sanatan.Muted) }
+            }
+        }
+    }
+    if (!notifOk) Note(str.alarmNeedsNotifications, str.openSettings, {
+        requestNotificationPermission(ctx)
+        if (android.os.Build.VERSION.SDK_INT < 33) openNotificationSettings(ctx)
+    })
+    if (!exactOk) Note(str.exactAlarmNote, str.openSettings, { openExactAlarmSettings(ctx) })
+    if (!fullOk) Note(str.alarmNeedsFullScreen, str.openSettings, { openFullScreenSettings(ctx) })
+    if (!batteryOk && !batteryDismissed) Note(str.alarmBatteryNote, str.openSettings, { openBatterySettings(ctx) }, onDismiss = {
+        batteryDismissed = true
+        prefs.edit().putBoolean("battery_dismissed", true).apply()
+    })
 }

@@ -56,4 +56,9 @@ class ReminderStore(private val context: Context) {
 
     suspend fun lastFired(): Long = context.reminderStore.data.first()[lastFiredKey] ?: 0L
     suspend fun setLastFired(t: Long) = context.reminderStore.edit { it[lastFiredKey] = t }
+
+    private val lastEditedKey = longPreferencesKey("last_edited")
+    /** When reminders or events last changed: alarms already past at that moment are not caught up. */
+    suspend fun lastEdited(): Long = context.reminderStore.data.first()[lastEditedKey] ?: 0L
+    suspend fun setLastEdited(t: Long) = context.reminderStore.edit { it[lastEditedKey] = t }
 }

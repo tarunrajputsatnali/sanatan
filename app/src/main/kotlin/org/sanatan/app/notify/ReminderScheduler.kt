@@ -1,5 +1,6 @@
 package org.sanatan.app.notify
 
+import org.sanatan.core.events.AlarmPlan
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
@@ -126,15 +127,22 @@ object ReminderScheduler {
         return f.digits(t)
     }
 
-    suspend fun reschedule(context: Context) {
+    /**
+     * Sets the one alarm for the next reminder. [catchUp] (boot, app update, app start) also rings at once
+     * any alarm missed in the last few hours while nothing was armed (see [AlarmPlan]). Without it, the call
+     * comes from a change the user made, and times already past are left alone.
+     */
+    suspend fun reschedule(context: Context, catchUp: Boolean = false) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
+        val app = context.applicationContext as SanatanApp
         val pi = alarmIntent(context)
-        am.cancel(pi)
         val now = Clock.System.now()
-        val next = listOfNotNull(
-            upcoming(context, now).firstOrNull()?.at,
-            upcomingEvents(context, now).firstOrNull()?.at,
-        ).minOrNull() ?: return
+        val look = now - AlarmPlan.CATCH_UP
+        val due = upcoming(context, look).map { it.at } + upcomingEvents(context, look).map { it.at }
+        val from = if (catchUp) AlarmPlan.catchUpFrom(now, ms(app.reminders.lastFired()), ms(app.reminders.lastEdited())) else null
+        if (!catchUp) app.reminders.setLastEdited(now.toEpochMilliseconds())
+        val next = AlarmPlan.next(due, now, from)
+        if (next == null) { am.cancel(pi); return }
         val t = next.toEpochMilliseconds()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
             // A real alarm clock entry: exact, shown in the status bar and lock screen like other alarms.
@@ -146,6 +154,16 @@ object ReminderScheduler {
         } else {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi)
         }
+    }
+
+    private fun ms(v: Long): Instant? = if (v > 0) Instant.fromEpochMilliseconds(v) else null
+
+    /** Which reminders and event alarms to ring now: due since the last ring (or last change), at most 6 hours back. */
+    suspend fun dueNow(context: Context, now: Instant): Pair<List<Due>, List<EventDue>> {
+        val app = context.applicationContext as SanatanApp
+        val from = AlarmPlan.catchUpFrom(now, ms(app.reminders.lastFired()), ms(app.reminders.lastEdited()))
+        val until = now + 1.minutes
+        return upcoming(context, from).filter { it.at <= until } to upcomingEvents(context, from).filter { it.at <= until }
     }
 
     private fun alarmIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
