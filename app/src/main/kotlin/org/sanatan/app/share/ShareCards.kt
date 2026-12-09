@@ -55,7 +55,7 @@ object ShareCards {
             appendLine(subtitle)
             festivals.forEach { appendLine("✦ $it") }
             lines.forEach { appendLine("${it.first}: ${it.second}") }
-            append(if (hi) "— सनातन ऐप से" else "— from the Sanatan app")
+            append(if (hi) "— कैलेंडर उदय ऐप से · हर दिन में थोड़ा और अर्थ।" else "— from the Calendar Udaya app · A little more meaning in every day.")
         }
         val bmp = withContext(Dispatchers.Default) { card(ctx, title, subtitle, place, festivals, lines, hi) }
         send(ctx, bmp, text)
@@ -74,7 +74,7 @@ object ShareCards {
         val text = buildString {
             appendLine(name); appendLine(date); appendLine(about)
             lines.forEach { appendLine("${it.first}: ${it.second}") }
-            append(if (hi) "($place) — सनातन ऐप से" else "($place) — from the Sanatan app")
+            append(if (hi) "($place) — कैलेंडर उदय ऐप से · हर दिन में थोड़ा और अर्थ।" else "($place) — from the Calendar Udaya app · A little more meaning in every day.")
         }
         val bmp = card(ctx, name, date, place, listOf(about), lines, hi)
         send(ctx, bmp, text)
@@ -117,7 +117,9 @@ object ShareCards {
         c.drawRoundRect(RectF(pad / 2f, y - 24, W - pad / 2f, y + rowsH), 36f, 36f, card)
         for ((l, v) in rowLs) { draw(l); draw(v); y += 36 }
         val foot = tp(30f, 0xFF64748B.toInt())
-        c.drawText((if (hi) "सनातन · $place" else "Sanatan · $place"), pad.toFloat(), h - 60f, foot)
+        c.drawText((if (hi) "कैलेंडर उदय · $place" else "Calendar Udaya · $place"), pad.toFloat(), h - 84f, foot)
+        // The tagline under the name, a little lighter.
+        c.drawText(if (hi) "हर दिन में थोड़ा और अर्थ।" else "A little more meaning in every day.", pad.toFloat(), h - 40f, tp(26f, 0xFF94A3B8.toInt()))
         return bmp
     }
 

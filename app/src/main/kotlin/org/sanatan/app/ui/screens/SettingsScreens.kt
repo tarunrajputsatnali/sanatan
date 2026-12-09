@@ -180,6 +180,9 @@ fun SettingsScreen(nav: NavController) {
             CycleSettingsCard(nav)
             Spacer(Modifier.height(10.dp))
             ExpandableCard(title = f.str.about, icon = Icons.Outlined.Info, subtitle = (if (f.lang == Lang.HI) "संस्करण " else "Version ") + versionName(ctx)) {
+                Text(f.str.appName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(f.str.tagline, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                Spacer(Modifier.height(10.dp))
                 Text(f.str.aboutTagline, style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
                 Spacer(Modifier.height(12.dp))
                 Text(f.str.aboutFeaturesTitle, style = MaterialTheme.typography.titleSmall)
