@@ -58,5 +58,7 @@ object AlarmRearm {
         runCatching { ReminderScheduler.reschedule(context, catchUp) }.onFailure { android.util.Log.w("SanatanAlarm", "reminders", it) }
         runCatching { DailyNotifier.reschedule(context) }.onFailure { android.util.Log.w("SanatanAlarm", "daily", it) }
         runCatching { CycleReminder.reschedule(context) }.onFailure { android.util.Log.w("SanatanAlarm", "cycle", it) }
+        // The home-screen widget follows the same moments (new day after boot, time zone change, app open).
+        runCatching { org.sanatan.app.widget.TodayWidget.updateAll(context) }.onFailure { android.util.Log.w("SanatanAlarm", "widget", it) }
     }
 }

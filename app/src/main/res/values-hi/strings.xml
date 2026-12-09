@@ -4,4 +4,14 @@
     <string name="channel_reminders">त्योहार और व्रत अनुस्मारक</string>
     <string name="channel_daily">दैनिक पंचांग और त्योहार सूचनाएँ</string>
     <string name="channel_alarms">अनुस्मारक अलार्म</string>
+    <string name="widget_name">आज का पंचांग</string>
+    <string name="widget_description">आज की तारीख़, तिथि, त्योहार और अगला मुहूर्त</string>
+    <string name="widget_sample_date">बुधवार, 9 दिसंबर</string>
+    <string name="widget_sample_city">नई दिल्ली</string>
+    <string name="widget_sample_hindu">मार्गशीर्ष · कृष्ण पंचमी</string>
+    <string name="widget_sample_main">नक्षत्र: पुष्य</string>
+    <string name="widget_sample_muhurat">अगला: राहु काल 12:15 – 1:33 अपराह्न</string>
+    <string name="widget_sample_day">9</string>
+    <string name="widget_sample_weekday">बुधवार, दिसंबर</string>
+    <string name="widget_sample_tithi">कृष्ण पंचमी</string>
 </resources>
