@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
 import org.sanatan.app.ui.go
 import org.sanatan.app.ui.back
 import androidx.compose.foundation.background

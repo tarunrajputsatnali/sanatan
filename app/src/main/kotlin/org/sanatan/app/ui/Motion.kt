@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -71,7 +72,7 @@ fun rememberReducedMotion(): Boolean {
 /** A gentle shrink while pressed (0.97), released with the same ease. Pair with clickable(interactionSource = source). */
 fun Modifier.pressScale(source: InteractionSource, scale: Float = 0.97f): Modifier = this.then(PressScaleElement(source, scale))
 
-private fun PressScaleElement(source: InteractionSource, scale: Float): Modifier = androidx.compose.ui.composed {
+private fun PressScaleElement(source: InteractionSource, scale: Float): Modifier = Modifier.composed {
     val pressed by source.collectIsPressedAsState()
     val reduced = LocalReducedMotion.current
     val s by animateFloatAsState(if (pressed && !reduced) scale else 1f, tween(if (pressed) 100 else Motion.FAST, easing = Motion.Standard), label = "press")
