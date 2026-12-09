@@ -151,48 +151,29 @@ fun SettingsScreen(nav: NavController) {
             SCard {
                 // Read again whenever the app comes back (the user may have changed it in system settings).
                 val resumed = org.sanatan.app.ui.rememberResumeTick()
-                val allowed = remember(resumed) { hasNotificationPermission(ctx) }
+                val allowed = remember(resumed) { notificationsAllowed(ctx) }
                 ToggleRow(Icons.Outlined.NotificationsNone, f.str.allowNotificationsToggle, allowed) {
-                    if (it) requestNotificationPermission(ctx)
+                    if (it) AlertGate.ensure(ctx) {}
                     else ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
                 }
             }
             Spacer(Modifier.height(10.dp))
-            var picking by remember { mutableStateOf<Boolean?>(null) } // true: on the day, false: day before
-            ExpandableCard(
-                title = f.str.whenToNotify,
-                icon = Icons.Outlined.Schedule,
-                subtitle = listOf(
-                    f.str.onTheDay + " " + (if (s.morningOn) clock(s.morningMin, f) else f.str.off),
-                    f.str.dayBefore + " " + (if (s.eveningOn) clock(s.eveningMin, f) else f.str.off),
-                ).joinToString(" · "),
-            ) {
-                WhenRow(Icons.Outlined.WbSunny, f.str.onTheDay, f.str.onTheDayNote, s.morningOn, clock(s.morningMin, f),
-                    onToggle = { on -> scope.launch { a.settings.setNotify(org.sanatan.app.data.NotifyType.MORNING, on); DailyNotifier.reschedule(ctx) } },
-                    onPick = { picking = true })
-                Divider()
-                WhenRow(Icons.Outlined.Bedtime, f.str.dayBefore, f.str.dayBeforeNote, s.eveningOn, clock(s.eveningMin, f),
-                    onToggle = { on -> scope.launch { a.settings.setEveningOn(on); DailyNotifier.reschedule(ctx) } },
-                    onPick = { picking = false })
-            }
-            picking?.let { morning ->
-                TimeDialog(if (morning) s.morningMin else s.eveningMin, s.use24h, onDismiss = { picking = null }) { m ->
-                    picking = null
-                    scope.launch {
-                        if (morning) a.settings.setMorningMin(m) else a.settings.setEveningMin(m)
-                        DailyNotifier.reschedule(ctx)
-                    }
+            // The daily notifications now live in the Reminders tab, next to the user's own alerts.
+            SCard(onClick = {
+                nav.navigate(Routes.REMINDERS) {
+                    popUpTo(Routes.TODAY) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
                 }
-            }
-            Spacer(Modifier.height(10.dp))
-            ExpandableCard(title = f.str.whatToNotify, icon = Icons.Outlined.NotificationsNone, subtitle = f.str.whatToNotifyNote) {
-                for (t in org.sanatan.app.data.NotifyType.entries) {
-                    if (t == org.sanatan.app.data.NotifyType.MORNING) continue
-                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (s.lang == Lang.HI) t.hi else t.en, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        Switch(checked = s.notifies(t), onCheckedChange = { on -> scope.launch { a.settings.setNotify(t, on) } },
-                            colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
+            }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(Icons.Outlined.NotificationsNone)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(f.str.notificationsAndReminders, style = MaterialTheme.typography.titleSmall)
+                        Text(f.str.notificationsAndRemindersNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                     }
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -215,6 +196,61 @@ fun SettingsScreen(nav: NavController) {
                 })
                 Spacer(Modifier.height(10.dp))
                 Text(f.str.cityData, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+            }
+        }
+    }
+}
+
+/** The automatic 7 AM and 6 PM notifications: when they come and which days they announce. Shown in the Reminders tab. */
+@Composable
+fun AutoNotificationCards() {
+    val a = app()
+    val ctx = LocalContext.current
+    val s = LocalSettings.current
+    val f = LocalFormat.current
+    val scope = rememberCoroutineScope()
+    var picking by remember { mutableStateOf<Boolean?>(null) } // true: on the day, false: day before
+    ExpandableCard(
+        title = f.str.whenToNotify,
+        icon = Icons.Outlined.Schedule,
+        subtitle = listOf(
+            f.str.onTheDay + " " + (if (s.morningOn) clock(s.morningMin, f) else f.str.off),
+            f.str.dayBefore + " " + (if (s.eveningOn) clock(s.eveningMin, f) else f.str.off),
+        ).joinToString(" · "),
+    ) {
+        WhenRow(Icons.Outlined.WbSunny, f.str.onTheDay, f.str.onTheDayNote, s.morningOn, clock(s.morningMin, f),
+            onToggle = { on ->
+                val apply = { scope.launch { a.settings.setNotify(org.sanatan.app.data.NotifyType.MORNING, on); DailyNotifier.reschedule(ctx) } }
+                if (on) AlertGate.ensure(ctx) { apply() } else apply()
+            },
+            onPick = { picking = true })
+        Divider()
+        WhenRow(Icons.Outlined.Bedtime, f.str.dayBefore, f.str.dayBeforeNote, s.eveningOn, clock(s.eveningMin, f),
+            onToggle = { on ->
+                val apply = { scope.launch { a.settings.setEveningOn(on); DailyNotifier.reschedule(ctx) } }
+                if (on) AlertGate.ensure(ctx) { apply() } else apply()
+            },
+            onPick = { picking = false })
+    }
+    picking?.let { morning ->
+        TimeDialog(if (morning) s.morningMin else s.eveningMin, s.use24h, onDismiss = { picking = null }) { m ->
+            picking = null
+            scope.launch {
+                if (morning) a.settings.setMorningMin(m) else a.settings.setEveningMin(m)
+                DailyNotifier.reschedule(ctx)
+            }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    ExpandableCard(title = f.str.whatToNotify, icon = Icons.Outlined.NotificationsNone, subtitle = f.str.whatToNotifyNote) {
+        for (t in org.sanatan.app.data.NotifyType.entries) {
+            if (t == org.sanatan.app.data.NotifyType.MORNING) continue
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (s.lang == Lang.HI) t.hi else t.en, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Switch(checked = s.notifies(t), onCheckedChange = { on ->
+                    if (on) AlertGate.ensure(ctx) { scope.launch { a.settings.setNotify(t, true) } } else scope.launch { a.settings.setNotify(t, false) }
+                },
+                    colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
             }
         }
     }

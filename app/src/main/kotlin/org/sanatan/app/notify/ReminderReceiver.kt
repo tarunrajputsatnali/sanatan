@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.sanatan.app.SanatanApp
+import org.sanatan.app.data.AlertStyle
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
@@ -20,13 +21,18 @@ class ReminderReceiver : BroadcastReceiver() {
                 val now = Clock.System.now()
                 // Everything due since the last ring, not older than 6 hours (phone was off), not past when last edited.
                 val (due, dueEvents) = ReminderScheduler.dueNow(context, now)
+                // "Notify me" posts a normal notification, "Remind me" rings like an alarm.
                 for (d in due) {
                     val (title, body) = ReminderScheduler.message(context, d)
-                    ReminderScheduler.post(context, d.observance.key.hashCode(), title, body)
+                    val id = "${d.observance.key}#${d.reminder.style}".hashCode()
+                    if (d.reminder.style == AlertStyle.NOTIFY) ReminderScheduler.notify(context, id, title, body, "festival/${android.net.Uri.encode(d.observance.key)}")
+                    else ReminderScheduler.post(context, id, title, body)
                 }
                 for (d in dueEvents) {
                     val (title, body) = ReminderScheduler.eventMessage(context, d)
-                    ReminderScheduler.post(context, "${d.event.id}@${d.date}".hashCode(), title, body)
+                    val id = "${d.event.id}@${d.date}".hashCode()
+                    if (d.event.style == AlertStyle.NOTIFY) ReminderScheduler.notify(context, id, title, body, "event/edit/${android.net.Uri.encode(d.event.id)}")
+                    else ReminderScheduler.post(context, id, title, body)
                 }
                 // Up to the end of the window just posted, so an alarm a few seconds ahead does not ring twice.
                 app.reminders.setLastFired((now + 1.minutes).toEpochMilliseconds())

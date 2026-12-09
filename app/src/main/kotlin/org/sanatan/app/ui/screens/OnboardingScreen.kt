@@ -32,6 +32,8 @@ import kotlinx.coroutines.launch
 import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.LocalSettings
 import org.sanatan.app.ui.app
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import org.sanatan.app.ui.components.Chip
 import org.sanatan.app.ui.components.LotusMark
 import org.sanatan.app.ui.components.Page
@@ -104,27 +106,27 @@ fun OnboardingScreen() {
                 PrimaryButton(f.str.allow, onClick = { requestNotificationPermission(ctx); step = 3 }, modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = { step = 3 }) { Text(f.str.skip) }
             }
-            3 -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                org.sanatan.app.ui.components.IconBadge(androidx.compose.material.icons.Icons.Outlined.WaterDrop,
-                    tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 64.dp)
-                Spacer(Modifier.height(16.dp))
-                Text(f.str.cycleAsk, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                Text(f.str.cycleAskNote, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                Text(f.str.cyclePrivacy, style = MaterialTheme.typography.bodySmall, color = CycleColors.RoseText, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(32.dp))
-                PrimaryButton(f.str.cycleYes, onClick = { step = 4 }, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = { finish() }) { Text(f.str.cycleNo) }
+            // Presented as a special feature for women, never as a question to everyone; "Not for me" skips it.
+            3 -> Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                CycleFeatureCard()
+                Spacer(Modifier.height(24.dp))
+                PrimaryButton(f.str.cycleSetUpForMe, onClick = { step = 4 }, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = { finish() }) { Text(f.str.notForMe) }
+                Text(f.str.cycleLaterNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, textAlign = TextAlign.Center)
             }
             else -> Column(Modifier.fillMaxSize()) {
                 Text(f.str.cycleTitle, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp))
-                CycleSetupForm(org.sanatan.app.data.CycleSettings(), f.str.continueLabel, onSave = { c ->
-                    scope.launch {
-                        a.cycle.save(c)
+                CycleSetupForm(org.sanatan.app.data.CycleSettings(), f.str.continueLabel, onSave = { c, earlier ->
+                    fun store(cs: org.sanatan.app.data.CycleSettings) = scope.launch {
+                        a.cycle.saveWithLogs(cs, earlier)
                         org.sanatan.app.notify.CycleReminder.reschedule(ctx)
                         a.settings.setOnboarded()
                     }
+                    // The reminder stays on only if notifications are allowed.
+                    if (c.remind) AlertGate.ensure(ctx, onDeclined = { store(c.copy(remind = false)) }) { store(c) } else store(c)
                 }, onSkip = { finish() })
             }
         }

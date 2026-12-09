@@ -49,16 +49,8 @@ object ReminderScheduler {
 
     data class Due(val at: Instant, val reminder: Reminder, val observance: Observance)
 
-    fun fireTime(r: Reminder, o: Observance, zone: TimeZone): Instant {
-        val day: LocalDate
-        val minutes: Int
-        when (r.lead) {
-            Lead.EVENING_BEFORE -> { day = o.date.minus(DatePeriod(days = 1)); minutes = 19 * 60 }
-            Lead.MORNING_OF -> { day = o.date; minutes = 6 * 60 }
-            Lead.CUSTOM -> { day = if (r.customDayBefore) o.date.minus(DatePeriod(days = 1)) else o.date; minutes = r.customMinutes }
-        }
-        return day.atStartOfDayIn(zone) + minutes.minutes
-    }
+    fun fireTime(r: Reminder, o: Observance, zone: TimeZone): Instant =
+        org.sanatan.core.events.AlertTime.at(o.date, r.offset, r.minutes, zone)
 
     /** Every reminder occurrence from [after] within the horizon, earliest first. */
     suspend fun upcoming(context: Context, after: Instant): List<Due> {
@@ -68,7 +60,8 @@ object ReminderScheduler {
         if (reminders.isEmpty()) return emptyList()
         val zone = TimeZone.of(settings.place.timeZone)
         val today = after.toLocalDateTime(zone).date
-        val years = listOf(today.year, today.year + 1)
+        // An alert set for days after an occasion can belong to one late in the previous year.
+        val years = (if (reminders.any { it.offset > 0 }) listOf(today.year - 1) else emptyList()) + listOf(today.year, today.year + 1)
         val obs = org.sanatan.core.festival.mergeYears(*years.map { app.panchang.observances(settings.place, it) }.toTypedArray())
         val out = ArrayList<Due>()
         for (r in reminders) for (o in obs) {
@@ -199,9 +192,16 @@ object ReminderScheduler {
         val o = due.observance
         val hi = s.lang == Lang.HI
         val zone = TimeZone.of(s.place.timeZone)
-        val tomorrow = due.at.toLocalDateTime(zone).date < o.date
+        val daysTo = due.at.toLocalDateTime(zone).date.daysUntil(o.date)
         val name = if (hi) o.nameHi else o.nameEn
-        val title = if (hi) "$name ${if (tomorrow) "कल" else "आज"}" else "$name ${if (tomorrow) "tomorrow" else "today"}"
+        val whenText = when {
+            daysTo == 0 -> if (hi) "आज" else "today"
+            daysTo == 1 -> if (hi) "कल" else "tomorrow"
+            daysTo > 1 -> if (hi) "${f.num(daysTo)} दिन में" else "in ${f.num(daysTo)} days"
+            daysTo == -1 -> if (hi) "कल था" else "was yesterday"
+            else -> if (hi) "${f.num(-daysTo)} दिन पहले था" else "was ${f.num(-daysTo)} days ago"
+        }
+        val title = "$name $whenText"
         val body = StringBuilder()
         val day = app.panchang.day(s.place, o.date)
         if (o.recurring?.name == "EKADASHI") {
@@ -215,6 +215,28 @@ object ReminderScheduler {
             day.sunrise?.let { body.append(if (hi) " · सूर्योदय ${f.time(it)}" else " · Sunrise ${f.time(it)}") }
         }
         return title to body.toString()
+    }
+
+    /** A normal notification ("Notify me"): default sound, opens [route]. */
+    fun notify(context: Context, id: Int, title: String, body: String, route: String?) {
+        if (!canNotify(context)) return
+        ensureChannel(context)
+        val open = PendingIntent.getActivity(
+            context, id, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, route)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body.lineSequence().first())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(context).notify(id, n)
     }
 
     /**
