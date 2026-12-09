@@ -23,6 +23,10 @@ data class CycleSettings(
     val periodLength: Int = Cycle.DEFAULT_PERIOD,
     val remind: Boolean = true,
     val remindDaysBefore: Int = 2,
+    /** Notification (default, discreet) or an alarm. */
+    val remindStyle: AlertStyle = AlertStyle.NOTIFY,
+    /** Time of the reminder, minutes after local midnight. */
+    val remindMinutes: Int = 9 * 60,
     /** Every logged period start, oldest first. */
     val history: List<LocalDate> = emptyList(),
 ) {
@@ -55,6 +59,8 @@ class CycleStore(private val context: Context) {
         val remind = booleanPreferencesKey("remind")
         val daysBefore = intPreferencesKey("remind_days_before")
         val history = stringPreferencesKey("history")
+        val style = stringPreferencesKey("remind_style")
+        val minutes = intPreferencesKey("remind_minutes")
     }
 
     private fun parseHistory(p: Preferences): List<LocalDate> =
@@ -71,7 +77,9 @@ class CycleStore(private val context: Context) {
         cycleLength = Cycle.clampCycle(p[K.cycle] ?: Cycle.DEFAULT_CYCLE),
         periodLength = Cycle.clampPeriod(p[K.period] ?: Cycle.DEFAULT_PERIOD),
         remind = p[K.remind] ?: true,
-        remindDaysBefore = (p[K.daysBefore] ?: 2).coerceIn(1, 7),
+        remindDaysBefore = (p[K.daysBefore] ?: 2).coerceIn(0, 7),
+        remindStyle = p[K.style]?.let { runCatching { AlertStyle.valueOf(it) }.getOrNull() } ?: AlertStyle.NOTIFY,
+        remindMinutes = (p[K.minutes] ?: (9 * 60)).coerceIn(0, 24 * 60 - 1),
         )
     }
 
@@ -88,7 +96,23 @@ class CycleStore(private val context: Context) {
         p[K.cycle] = Cycle.clampCycle(c.cycleLength)
         p[K.period] = Cycle.clampPeriod(c.periodLength)
         p[K.remind] = c.remind
-        p[K.daysBefore] = c.remindDaysBefore.coerceIn(1, 7)
+        p[K.daysBefore] = c.remindDaysBefore.coerceIn(0, 7)
+        p[K.style] = c.remindStyle.name
+        p[K.minutes] = c.remindMinutes.coerceIn(0, 24 * 60 - 1)
+    }
+
+    /** Changes only the reminder (from the Reminders tab). */
+    suspend fun setReminder(on: Boolean, style: AlertStyle, daysBefore: Int, minutes: Int) = context.cycleStore.edit { p ->
+        p[K.remind] = on
+        p[K.style] = style.name
+        p[K.daysBefore] = daysBefore.coerceIn(0, 7)
+        p[K.minutes] = minutes.coerceIn(0, 24 * 60 - 1)
+    }
+
+    /** Saves the setup and the earlier starts entered with it (at most [CycleHistory.SETUP_LOGS] in all). */
+    suspend fun saveWithLogs(c: CycleSettings, earlier: List<LocalDate>) {
+        save(c)
+        for (d in earlier.take(CycleHistory.SETUP_LOGS - 1)) logStart(d)
     }
 
     /** Logs a period start (today or any past day). A log close to an existing one corrects it. */

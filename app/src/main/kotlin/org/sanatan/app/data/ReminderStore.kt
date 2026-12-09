@@ -14,6 +14,9 @@ import kotlinx.serialization.json.Json
 
 enum class Lead { EVENING_BEFORE, MORNING_OF, CUSTOM }
 
+/** How an alert reaches the user: NOTIFY is a normal notification, REMIND rings like an alarm. */
+enum class AlertStyle { NOTIFY, REMIND }
+
 /**
  * A reminder for every occurrence of a festival (catalog id such as "diwali") or of a
  * recurring vrat type (such as "ekadashi").
@@ -28,7 +31,36 @@ data class Reminder(
     val customMinutes: Int = 19 * 60,
     val customDayBefore: Boolean = true,
     val enabled: Boolean = true,
-)
+    val style: AlertStyle = AlertStyle.REMIND,
+    /** Days from the occasion (negative before, 0 on the day, positive after). Null on older saves: see [lead]. */
+    val dayOffset: Int? = null,
+    /** Minutes after local midnight. Null on older saves: see [lead]. */
+    val atMinutes: Int? = null,
+) {
+    /** One festival or vrat can have one notification and one reminder. */
+    val key get() = "$targetId#$style"
+
+    val offset: Int get() = dayOffset ?: when (lead) {
+        Lead.EVENING_BEFORE -> -1
+        Lead.MORNING_OF -> 0
+        Lead.CUSTOM -> if (customDayBefore) -1 else 0
+    }
+
+    val minutes: Int get() = atMinutes ?: when (lead) {
+        Lead.EVENING_BEFORE -> 19 * 60
+        Lead.MORNING_OF -> 6 * 60
+        Lead.CUSTOM -> customMinutes
+    }
+
+    companion object {
+        /** A new alert at the usual time: a notification the evening before, a reminder on the morning of the day. */
+        fun new(targetId: String, en: String, hi: String, style: AlertStyle) = Reminder(
+            targetId, en, hi, style = style,
+            dayOffset = if (style == AlertStyle.NOTIFY) -1 else 0,
+            atMinutes = if (style == AlertStyle.NOTIFY) 19 * 60 else 6 * 60,
+        )
+    }
+}
 
 private val Context.reminderStore by preferencesDataStore(name = "reminders")
 
@@ -46,7 +78,21 @@ class ReminderStore(private val context: Context) {
 
     suspend fun upsert(r: Reminder) = context.reminderStore.edit { p ->
         val list = p[listKey]?.let { runCatching { json.decodeFromString(ser, it) }.getOrNull() } ?: emptyList()
-        p[listKey] = json.encodeToString(ser, list.filter { it.targetId != r.targetId } + r)
+        p[listKey] = json.encodeToString(ser, list.filter { it.key != r.key } + r)
+    }
+
+    /** Replaces [old] with [new] (style may change, so the key may too), keeping the list order. */
+    suspend fun replace(old: Reminder, new: Reminder) = context.reminderStore.edit { p ->
+        val list = p[listKey]?.let { runCatching { json.decodeFromString(ser, it) }.getOrNull() } ?: emptyList()
+        val kept = list.filter { it.key != new.key }
+        val i = kept.indexOfFirst { it.key == old.key }
+        p[listKey] = json.encodeToString(ser, if (i < 0) kept + new else kept.toMutableList().also { it[i] = new })
+    }
+
+    /** Removes one alert (the notification or the reminder of a festival). */
+    suspend fun remove(r: Reminder) = context.reminderStore.edit { p ->
+        val list = p[listKey]?.let { runCatching { json.decodeFromString(ser, it) }.getOrNull() } ?: emptyList()
+        p[listKey] = json.encodeToString(ser, list.filter { it.key != r.key })
     }
 
     suspend fun remove(targetId: String) = context.reminderStore.edit { p ->

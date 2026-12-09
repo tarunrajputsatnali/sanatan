@@ -40,8 +40,10 @@ data class PersonalEvent(
     val lead: EventLead = EventLead.ON_DAY,
     /** Alarm time, minutes after local midnight. */
     val remindMinutes: Int = 8 * 60,
-    /** Alarm day: this many days before the event (0 on the day, 1 the day before). */
+    /** Alert day: this many days before the event (0 on the day, 1 the day before, -1 the day after). */
     val remindOffsetDays: Int = 0,
+    /** Notification or alarm. Older saves were all alarms. */
+    val style: AlertStyle = AlertStyle.REMIND,
 ) {
     val start: LocalDate get() = LocalDate.parse(date)
 

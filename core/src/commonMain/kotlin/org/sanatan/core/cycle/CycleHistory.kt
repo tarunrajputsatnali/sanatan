@@ -59,4 +59,22 @@ object CycleHistory {
         val expected = lastStart.plus(DatePeriod(days = Cycle.clampCycle(cycleLength)))
         return CHECK_DAYS_AFTER.map { expected.plus(DatePeriod(days = it)) }
     }
+
+    /** The dashboard opens after this many months of logs (from the first logged start to today). */
+    const val DASHBOARD_MONTHS = 6
+    /** At setup the user may enter this many past period starts. */
+    const val SETUP_LOGS = 3
+
+    /** Whole months from the first logged start to [today], 0 with no logs. */
+    fun monthsLogged(starts: List<LocalDate>, today: LocalDate): Int {
+        val first = starts.minOrNull() ?: return 0
+        if (first > today) return 0
+        var m = (today.year - first.year) * 12 + (today.month.ordinal - first.month.ordinal)
+        if (today.day < first.day) m--
+        return maxOf(0, m)
+    }
+
+    /** True once logs cover [DASHBOARD_MONTHS] months and hold at least two cycles. */
+    fun dashboardUnlocked(starts: List<LocalDate>, today: LocalDate): Boolean =
+        monthsLogged(starts, today) >= DASHBOARD_MONTHS && lengths(starts).size >= MIN_FOR_AVERAGE
 }

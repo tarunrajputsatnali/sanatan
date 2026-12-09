@@ -283,4 +283,64 @@ class Strings(val lang: Lang) {
         "पूरी स्क्रीन वाले अलार्म की अनुमति दें, ताकि अनुस्मारक लॉक स्क्रीन पर दिखें।")
     val alarmBatteryNote get() = s("Your phone's battery saver can delay or stop reminders. Set Sanatan's battery use to Unrestricted. On Xiaomi, Oppo, Vivo, Realme and some other phones, also turn on Autostart for Sanatan.",
         "फ़ोन का बैटरी सेवर अनुस्मारक को देर से या बंद कर सकता है। सनातन का बैटरी उपयोग \"अप्रतिबंधित\" करें। शाओमी, ओप्पो, वीवो, रियलमी जैसे फ़ोन पर सनातन के लिए ऑटोस्टार्ट भी चालू करें।")
+
+    // Notifications and reminders (Dec 2026): "Notify me" = notification, "Remind me" = alarm.
+    val notifications get() = s("Notifications", "सूचनाएँ")
+    val notifyMe get() = s("Notify me", "सूचना दें")
+    val notifyOn get() = s("Notification on", "सूचना चालू")
+    val notifyMeNote get() = s("Sends you a notification, like a message.", "आपको एक सामान्य सूचना भेजेगा, संदेश की तरह।")
+    val remindMeNote get() = s("Rings like an alarm until you stop or snooze it.", "अलार्म की तरह बजेगा, जब तक आप बंद या स्नूज़ न करें।")
+    val alertBefore get() = s("Before", "पहले")
+    val alertOnDay get() = s("On the day", "उसी दिन")
+    val alertAfter get() = s("After", "बाद में")
+    val alertAt get() = s("At", "समय")
+    val alertWhen get() = s("When", "कब")
+    fun daysBefore(n: Int, num: String) = if (n == 1) s("1 day before", "1 दिन पहले").replace("1", num) else s("$num days before", "$num दिन पहले")
+    fun daysAfter(n: Int, num: String) = if (n == 1) s("1 day after", "1 दिन बाद").replace("1", num) else s("$num days after", "$num दिन बाद")
+    val notificationsIntro get() = s("Notifications arrive quietly, like a message. Choose them for any festival, vrat, your own events or your cycle.",
+        "सूचनाएँ संदेश की तरह चुपचाप आती हैं। इन्हें किसी भी त्योहार, व्रत, अपने इवेंट या चक्र के लिए चुनें।")
+    val remindersIntro get() = s("Reminders ring like an alarm, full screen, until you stop or snooze them.",
+        "अनुस्मारक अलार्म की तरह पूरी स्क्रीन पर बजते हैं, जब तक आप बंद या स्नूज़ न करें।")
+    val automaticNotifications get() = s("Daily notifications", "दैनिक सूचनाएँ")
+    val yourNotifications get() = s("Your notifications", "आपकी सूचनाएँ")
+    val yourReminders get() = s("Your reminders", "आपके अनुस्मारक")
+    val noNotificationsYet get() = s("None yet. Open any festival in $OCCASIONS_EN and tap Notify me, or use Quick add.",
+        "अभी कोई नहीं। $OCCASIONS_HI में कोई भी त्योहार खोलें और \"सूचना दें\" दबाएँ, या झटपट जोड़ें।")
+    val noRemindersYet get() = s("None yet. Open any festival in $OCCASIONS_EN and tap Remind me, or use Quick add.",
+        "अभी कोई नहीं। $OCCASIONS_HI में कोई भी त्योहार खोलें और \"याद दिलाएँ\" दबाएँ, या झटपट जोड़ें।")
+    val cycleAlertName get() = s("Cycle reminder", "चक्र अनुस्मारक")
+    fun cycleAlertWhen(days: Int, num: String) = if (days == 0) s("On the expected day", "अपेक्षित दिन") else s("$num days before the expected day", "अपेक्षित दिन से $num दिन पहले")
+    val notificationsAndReminders get() = s("Notifications & reminders", "सूचनाएँ और अनुस्मारक")
+    val notificationsAndRemindersNote get() = s("Daily notifications, festival alerts and alarms", "दैनिक सूचनाएँ, त्योहार अलर्ट और अलार्म")
+    val eventAlert get() = s("Notification or reminder", "सूचना या अनुस्मारक")
+    val alertFor get() = s("Alert for", "किसके लिए")
+    val festivalLabel get() = s("Festival or vrat", "त्योहार या व्रत")
+    val eventLabel get() = s("My event", "मेरा इवेंट")
+    val tapToChange get() = s("Tap to change", "बदलने के लिए टैप करें")
+
+    // Cycle feature for women (onboarding, setup, dashboard).
+    val forWomen get() = s("For women", "महिलाओं के लिए")
+    val cycleFeatureTitle get() = s("A special feature for women", "महिलाओं के लिए एक खास सुविधा")
+    val cycleFeatureBody get() = s(
+        "Sanatan can also keep a private period calendar: expected dates on your calendar, a gentle reminder before, and over time a dashboard that shows whether your cycle is regular.",
+        "सनातन एक निजी मासिक कैलेंडर भी रख सकता है: कैलेंडर पर अपेक्षित तिथियाँ, पहले से एक हल्का अनुस्मारक, और समय के साथ एक डैशबोर्ड जो बताए कि आपका चक्र नियमित है या नहीं।")
+    val cycleFeaturePoints get() = if (lang == Lang.HI) listOf("सिर्फ़ इस फ़ोन पर, कभी साझा नहीं", "सूचनाएँ निजी शब्दों में", "कभी भी बंद करें")
+        else listOf("Stays on this phone, never shared", "Discreet notification wording", "Turn it off anytime")
+    val cycleSetUpForMe get() = s("Set it up for me", "मेरे लिए सेट करें")
+    val notForMe get() = s("Not for me", "मेरे लिए नहीं")
+    val cycleLaterNote get() = s("You can turn it on later in Settings.", "आप इसे बाद में सेटिंग्स में चालू कर सकती हैं।")
+    val cycleEarlier get() = s("Earlier periods (optional)", "पिछले मासिक धर्म (वैकल्पिक)")
+    val cycleEarlierNote get() = s("Add up to 2 earlier start dates for better estimates from day one.", "शुरुआत से बेहतर अनुमान के लिए 2 पिछली तिथियाँ तक जोड़ें।")
+    val cycleAddEarlier get() = s("Add an earlier start", "पिछली शुरुआत जोड़ें")
+    val cycleEarlierMustBeBefore get() = s("Pick a date before the one above.", "ऊपर वाली तिथि से पहले की तिथि चुनें।")
+    val dashTitle get() = s("Your cycle dashboard", "आपका चक्र डैशबोर्ड")
+    val dashLockedTitle get() = s("Your dashboard is on its way", "आपका डैशबोर्ड तैयार हो रहा है")
+    val dashLockedBody get() = s(
+        "A clear picture needs a few cycles. Keep logging each period start, and after 6 months of records your dashboard opens with your average cycle, how regular it is and your recent pattern.",
+        "साफ़ तस्वीर के लिए कुछ चक्र चाहिए। हर बार शुरुआत दर्ज करती रहें, 6 महीने के रिकॉर्ड के बाद आपका डैशबोर्ड खुलेगा: औसत चक्र, नियमितता और हाल का पैटर्न।")
+    fun dashProgress(done: String, total: String) = s("$done of $total months", "$total में से $done महीने")
+    val dashNeedLogs get() = s("Log at least 3 period starts in that time.", "इस दौरान कम से कम 3 शुरुआतें दर्ज करें।")
+    val dashLongest get() = s("Longest", "सबसे लंबा")
+    val dashShortest get() = s("Shortest", "सबसे छोटा")
+    val dashCycles get() = s("Cycles logged", "दर्ज चक्र")
 }

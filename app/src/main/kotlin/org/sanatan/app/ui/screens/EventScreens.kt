@@ -70,6 +70,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import org.sanatan.app.data.EventLead
+import org.sanatan.app.data.AlertStyle
 import org.sanatan.app.data.PersonalEvent
 import org.sanatan.app.notify.ReminderScheduler
 import org.sanatan.core.events.Repeat
@@ -110,13 +111,10 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
     var minutes by rememberSaveable { mutableIntStateOf(9 * 60) }
     var repeat by rememberSaveable { mutableStateOf(Repeat.NEVER) }
     var notes by rememberSaveable { mutableStateOf("") }
-    var remind by rememberSaveable { mutableStateOf(true) }
-    var lead by rememberSaveable { mutableStateOf(EventLead.ON_DAY) }
-    var dayBeforeMin by rememberSaveable { mutableIntStateOf(18 * 60) }
-    var onDayMin by rememberSaveable { mutableIntStateOf(8 * 60) }
-    var specificDate by rememberSaveable(stateSaver = LocalDateSaver) { mutableStateOf(fallback) }
-    var specificMin by rememberSaveable { mutableIntStateOf(8 * 60) }
-    var specificError by rememberSaveable { mutableStateOf(false) }
+    // Alert: off (null), Notify me (notification) or Remind me (alarm); day offset negative = before the event.
+    var alertStyle by rememberSaveable { mutableStateOf<AlertStyle?>(AlertStyle.REMIND) }
+    var alertOffset by rememberSaveable { mutableIntStateOf(0) }
+    var alertMin by rememberSaveable { mutableIntStateOf(8 * 60) }
     // A new event keeps one id from the first Save, so a double tap cannot add it twice.
     val eventKey = rememberSaveable { eventId ?: UUID.randomUUID().toString() }
     var existing by remember { mutableStateOf<PersonalEvent?>(null) }
@@ -129,40 +127,32 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
             existing = e
             if (!loaded) {
                 name = e.name; date = e.start; allDay = e.allDay; minutes = e.minutes; repeat = e.repeat; notes = e.notes
-                remind = e.remind; lead = e.lead
-                when (e.lead) {
-                    EventLead.DAY_BEFORE -> dayBeforeMin = e.remindMinutes
-                    EventLead.ON_DAY -> onDayMin = e.remindMinutes
-                    EventLead.SPECIFIC -> { specificMin = e.remindMinutes; specificDate = e.start.minus(DatePeriod(days = e.remindOffsetDays)) }
-                }
+                alertStyle = if (e.remind) e.style else null
+                alertOffset = (-e.remindOffsetDays).coerceIn(org.sanatan.core.events.AlertTime.OFFSETS)
+                alertMin = e.remindMinutes
             }
         }
         loaded = true
     }
 
-    // 0 event date, 1 event time, 2 day-before time, 3 on-the-day time, 4 specific date, 5 specific time
+    // 0 event date, 1 event time
     var picking by remember { mutableStateOf<Int?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     fun save() {
         if (saving) return
         if (name.isBlank()) { nameError = true; return }
-        // A reminder after the event never rings in time: ask for a day on or before it.
-        if (remind && lead == EventLead.SPECIFIC && specificDate > date) { specificError = true; return }
-        val (offset, rmin) = when (lead) {
-            EventLead.DAY_BEFORE -> 1 to dayBeforeMin
-            EventLead.ON_DAY -> 0 to onDayMin
-            EventLead.SPECIFIC -> specificDate.daysUntil(date) to specificMin
-        }
+        val remind = alertStyle != null
         val e = PersonalEvent(
             id = existing?.id ?: eventKey, name = name.trim(), date = date.toString(),
-            allDay = allDay, minutes = minutes, repeat = repeat, notes = notes.trim(), remind = remind, lead = lead,
-            remindMinutes = rmin, remindOffsetDays = offset,
+            allDay = allDay, minutes = minutes, repeat = repeat, notes = notes.trim(), remind = remind,
+            lead = when { alertOffset == 0 -> EventLead.ON_DAY; alertOffset == -1 -> EventLead.DAY_BEFORE; else -> EventLead.SPECIFIC },
+            remindMinutes = alertMin, remindOffsetDays = -alertOffset, style = alertStyle ?: AlertStyle.REMIND,
         )
         saving = true
         scope.launch {
             a.events.upsert(e)
-            if (remind) requestNotificationPermission(ctx)
+            if (e.remind) requestNotificationPermission(ctx)
             ReminderScheduler.reschedule(ctx)
             nav.popBackStack()
         }
@@ -214,33 +204,16 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 )
 
-                SectionTitle(str.reminderRequired)
+                SectionTitle(str.eventAlert)
                 SCard {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        org.sanatan.app.ui.components.Chip(str.yes, remind, { remind = true })
-                        org.sanatan.app.ui.components.Chip(str.no, !remind, { remind = false })
-                    }
-                    if (remind) {
-                        Spacer(Modifier.height(14.dp))
-                        Text(str.whenToRemind, style = MaterialTheme.typography.titleSmall)
-                        ChoiceRow(str.dayBeforeAt, lead == EventLead.DAY_BEFORE, trailing = clock(dayBeforeMin, f),
-                            onTrailing = { lead = EventLead.DAY_BEFORE; picking = 2 }) { lead = EventLead.DAY_BEFORE }
-                        ChoiceRow(str.onTheDayAt, lead == EventLead.ON_DAY, trailing = clock(onDayMin, f),
-                            onTrailing = { lead = EventLead.ON_DAY; picking = 3 }) { lead = EventLead.ON_DAY }
-                        ChoiceRow(str.chooseSpecific, lead == EventLead.SPECIFIC) { lead = EventLead.SPECIFIC }
-                        if (lead == EventLead.SPECIFIC) {
-                            FlowRow(Modifier.padding(start = 40.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Pill("${f.num(specificDate.day)} ${str.monthsGregorian[specificDate.month.number - 1]} ${f.num(specificDate.year)}") { picking = 4 }
-                                Text(str.remindAt, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
-                                Pill(clock(specificMin, f)) { picking = 5 }
-                            }
-                            androidx.compose.animation.AnimatedVisibility(specificError) {
-                                Text(str.remindAfterEvent, style = MaterialTheme.typography.bodySmall, color = Sanatan.Sunday,
-                                    modifier = Modifier.padding(start = 40.dp, top = 6.dp))
-                            }
+                    AlertStyleChoice(alertStyle, { alertStyle = it })
+                    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
+                    androidx.compose.animation.AnimatedVisibility(alertStyle != null,
+                        enter = org.sanatan.app.ui.components.expandSection(reduced), exit = org.sanatan.app.ui.components.collapseSection(reduced)) {
+                        Column {
+                            Spacer(Modifier.height(14.dp))
+                            AlertWhenPicker(alertOffset, alertMin, { o, m -> alertOffset = o; alertMin = m })
                         }
-                        Spacer(Modifier.height(10.dp))
-                        Text(str.reminderAlarmNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                     }
                 }
                 Spacer(Modifier.height(20.dp))
@@ -250,25 +223,21 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
     }
 
     when (picking) {
-        0, 4 -> {
-            val initial = if (picking == 0) date else specificDate
-            val state = rememberDatePickerState(initialSelectedDateMillis = initial.toPickerMillis())
+        0 -> {
+            val state = rememberDatePickerState(initialSelectedDateMillis = date.toPickerMillis())
             DatePickerDialog(
                 onDismissRequest = { picking = null },
                 confirmButton = { TextButton(onClick = {
-                    state.selectedDateMillis?.let { ms -> if (picking == 0) date = pickerDate(ms) else specificDate = pickerDate(ms) }
-                    specificError = false
+                    state.selectedDateMillis?.let { ms -> date = pickerDate(ms) }
                     picking = null
                 }) { Text(str.ok) } },
                 dismissButton = { TextButton(onClick = { picking = null }) { Text(str.cancel) } },
                 colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Color.White),
             ) { DatePicker(state = state) }
         }
-        1, 2, 3, 5 -> {
-            val which = picking!!
-            val initial = when (which) { 1 -> minutes; 2 -> dayBeforeMin; 3 -> onDayMin; else -> specificMin }
-            TimeDialog(initial, f.settings.use24h, onDismiss = { picking = null }) { m ->
-                when (which) { 1 -> minutes = m; 2 -> dayBeforeMin = m; 3 -> onDayMin = m; else -> specificMin = m }
+        1 -> {
+            TimeDialog(minutes, f.settings.use24h, onDismiss = { picking = null }) { m ->
+                minutes = m
                 picking = null
             }
         }

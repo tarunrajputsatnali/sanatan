@@ -13,6 +13,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -64,6 +65,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import org.sanatan.app.data.Lead
 import org.sanatan.app.data.Reminder
+import org.sanatan.app.data.AlertStyle
 import org.sanatan.app.notify.ReminderScheduler
 import org.sanatan.app.share.ShareCards
 import org.sanatan.app.ui.LocalFormat
@@ -126,7 +128,7 @@ fun FestivalsScreen(nav: NavController) {
                 // Filter ids: 0 all, 1 festivals, 2 vrats, 3 jayantis, 4 national, 5 Hindu months, 6 my events, 7 cycle (only when on).
                 val labels = listOf(f.str.all, f.str.festivalsFilter, f.str.vrats, f.str.jayantis, f.str.national, f.str.periods, f.str.myEvents, f.str.cycleChip)
                 val order = if (cycleOn) listOf(0, 6, 7, 1, 2, 3, 4, 5) else listOf(0, 6, 1, 2, 3, 4, 5)
-                for (i in order) Chip(labels[i], filter == i, { filter = i })
+                for (i in order) Chip(labels[i], filter == i, { filter = i }, rose = i == 7)
             }
             if (filter == 6) { MyEventsList(nav, query, today); return@Column }
             if (filter == 7) { CycleList(nav, today); return@Column }
@@ -206,6 +208,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
             ?: a.panchang.allOn(s.place, date).firstOrNull { it.id == key.substringBefore('@') }
     }
     val reminders by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
+    var editingAlert by remember { mutableStateOf<AlertStyle?>(null) }
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
             val obs = o
@@ -215,7 +218,27 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                 }
             }
             if (obs == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(2, 3) }; return@Column }
-            val reminder = reminders.firstOrNull { it.targetId == obs.id }
+            val alerts = reminders.filter { it.targetId == obs.id }
+            editingAlert?.let { style ->
+                val existing = alerts.firstOrNull { it.style == style }
+                val base = existing ?: Reminder.new(obs.id, genericName(obs, Lang.EN), genericName(obs, Lang.HI), style)
+                AlertEditDialog(
+                    title = genericName(obs, f.lang), style = style, offset = base.offset, minutes = base.minutes,
+                    onDismiss = { editingAlert = null },
+                    onSave = { st, off, min ->
+                        editingAlert = null
+                        scope.launch {
+                            a.reminders.replace(base, base.copy(style = st, dayOffset = off, atMinutes = min, enabled = true))
+                            ReminderScheduler.reschedule(ctx)
+                        }
+                        requestNotificationPermission(ctx)
+                    },
+                    onRemove = if (existing == null) null else ({
+                        editingAlert = null
+                        scope.launch { a.reminders.remove(existing); ReminderScheduler.reschedule(ctx) }
+                    }),
+                )
+            }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 HeroCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -228,19 +251,24 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                     }
                     Text(f.longDate(obs.date) + (obs.endDate?.let { " – ${f.longDate(it)}" } ?: ""), style = MaterialTheme.typography.bodyLarge, color = Color.White)
                     Text(if (f.lang == Lang.HI) obs.aboutHi else obs.aboutEn, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Blue100)
-                    PrimaryButton(
-                        if (reminder != null) f.str.reminderOn else if (obs.recurring != null) f.str.remindEvery else f.str.remindMe,
-                        icon = if (reminder != null) Icons.Outlined.AlarmOn else Icons.Outlined.Alarm,
-                        light = true,
-                        onClick = {
-                            scope.launch {
-                                if (reminder != null) a.reminders.remove(obs.id)
-                                else a.reminders.upsert(Reminder(obs.id, genericName(obs, Lang.EN), genericName(obs, Lang.HI), Lead.EVENING_BEFORE))
-                                ReminderScheduler.reschedule(ctx)
+                    // Two choices for every festival and vrat: a notification, an alarm, or both.
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (style in listOf(AlertStyle.NOTIFY, AlertStyle.REMIND)) {
+                            val existing = alerts.firstOrNull { it.style == style }
+                            val on = existing != null
+                            val label = when (style) {
+                                AlertStyle.NOTIFY -> if (on) f.str.notifyOn else f.str.notifyMe
+                                AlertStyle.REMIND -> if (on) f.str.reminderOn else f.str.remindMe
                             }
-                            if (reminder == null) requestNotificationPermission(ctx)
-                        },
-                    )
+                            Column(Modifier.weight(1f)) {
+                                PrimaryButton(label, icon = if (on) Icons.Outlined.CheckCircle else alertIcon(style), light = true,
+                                    modifier = Modifier.fillMaxWidth(), onClick = { editingAlert = style })
+                                if (existing != null) Text(alertWhenLabel(existing.offset, existing.minutes, f), style = MaterialTheme.typography.bodySmall,
+                                    color = Sanatan.Blue100, maxLines = 1, modifier = Modifier.padding(top = 4.dp, start = 6.dp))
+                            }
+                        }
+                    }
+                    if (obs.recurring != null) Text(f.str.everyLabel(genericName(obs, f.lang)), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
                 }
                 SectionTitle(f.str.panchang)
                 SCard(padding = 12.dp) {

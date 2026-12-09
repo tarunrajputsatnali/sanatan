@@ -267,7 +267,7 @@ private fun plainMonth(year: Int, month: Int): List<MonthCell> =
 private fun CycleLegend() {
     val f = LocalFormat.current
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(CycleColors.RoseBg))
+        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(CycleColors.RoseDay))
         Spacer(Modifier.width(5.dp))
         Text(f.str.cycleChip, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
     }
@@ -297,7 +297,7 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                         Column(
                             Modifier.fillMaxSize().pressScale(press, 0.94f).clip(shape)
                                 .then(if (isToday) Modifier.background(Sanatan.Blue50)
-                                    else if (c.date in cycleDays) Modifier.background(CycleColors.RoseBg) else Modifier)
+                                    else if (c.date in cycleDays) Modifier.background(CycleColors.RoseDay) else Modifier)
                                 .drawBehind {
                                     if (selA > 0f) {
                                         val k = 0.85f + 0.15f * selA

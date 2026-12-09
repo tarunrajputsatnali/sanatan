@@ -117,21 +117,22 @@ fun InfoRow(label: String, value: String, sub: String? = null) {
 fun Divider() { Box(Modifier.fillMaxWidth().height(1.dp).background(Sanatan.Border)) }
 
 @Composable
-fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, rose: Boolean = false) {
     val shape = RoundedCornerShape(18.dp)
     val reduced = LocalReducedMotion.current
     val press = remember { MutableInteractionSource() }
     // The blue fill fades in and out instead of switching, and the label colour follows.
     val fill by animateFloatAsState(if (selected) 1f else 0f, Motion.medium(reduced), label = "chipFill")
-    val textColor by animateColorAsState(if (selected) Color.White else Sanatan.Blue700, Motion.medium(reduced), label = "chipText")
+    // [rose]: the soft pink used only for the cycle feature.
+    val textColor by animateColorAsState(if (selected) Color.White else if (rose) RoseChip.Text else Sanatan.Blue700, Motion.medium(reduced), label = "chipText")
     Box(
         modifier
             .heightIn(min = 36.dp)
             .pressScale(press, 0.95f)
             .clip(shape)
-            .background(Sanatan.Card)
-            .border(1.dp, Sanatan.BorderStrong.copy(alpha = 1f - fill), shape)
-            .drawBehind { if (fill > 0f) drawRect(Sanatan.hero, alpha = fill) }
+            .background(if (rose) RoseChip.Bg else Sanatan.Card)
+            .border(1.dp, (if (rose) RoseChip.Border else Sanatan.BorderStrong).copy(alpha = 1f - fill), shape)
+            .drawBehind { if (fill > 0f) drawRect(if (rose) RoseChip.Fill else Sanatan.hero, alpha = fill) }
             .clickable(interactionSource = press, indication = LocalIndication.current, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -223,4 +224,12 @@ fun SkeletonCards(cards: Int = 3, lines: Int = 2) {
             }
         }
     }
+}
+
+/** Colours of the pink Cycle chip. */
+private object RoseChip {
+    val Text = Color(0xFFBE123C)
+    val Bg = Color(0xFFFFF1F4)
+    val Border = Color(0xFFFBCFDA)
+    val Fill = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFF472B6), Color(0xFFE11D48)))
 }

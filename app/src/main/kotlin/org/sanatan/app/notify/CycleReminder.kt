@@ -35,7 +35,6 @@ import kotlin.time.Instant
 object CycleReminder {
     private const val NOTIFICATION_ID = 7003
     const val CHECK_NOTIFICATION_ID = 7004
-    private const val AT_MINUTES = 9 * 60
     private const val CHECK_AT_MINUTES = 10 * 60
     const val ACTION_YES = "org.sanatan.app.cycle.YES"
     const val ACTION_NOT_YET = "org.sanatan.app.cycle.NOT_YET"
@@ -51,7 +50,7 @@ object CycleReminder {
         val zone = TimeZone.of(app.settings.current().place.timeZone)
         val today = after.toLocalDateTime(zone).date
         val reminders = if (!c.remind) emptyList() else c.periods(today.minus(DatePeriod(days = 10)), today.plus(DatePeriod(days = 400)))
-            .map { it.start.minus(DatePeriod(days = c.remindDaysBefore)).atStartOfDayIn(zone) + AT_MINUTES.minutes to Kind.REMIND }
+            .map { it.start.minus(DatePeriod(days = c.remindDaysBefore)).atStartOfDayIn(zone) + c.remindMinutes.minutes to Kind.REMIND }
         val checks = c.checkDays().map { it.atStartOfDayIn(zone) + CHECK_AT_MINUTES.minutes to Kind.CHECK }
         return (reminders + checks).filter { it.first > after }.sortedBy { it.first }
     }
@@ -99,7 +98,10 @@ object CycleReminder {
                 .setContentTitle(str.cycleNotifTitle)
                 .build()
             val nm = NotificationManagerCompat.from(context)
-            if (Kind.REMIND in due) {
+            if (Kind.REMIND in due && app.cycle.current().remindStyle == org.sanatan.app.data.AlertStyle.REMIND) {
+                // "Remind me": rings like an alarm, with the same discreet words.
+                ReminderScheduler.post(context, NOTIFICATION_ID, str.cycleNotifTitle, str.cycleNotifBody)
+            } else if (Kind.REMIND in due) {
                 val n = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
                     .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(str.cycleNotifTitle)
