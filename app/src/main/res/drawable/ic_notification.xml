@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon: the Calendar Uday mark as a white silhouette. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp" android:viewportWidth="26" android:viewportHeight="26">
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:fillColor="#00000000"
-        android:pathData="M13,4c2.6,3 2.6,8.5 0,12 -2.6,-3.5 -2.6,-9 0,-12z" />
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:fillColor="#00000000"
-        android:pathData="M13,16c-1.5,-3.8 -5,-6.2 -8.5,-6.3 0.6,3.8 4,6.6 8.5,6.3z" />
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:fillColor="#00000000"
-        android:pathData="M13,16c1.5,-3.8 5,-6.2 8.5,-6.3 -0.6,3.8 -4,6.6 -8.5,6.3z" />
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:fillColor="#00000000"
-        android:pathData="M5,20h16" />
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="54" android:viewportHeight="54">
+    <group android:translateX="-27" android:translateY="-27">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M36,34h36a6,6 0 0,1 6,6v4h-48v-4a6,6 0 0,1 6,-6z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3.5" android:fillColor="#00000000" android:pathData="M31.75,43v31a4.25,4.25 0 0,0 4.25,4.25h36a4.25,4.25 0 0,0 4.25,-4.25v-31" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M42,29v6M66,29v6" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M54,55.5L54,51.5M59.5,57L61.5,53.6M63.5,61L67,59M48.5,57L46.5,53.6M44.5,61L41,59" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M46,67.5A8,8 0 0,1 62,67.5Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M38,72Q54,60.5 70,72Q54,67.5 38,72Z" />
+    </group>
 </vector>

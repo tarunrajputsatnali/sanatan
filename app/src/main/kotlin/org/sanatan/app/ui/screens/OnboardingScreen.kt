@@ -32,6 +32,9 @@ import kotlinx.coroutines.launch
 import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.LocalSettings
 import org.sanatan.app.ui.app
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import org.sanatan.app.ui.components.Chip
@@ -73,10 +76,18 @@ fun OnboardingScreen() {
         ) { st ->
         when (st) {
             0 -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                LotusMark(size = 72.dp, color = Sanatan.Blue600)
+                // The app icon: calendar with the rising sun, on the blue gradient.
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(88.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(Sanatan.hero),
+                ) {
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(org.sanatan.app.R.drawable.ic_launcher_foreground), null,
+                        modifier = Modifier.size(88.dp))
+                }
                 Spacer(Modifier.height(16.dp))
                 Text(f.str.welcome, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
+                Text(f.str.tagline, style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue700, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(6.dp))
                 Text(f.str.welcomeSub, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(32.dp))
                 Text(f.str.chooseLanguage, style = MaterialTheme.typography.titleMedium)

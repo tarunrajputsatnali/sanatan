@@ -10,7 +10,7 @@ const val OCCASIONS_HI = "अवसर"
 class Strings(val lang: Lang) {
     private fun s(en: String, hi: String) = if (lang == Lang.HI) hi else en
 
-    val appName get() = s("Sanatan", "सनातन")
+    val appName get() = s("Calendar Uday", "कैलेंडर उदय")
     val today get() = s("Today", "आज")
     val calendar get() = s("Calendar", "पंचांग")
     val festivals get() = s("Festivals", "त्योहार")
@@ -98,8 +98,10 @@ class Strings(val lang: Lang) {
     val ok get() = s("OK", "ठीक है")
     val cancel get() = s("Cancel", "रद्द करें")
     val whatToNotifyNote get() = s("Choose which days are announced", "चुनें किन दिनों की सूचना मिले")
+    /** Tagline chosen by lu (Dec 2026). Hindi needs native review. */
+    val tagline get() = s("A little more meaning in every day.", "हर दिन में थोड़ा और अर्थ।")
     val aboutTagline get() = s("Free for everyone. No ads, no subscriptions, no paid features.", "सबके लिए निःशुल्क। कोई विज्ञापन नहीं, कोई सदस्यता नहीं, कोई सशुल्क सुविधा नहीं।")
-    val aboutFeaturesTitle get() = s("What Sanatan gives you", "सनातन में क्या मिलता है")
+    val aboutFeaturesTitle get() = s("What Calendar Uday gives you", "कैलेंडर उदय में क्या मिलता है")
     val aboutFeatures get() = if (lang == Lang.HI) listOf(
         "हर दिन का पंचांग: तिथि, नक्षत्र, योग, करण, सूर्योदय, सूर्यास्त, चंद्रोदय और चंद्रास्त",
         "मुहूर्त: अभिजित, राहु काल, ब्रह्म मुहूर्त और अन्य",
@@ -125,14 +127,14 @@ class Strings(val lang: Lang) {
         "Choose when and what to be notified about in Settings",
         "Pick your city and month system (Purnimanta or Amanta)",
     )
-    val aboutShareLine get() = s("Know someone who would like it? Share Sanatan with family and friends.", "कोई ऐसा जानते हैं जिसे यह पसंद आए? सनातन को परिवार और दोस्तों के साथ साझा करें।")
+    val aboutShareLine get() = s("Know someone who would like it? Share Calendar Uday with family and friends.", "कोई ऐसा जानते हैं जिसे यह पसंद आए? कैलेंडर उदय को परिवार और दोस्तों के साथ साझा करें।")
     val shareApp get() = s("Share app", "ऐप साझा करें")
     val shareAppMessage get() = s(
-        "I use Sanatan, a free Hindu calendar and Panchang app with no ads. Get it here: ",
-        "मैं सनातन ऐप इस्तेमाल करता/करती हूँ, हिंदू कैलेंडर और पंचांग, निःशुल्क और बिना विज्ञापन। यहाँ से पाएँ: ",
+        "I use Calendar Uday, a free Hindu calendar and Panchang app with no ads. A little more meaning in every day. Get it here: ",
+        "मैं कैलेंडर उदय ऐप इस्तेमाल करता/करती हूँ, हिंदू कैलेंडर और पंचांग, निःशुल्क और बिना विज्ञापन। हर दिन में थोड़ा और अर्थ। यहाँ से पाएँ: ",
     )
     val updateTitle get() = s("Please update to continue", "जारी रखने के लिए कृपया अपडेट करें")
-    val updateBody get() = s("This version of Sanatan is no longer supported. Please install the latest version to keep using the app.", "सनातन का यह संस्करण अब समर्थित नहीं है। ऐप का उपयोग जारी रखने के लिए कृपया नवीनतम संस्करण इंस्टॉल करें।")
+    val updateBody get() = s("This version of Calendar Uday is no longer supported. Please install the latest version to keep using the app.", "कैलेंडर उदय का यह संस्करण अब समर्थित नहीं है। ऐप का उपयोग जारी रखने के लिए कृपया नवीनतम संस्करण इंस्टॉल करें।")
     val updateButton get() = s("Update", "अपडेट करें")
     // Personal events
     val addEvent get() = s("+ Add Event", "+ इवेंट जोड़ें")
@@ -211,7 +213,7 @@ class Strings(val lang: Lang) {
     val cycleEstimate get() = s("Estimates based on your average cycle. Not medical advice.", "आपके औसत चक्र पर आधारित अनुमान। चिकित्सकीय सलाह नहीं।")
     val cycleCalendarLine get() = s("Expected period day (estimate)", "अपेक्षित मासिक दिन (अनुमान)")
     val cycleNotifTitle get() = s("Personal reminder", "निजी अनुस्मारक")
-    val cycleNotifBody get() = s("Open Sanatan to see your calendar.", "अपना कैलेंडर देखने के लिए सनातन खोलें।")
+    val cycleNotifBody get() = s("Open Calendar Uday to see your calendar.", "अपना कैलेंडर देखने के लिए कैलेंडर उदय खोलें।")
     val cycleNotSet get() = s("Cycle tracking is off. Turn it on in Settings, Advanced settings.", "मासिक चक्र ट्रैकिंग बंद है। इसे सेटिंग्स, उन्नत सेटिंग्स में चालू करें।")
     val cycleCheckBody get() = s("Quick check-in: did it start? Tap to update.", "छोटा सवाल: क्या यह शुरू हुआ? अपडेट करने के लिए टैप करें।")
     val cycleCheckYes get() = s("Yes, today", "हाँ, आज")
@@ -238,7 +240,7 @@ class Strings(val lang: Lang) {
     val cycleRemoveTitle get() = s("Remove this date?", "यह तिथि हटाएँ?")
     val remove get() = s("Remove", "हटाएँ")
     val cityData get() = s("City data: GeoNames (CC BY 4.0). Font: Inter (OFL).", "शहर डेटा: GeoNames (CC BY 4.0)। फ़ॉन्ट: Inter (OFL)।")
-    val welcome get() = s("Welcome to Sanatan", "सनातन में आपका स्वागत है")
+    val welcome get() = s("Welcome to Calendar Uday", "कैलेंडर उदय में आपका स्वागत है")
     val welcomeSub get() = s("Hindu calendar and Panchang. Free, no ads, works offline.", "हिंदू कैलेंडर और पंचांग। निःशुल्क, विज्ञापन-रहित, बिना इंटरनेट के।")
     val chooseLanguage get() = s("Choose your language", "अपनी भाषा चुनें")
     val chooseCity get() = s("Choose your city", "अपना शहर चुनें")
@@ -277,12 +279,12 @@ class Strings(val lang: Lang) {
     val dayBeforeShort get() = s("Day before", "एक दिन पहले")
     val sameDayShort get() = s("Same day", "उसी दिन")
     val notNow get() = s("Not now", "अभी नहीं")
-    val alarmNeedsNotifications get() = s("Notifications are off, so reminders cannot ring. Turn them on for Sanatan.",
-        "सूचनाएँ बंद हैं, इसलिए अनुस्मारक नहीं बज सकते। सनातन के लिए सूचनाएँ चालू करें।")
+    val alarmNeedsNotifications get() = s("Notifications are off, so reminders cannot ring. Turn them on for Calendar Uday.",
+        "सूचनाएँ बंद हैं, इसलिए अनुस्मारक नहीं बज सकते। कैलेंडर उदय के लिए सूचनाएँ चालू करें।")
     val alarmNeedsFullScreen get() = s("Allow full-screen alarms so reminders show over the lock screen.",
         "पूरी स्क्रीन वाले अलार्म की अनुमति दें, ताकि अनुस्मारक लॉक स्क्रीन पर दिखें।")
-    val alarmBatteryNote get() = s("Your phone's battery saver can delay or stop reminders. Set Sanatan's battery use to Unrestricted. On Xiaomi, Oppo, Vivo, Realme and some other phones, also turn on Autostart for Sanatan.",
-        "फ़ोन का बैटरी सेवर अनुस्मारक को देर से या बंद कर सकता है। सनातन का बैटरी उपयोग \"अप्रतिबंधित\" करें। शाओमी, ओप्पो, वीवो, रियलमी जैसे फ़ोन पर सनातन के लिए ऑटोस्टार्ट भी चालू करें।")
+    val alarmBatteryNote get() = s("Your phone's battery saver can delay or stop reminders. Set Calendar Uday's battery use to Unrestricted. On Xiaomi, Oppo, Vivo, Realme and some other phones, also turn on Autostart for Calendar Uday.",
+        "फ़ोन का बैटरी सेवर अनुस्मारक को देर से या बंद कर सकता है। कैलेंडर उदय का बैटरी उपयोग \"अप्रतिबंधित\" करें। शाओमी, ओप्पो, वीवो, रियलमी जैसे फ़ोन पर कैलेंडर उदय के लिए ऑटोस्टार्ट भी चालू करें।")
 
     // Notifications and reminders (Dec 2026): "Notify me" = notification, "Remind me" = alarm.
     val notifyMe get() = s("Notify me", "सूचना दें")
@@ -321,8 +323,8 @@ class Strings(val lang: Lang) {
     val forWomen get() = s("For women", "महिलाओं के लिए")
     val cycleFeatureTitle get() = s("A special feature for women", "महिलाओं के लिए एक खास सुविधा")
     val cycleFeatureBody get() = s(
-        "Sanatan can also keep a private period calendar: expected dates on your calendar, a gentle reminder before, and over time a dashboard that shows whether your cycle is regular.",
-        "सनातन एक निजी मासिक कैलेंडर भी रख सकता है: कैलेंडर पर अपेक्षित तिथियाँ, पहले से एक हल्का अनुस्मारक, और समय के साथ एक डैशबोर्ड जो बताए कि आपका चक्र नियमित है या नहीं।")
+        "Calendar Uday can also keep a private period calendar: expected dates on your calendar, a gentle reminder before, and over time a dashboard that shows whether your cycle is regular.",
+        "कैलेंडर उदय एक निजी मासिक कैलेंडर भी रख सकता है: कैलेंडर पर अपेक्षित तिथियाँ, पहले से एक हल्का अनुस्मारक, और समय के साथ एक डैशबोर्ड जो बताए कि आपका चक्र नियमित है या नहीं।")
     val cycleFeaturePoints get() = if (lang == Lang.HI) listOf("सिर्फ़ इस फ़ोन पर, कभी साझा नहीं", "सूचनाएँ निजी शब्दों में", "कभी भी बंद करें")
         else listOf("Stays on this phone, never shared", "Discreet notification wording", "Turn it off anytime")
     val cycleSetUpForMe get() = s("Set it up for me", "मेरे लिए सेट करें")
@@ -343,7 +345,7 @@ class Strings(val lang: Lang) {
     val dashShortest get() = s("Shortest", "सबसे छोटा")
     val dashCycles get() = s("Cycles logged", "दर्ज चक्र")
     val notifOffTitle get() = s("Allow notifications", "सूचनाओं की अनुमति दें")
-    val notifOffBody get() = s("Notifications for Sanatan are turned off on this phone, so this alert cannot reach you. Turn them on in settings, then come back.",
-        "इस फ़ोन पर सनातन की सूचनाएँ बंद हैं, इसलिए यह अलर्ट आप तक नहीं पहुँच सकता। सेटिंग्स में इन्हें चालू करें, फिर वापस आएँ।")
+    val notifOffBody get() = s("Notifications for Calendar Uday are turned off on this phone, so this alert cannot reach you. Turn them on in settings, then come back.",
+        "इस फ़ोन पर कैलेंडर उदय की सूचनाएँ बंद हैं, इसलिए यह अलर्ट आप तक नहीं पहुँच सकता। सेटिंग्स में इन्हें चालू करें, फिर वापस आएँ।")
     val alarmSettingsTitle get() = s("Make reminders ring on time", "अनुस्मारक समय पर बजें")
 }
