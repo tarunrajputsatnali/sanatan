@@ -1,5 +1,10 @@
 package org.sanatan.app.ui.screens
 
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -301,6 +306,81 @@ fun PersonalEventList(nav: NavController, events: List<PersonalEvent>) {
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
+        }
+    }
+}
+
+/** Every personal event of the year and the next 12 months, by date, repeats expanded. */
+@Composable
+fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
+    val a = app()
+    val f = LocalFormat.current
+    val str = f.str
+    val events by a.events.events.collectAsStateWithLifecycle<List<PersonalEvent>?>(initialValue = null)
+    val all = events ?: return
+    val from = LocalDate(today.year, 1, 1)
+    val to = today.plus(DatePeriod(years = 1))
+    val q = query.trim().lowercase()
+    val rows = all.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.notes.lowercase().contains(q) }
+        .flatMap { e -> e.occurrences(from, to).map { e to it } }
+        .sortedWith(compareBy({ it.second }, { if (it.first.allDay) -1 else it.first.minutes }))
+    if (all.isEmpty()) {
+        Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            org.sanatan.app.ui.components.IconBadge(Icons.Outlined.Event, size = 56.dp)
+            Spacer(Modifier.height(14.dp))
+            Text(str.noEvents, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(6.dp))
+            Text(str.noEventsNote, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(18.dp))
+            PrimaryButton(str.addEvent, onClick = { nav.navigate(org.sanatan.app.ui.Routes.addEvent(today)) })
+        }
+        return
+    }
+    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+        item(key = "top") {
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(str.eventCount(all.size), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted, modifier = Modifier.weight(1f))
+                PrimaryButton(str.addEvent, onClick = { nav.navigate(org.sanatan.app.ui.Routes.addEvent(today)) })
+            }
+        }
+        for ((ym, items) in rows.groupBy { it.second.year * 100 + it.second.month.number }) {
+            item(key = "h$ym") {
+                Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
+                    modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+            }
+            items(items, key = { "${it.first.id}@${it.second}" }) { (e, d) ->
+                val shape = RoundedCornerShape(14.dp)
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White)
+                        .border(1.dp, Sanatan.Border, shape)
+                        .clickable { nav.navigate(org.sanatan.app.ui.Routes.editEvent(e.id)) }
+                        .padding(12.dp).then(if (d < today) Modifier.alpha(0.6f) else Modifier),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        Modifier.width(48.dp).clip(RoundedCornerShape(10.dp)).background(Sanatan.Blue50).padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(f.num(d.day), style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue900)
+                        Text(str.weekdaysShort[d.dayOfWeek.isoDayNumber % 7], style = MaterialTheme.typography.labelSmall, color = Sanatan.Blue700,
+                            maxLines = 1, softWrap = false)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(e.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        val sub = listOfNotNull(
+                            if (e.allDay) str.wholeDay else clock(e.minutes, f),
+                            str.repeatShort(e.repeat).ifEmpty { null },
+                            e.notes.trim().lineSequence().firstOrNull()?.ifEmpty { null },
+                        ).joinToString(" · ")
+                        Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        if (rows.isEmpty()) item(key = "none") {
+            Text(str.noEvents, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, modifier = Modifier.padding(top = 16.dp))
         }
     }
 }

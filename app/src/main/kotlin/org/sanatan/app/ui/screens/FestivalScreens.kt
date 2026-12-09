@@ -115,10 +115,11 @@ fun FestivalsScreen(nav: NavController) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             )
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(f.str.all, f.str.festivalsFilter, f.str.vrats, f.str.jayantis, f.str.national, f.str.periods).forEachIndexed { i, label ->
-                    Chip(label, filter == i, { filter = i })
-                }
+                // Filter ids: 0 all, 1 festivals, 2 vrats, 3 jayantis, 4 national, 5 Hindu months, 6 my events.
+                val labels = listOf(f.str.all, f.str.festivalsFilter, f.str.vrats, f.str.jayantis, f.str.national, f.str.periods, f.str.myEvents)
+                for (i in listOf(0, 6, 1, 2, 3, 4, 5)) Chip(labels[i], filter == i, { filter = i })
             }
+            if (filter == 6) { MyEventsList(nav, query, today); return@Column }
             val all = list
             if (all == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(6, 2) }; return@Column }
             val q = query.trim().lowercase()

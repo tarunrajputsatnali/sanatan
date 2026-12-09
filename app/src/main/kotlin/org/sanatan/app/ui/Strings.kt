@@ -61,7 +61,7 @@ class Strings(val lang: Lang) {
     val festivalsFilter get() = s("Festivals", "त्योहार")
     val vrats get() = s("Vrats", "व्रत")
     val jayantis get() = s("Jayantis", "जयंती")
-    val periods get() = s("Periods", "अवधि")
+    val periods get() = s("Hindu months", "हिंदू मास")
     val parana get() = s("Parana (break fast)", "पारण")
     val rule get() = s("How the date is set", "तिथि कैसे तय होती है")
     val tithiTime get() = s("Tithi time", "तिथि का समय")
@@ -139,6 +139,15 @@ class Strings(val lang: Lang) {
     val eventNameHint get() = s("Birthday, anniversary, wedding ...", "जन्मदिन, सालगिरह, शादी ...")
     val eventNameMissing get() = s("Please enter a name", "कृपया नाम लिखें")
     val eventNotes get() = s("Notes (optional)", "नोट्स (वैकल्पिक)")
+    val noEvents get() = s("No events yet", "अभी कोई इवेंट नहीं")
+    val noEventsNote get() = s("Add birthdays, anniversaries and other dates you do not want to miss.", "जन्मदिन, सालगिरह और अन्य ज़रूरी तारीखें जोड़ें।")
+    fun eventCount(n: Int) = if (lang == Lang.HI) "$n इवेंट" else if (n == 1) "1 event" else "$n events"
+    fun repeatShort(r: org.sanatan.core.events.Repeat) = when (r) {
+        org.sanatan.core.events.Repeat.NEVER -> ""
+        org.sanatan.core.events.Repeat.WEEKLY -> s("Every week", "हर सप्ताह")
+        org.sanatan.core.events.Repeat.MONTHLY -> s("Every month", "हर महीने")
+        org.sanatan.core.events.Repeat.YEARLY -> s("Every year", "हर साल")
+    }
     val eventDate get() = s("Date", "तारीख")
     val eventTime get() = s("Time", "समय")
     val wholeDay get() = s("Whole day", "पूरा दिन")
