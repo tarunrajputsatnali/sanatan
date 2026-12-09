@@ -150,12 +150,14 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
             remindMinutes = alertMin, remindOffsetDays = -alertOffset, style = alertStyle ?: AlertStyle.REMIND,
         )
         saving = true
-        scope.launch {
-            a.events.upsert(e)
-            if (e.remind) requestNotificationPermission(ctx)
+        fun store(ev: PersonalEvent) = scope.launch {
+            a.events.upsert(ev)
             ReminderScheduler.reschedule(ctx)
             nav.popBackStack()
         }
+        // With notifications off on the phone, ask first; declined saves the event with its alert off.
+        if (e.remind) AlertGate.ensure(ctx, alarm = e.style == AlertStyle.REMIND, onDeclined = { alertStyle = null; store(e.copy(remind = false)) }) { store(e) }
+        else store(e)
     }
 
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {

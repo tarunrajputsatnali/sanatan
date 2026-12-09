@@ -151,9 +151,9 @@ fun SettingsScreen(nav: NavController) {
             SCard {
                 // Read again whenever the app comes back (the user may have changed it in system settings).
                 val resumed = org.sanatan.app.ui.rememberResumeTick()
-                val allowed = remember(resumed) { hasNotificationPermission(ctx) }
+                val allowed = remember(resumed) { notificationsAllowed(ctx) }
                 ToggleRow(Icons.Outlined.NotificationsNone, f.str.allowNotificationsToggle, allowed) {
-                    if (it) requestNotificationPermission(ctx)
+                    if (it) AlertGate.ensure(ctx) {}
                     else ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
                 }
             }
@@ -219,11 +219,17 @@ fun AutoNotificationCards() {
         ).joinToString(" · "),
     ) {
         WhenRow(Icons.Outlined.WbSunny, f.str.onTheDay, f.str.onTheDayNote, s.morningOn, clock(s.morningMin, f),
-            onToggle = { on -> scope.launch { a.settings.setNotify(org.sanatan.app.data.NotifyType.MORNING, on); DailyNotifier.reschedule(ctx) } },
+            onToggle = { on ->
+                val apply = { scope.launch { a.settings.setNotify(org.sanatan.app.data.NotifyType.MORNING, on); DailyNotifier.reschedule(ctx) } }
+                if (on) AlertGate.ensure(ctx) { apply() } else apply()
+            },
             onPick = { picking = true })
         Divider()
         WhenRow(Icons.Outlined.Bedtime, f.str.dayBefore, f.str.dayBeforeNote, s.eveningOn, clock(s.eveningMin, f),
-            onToggle = { on -> scope.launch { a.settings.setEveningOn(on); DailyNotifier.reschedule(ctx) } },
+            onToggle = { on ->
+                val apply = { scope.launch { a.settings.setEveningOn(on); DailyNotifier.reschedule(ctx) } }
+                if (on) AlertGate.ensure(ctx) { apply() } else apply()
+            },
             onPick = { picking = false })
     }
     picking?.let { morning ->
@@ -241,7 +247,9 @@ fun AutoNotificationCards() {
             if (t == org.sanatan.app.data.NotifyType.MORNING) continue
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (s.lang == Lang.HI) t.hi else t.en, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Switch(checked = s.notifies(t), onCheckedChange = { on -> scope.launch { a.settings.setNotify(t, on) } },
+                Switch(checked = s.notifies(t), onCheckedChange = { on ->
+                    if (on) AlertGate.ensure(ctx) { scope.launch { a.settings.setNotify(t, true) } } else scope.launch { a.settings.setNotify(t, false) }
+                },
                     colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
             }
         }

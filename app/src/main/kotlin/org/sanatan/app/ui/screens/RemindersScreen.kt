@@ -167,7 +167,10 @@ fun RemindersScreen(nav: NavController) {
                             title = if (f.lang == Lang.HI) r.nameHi else r.nameEn,
                             subtitle = alertWhenLabel(r.offset, r.minutes, f),
                             onClick = { editing = r },
-                            onToggle = { on -> scope.launch { a.reminders.upsert(r.copy(enabled = on)); ReminderScheduler.reschedule(ctx) } },
+                            onToggle = { on ->
+                                val apply = { scope.launch { a.reminders.upsert(r.copy(enabled = on)); ReminderScheduler.reschedule(ctx) } }
+                                if (on) AlertGate.ensure(ctx, alarm = style == AlertStyle.REMIND) { apply() } else apply()
+                            },
                         )
                     }
                     if (cycleHere) {
@@ -183,7 +186,10 @@ fun RemindersScreen(nav: NavController) {
                                     .firstOrNull { it >= today }?.let { f.longDate(it) }
                             },
                             onClick = { editingCycle = true },
-                            onToggle = { on -> scope.launch { a.cycle.setReminder(on, c.remindStyle, c.remindDaysBefore, c.remindMinutes); CycleReminder.reschedule(ctx) } },
+                            onToggle = { on ->
+                                val apply = { scope.launch { a.cycle.setReminder(on, c.remindStyle, c.remindDaysBefore, c.remindMinutes); CycleReminder.reschedule(ctx) } }
+                                if (on) AlertGate.ensure(ctx, alarm = c.remindStyle == AlertStyle.REMIND) { apply() } else apply()
+                            },
                         )
                     }
                     if (myEvents.isNotEmpty()) EventAlerts(nav, myEvents)
@@ -192,11 +198,10 @@ fun RemindersScreen(nav: NavController) {
                         for (q in QUICK) {
                             val existing = list.firstOrNull { it.targetId == q.id && it.style == style }
                             Chip(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), existing != null, {
-                                scope.launch {
-                                    if (existing != null) a.reminders.remove(existing) else a.reminders.upsert(Reminder.new(q.id, q.en, q.hi, style))
-                                    ReminderScheduler.reschedule(ctx)
+                                if (existing != null) scope.launch { a.reminders.remove(existing); ReminderScheduler.reschedule(ctx) }
+                                else AlertGate.ensure(ctx, alarm = style == AlertStyle.REMIND) {
+                                    scope.launch { a.reminders.upsert(Reminder.new(q.id, q.en, q.hi, style)); ReminderScheduler.reschedule(ctx) }
                                 }
-                                if (existing == null) requestNotificationPermission(ctx)
                             })
                         }
                     }
@@ -204,7 +209,9 @@ fun RemindersScreen(nav: NavController) {
                     if (c != null && c.active && !c.remind) {
                         Spacer(Modifier.height(8.dp))
                         Chip(f.str.cycleAlertName, false, {
-                            scope.launch { a.cycle.setReminder(true, style, c.remindDaysBefore, c.remindMinutes); CycleReminder.reschedule(ctx) }
+                            AlertGate.ensure(ctx, alarm = style == AlertStyle.REMIND) {
+                                scope.launch { a.cycle.setReminder(true, style, c.remindDaysBefore, c.remindMinutes); CycleReminder.reschedule(ctx) }
+                            }
                         })
                     }
                 }
@@ -218,7 +225,9 @@ fun RemindersScreen(nav: NavController) {
             onDismiss = { editing = null },
             onSave = { st, off, min ->
                 editing = null
-                scope.launch { a.reminders.replace(r, r.copy(style = st, dayOffset = off, atMinutes = min, enabled = true)); ReminderScheduler.reschedule(ctx) }
+                AlertGate.ensure(ctx, alarm = st == AlertStyle.REMIND) {
+                    scope.launch { a.reminders.replace(r, r.copy(style = st, dayOffset = off, atMinutes = min, enabled = true)); ReminderScheduler.reschedule(ctx) }
+                }
             },
             onRemove = {
                 editing = null
@@ -233,7 +242,9 @@ fun RemindersScreen(nav: NavController) {
             onDismiss = { editingCycle = false },
             onSave = { st, off, min ->
                 editingCycle = false
-                scope.launch { a.cycle.setReminder(true, st, -off, min); CycleReminder.reschedule(ctx) }
+                AlertGate.ensure(ctx, alarm = st == AlertStyle.REMIND) {
+                    scope.launch { a.cycle.setReminder(true, st, -off, min); CycleReminder.reschedule(ctx) }
+                }
             },
             onRemove = {
                 editingCycle = false
@@ -328,7 +339,7 @@ private fun AlarmHealth(hasAlarms: Boolean, notificationsOnly: Boolean = false) 
     val resumed = org.sanatan.app.ui.rememberResumeTick()
     val prefs = remember { ctx.getSharedPreferences("alarm_health", android.content.Context.MODE_PRIVATE) }
     var batteryDismissed by remember { mutableStateOf(prefs.getBoolean("battery_dismissed", false)) }
-    val notifOk = remember(resumed) { hasNotificationPermission(ctx) }
+    val notifOk = remember(resumed) { notificationsAllowed(ctx) }
     val exactOk = remember(resumed) { canExactAlarm(ctx) }
     val fullOk = remember(resumed) { canFullScreenAlarm(ctx) }
     val batteryOk = remember(resumed) { ignoresBatteryOptimizations(ctx) }
@@ -348,8 +359,7 @@ private fun AlarmHealth(hasAlarms: Boolean, notificationsOnly: Boolean = false) 
         }
     }
     if (!notifOk) Note(str.alarmNeedsNotifications, str.openSettings, {
-        requestNotificationPermission(ctx)
-        if (android.os.Build.VERSION.SDK_INT < 33) openNotificationSettings(ctx)
+        AlertGate.ensure(ctx) {}
     })
     if (notificationsOnly) return
     if (!exactOk) Note(str.exactAlarmNote, str.openSettings, { openExactAlarmSettings(ctx) })

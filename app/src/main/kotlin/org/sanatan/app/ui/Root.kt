@@ -115,6 +115,8 @@ fun Root(startRoute: String? = null) {
         else androidx.compose.animation.Crossfade(s.onboarded, animationSpec = Motion.medium(reduced), label = "onboarding") { done ->
             if (!done) OnboardingScreen() else Main(startRoute)
         }
+        // Asks to allow notifications whenever an alert is turned on while they are off on the phone.
+        org.sanatan.app.ui.screens.AlertGateHost()
     }
 }
 

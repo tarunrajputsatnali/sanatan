@@ -318,7 +318,13 @@ fun CycleSetupScreen(nav: NavController) {
             TopBar(str.cycleTitle, onBack = { nav.back() })
             val c = current ?: return@Column
             CycleSetupForm(c, str.save, onSave = { s, earlier ->
-                if (!saving) { saving = true; scope.launch { a.cycle.saveWithLogs(s, earlier); CycleReminder.reschedule(ctx); nav.popBackStack() } }
+                if (!saving) {
+                    saving = true
+                    fun store(c: CycleSettings) = scope.launch { a.cycle.saveWithLogs(c, earlier); CycleReminder.reschedule(ctx); nav.popBackStack() }
+                    if (s.remind) AlertGate.ensure(ctx, alarm = s.remindStyle == org.sanatan.app.data.AlertStyle.REMIND,
+                        onDeclined = { store(s.copy(remind = false)) }) { store(s) }
+                    else store(s)
+                }
             })
         }
     }

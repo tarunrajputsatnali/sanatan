@@ -227,11 +227,12 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                     onDismiss = { editingAlert = null },
                     onSave = { st, off, min ->
                         editingAlert = null
-                        scope.launch {
-                            a.reminders.replace(base, base.copy(style = st, dayOffset = off, atMinutes = min, enabled = true))
-                            ReminderScheduler.reschedule(ctx)
+                        AlertGate.ensure(ctx, alarm = st == AlertStyle.REMIND) {
+                            scope.launch {
+                                a.reminders.replace(base, base.copy(style = st, dayOffset = off, atMinutes = min, enabled = true))
+                                ReminderScheduler.reschedule(ctx)
+                            }
                         }
-                        requestNotificationPermission(ctx)
                     },
                     onRemove = if (existing == null) null else ({
                         editingAlert = null

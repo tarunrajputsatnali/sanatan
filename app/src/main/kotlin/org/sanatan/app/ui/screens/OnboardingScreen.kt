@@ -120,11 +120,13 @@ fun OnboardingScreen() {
             else -> Column(Modifier.fillMaxSize()) {
                 Text(f.str.cycleTitle, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp))
                 CycleSetupForm(org.sanatan.app.data.CycleSettings(), f.str.continueLabel, onSave = { c, earlier ->
-                    scope.launch {
-                        a.cycle.saveWithLogs(c, earlier)
+                    fun store(cs: org.sanatan.app.data.CycleSettings) = scope.launch {
+                        a.cycle.saveWithLogs(cs, earlier)
                         org.sanatan.app.notify.CycleReminder.reschedule(ctx)
                         a.settings.setOnboarded()
                     }
+                    // The reminder stays on only if notifications are allowed.
+                    if (c.remind) AlertGate.ensure(ctx, onDeclined = { store(c.copy(remind = false)) }) { store(c) } else store(c)
                 }, onSkip = { finish() })
             }
         }

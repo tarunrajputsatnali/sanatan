@@ -342,4 +342,8 @@ class Strings(val lang: Lang) {
     val dashLongest get() = s("Longest", "सबसे लंबा")
     val dashShortest get() = s("Shortest", "सबसे छोटा")
     val dashCycles get() = s("Cycles logged", "दर्ज चक्र")
+    val notifOffTitle get() = s("Allow notifications", "सूचनाओं की अनुमति दें")
+    val notifOffBody get() = s("Notifications for Sanatan are turned off on this phone, so this alert cannot reach you. Turn them on in settings, then come back.",
+        "इस फ़ोन पर सनातन की सूचनाएँ बंद हैं, इसलिए यह अलर्ट आप तक नहीं पहुँच सकता। सेटिंग्स में इन्हें चालू करें, फिर वापस आएँ।")
+    val alarmSettingsTitle get() = s("Make reminders ring on time", "अनुस्मारक समय पर बजें")
 }
