@@ -68,7 +68,7 @@ object ReminderScheduler {
         val zone = TimeZone.of(settings.place.timeZone)
         val today = after.toLocalDateTime(zone).date
         val years = listOf(today.year, today.year + 1)
-        val obs = years.flatMap { app.panchang.observances(settings.place, it) }
+        val obs = org.sanatan.core.festival.mergeYears(*years.map { app.panchang.observances(settings.place, it) }.toTypedArray())
         val out = ArrayList<Due>()
         for (r in reminders) for (o in obs) {
             if (o.id != r.targetId) continue

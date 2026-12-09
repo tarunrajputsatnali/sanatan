@@ -1,5 +1,8 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.foundation.layout.imePadding
+import org.sanatan.app.ui.go
+import org.sanatan.app.ui.back
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -103,7 +106,7 @@ fun SettingsScreen(nav: NavController) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text(f.str.settings, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
             SectionTitle(f.str.city)
-            SCard(onClick = { nav.navigate(Routes.CITY) }) {
+            SCard(onClick = { nav.go(Routes.CITY) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconBadge(Icons.Outlined.LocationOn)
                     Spacer(Modifier.width(12.dp))
@@ -146,7 +149,10 @@ fun SettingsScreen(nav: NavController) {
             }
             SectionTitle(f.str.advancedSettings)
             SCard {
-                ToggleRow(Icons.Outlined.NotificationsNone, f.str.allowNotificationsToggle, hasNotificationPermission(ctx)) {
+                // Read again whenever the app comes back (the user may have changed it in system settings).
+                val resumed = org.sanatan.app.ui.rememberResumeTick()
+                val allowed = remember(resumed) { hasNotificationPermission(ctx) }
+                ToggleRow(Icons.Outlined.NotificationsNone, f.str.allowNotificationsToggle, allowed) {
                     if (it) requestNotificationPermission(ctx)
                     else ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
                 }
@@ -306,10 +312,16 @@ fun CityPickerScreen(onDone: () -> Unit, showTopBar: Boolean = true) {
     var status by remember { mutableStateOf<String?>(null) }
     val results by produceState<List<Place>>(emptyList(), query) { delay(150); value = a.cities.search(query) }
 
-    fun choose(p: Place) = scope.launch {
-        a.settings.setPlace(p)
-        ReminderScheduler.reschedule(ctx)
-        onDone()
+    var choosing by remember { mutableStateOf(false) }
+    // One choice per visit: a double tap must not close two screens.
+    fun choose(p: Place) {
+        if (choosing) return
+        choosing = true
+        scope.launch {
+            a.settings.setPlace(p)
+            ReminderScheduler.reschedule(ctx)
+            onDone()
+        }
     }
 
     fun locate() {
@@ -320,11 +332,14 @@ fun CityPickerScreen(onDone: () -> Unit, showTopBar: Boolean = true) {
             } else scope.launch {
                 val p = a.cities.nearest(loc.latitude, loc.longitude)
                 if (p != null) choose(p)
+                else status = if (f.lang == Lang.HI) "स्थान नहीं मिला। शहर खोजें।" else "Location not available. Search for your city."
             }
         }
     }
 
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) locate() }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) locate() else status = f.str.locationDenied
+    }
 
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
@@ -338,7 +353,7 @@ fun CityPickerScreen(onDone: () -> Unit, showTopBar: Boolean = true) {
                     unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+            LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
                 item {
                     CityRow(Icons.Outlined.MyLocation, f.str.useLocation, status) {
                         if (hasCoarseLocation(ctx)) locate() else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)

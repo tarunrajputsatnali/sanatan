@@ -73,7 +73,11 @@ private val typography = Typography(
 fun SanatanTheme(content: @Composable () -> Unit) {
     // Text follows the phone's font size, but only up to 1.25x so layouts keep working on small, zoomed screens.
     val d = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, MAX_FONT_SCALE))) {
+    val reduced = org.sanatan.app.ui.rememberReducedMotion()
+    CompositionLocalProvider(
+        LocalDensity provides Density(d.density, minOf(d.fontScale, MAX_FONT_SCALE)),
+        org.sanatan.app.ui.LocalReducedMotion provides reduced,
+    ) {
     MaterialTheme(
         colorScheme = lightColorScheme(
             primary = Sanatan.Blue600,

@@ -265,4 +265,15 @@ class Strings(val lang: Lang) {
         else listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
     fun reminderCount(n: Int) = s("$n active", "$n सक्रिय")
     fun everyLabel(name: String) = s("Every $name", "हर $name")
+
+    // Added in the release audit (Dec 2026).
+    val back get() = s("Back", "वापस")
+    val previousMonth get() = s("Previous month", "पिछला महीना")
+    val nextMonth get() = s("Next month", "अगला महीना")
+    val previousYear get() = s("Previous year", "पिछला वर्ष")
+    val nextYear get() = s("Next year", "अगला वर्ष")
+    val remindAfterEvent get() = s("The reminder date is after the event. Pick a day on or before it.", "अनुस्मारक की तारीख़ घटना के बाद है। उसी दिन या पहले की तारीख़ चुनें।")
+    val locationDenied get() = s("Location permission was not given. Search for your city.", "स्थान की अनुमति नहीं मिली। शहर खोजें।")
+    val dayBeforeShort get() = s("Day before", "एक दिन पहले")
+    val sameDayShort get() = s("Same day", "उसी दिन")
 }

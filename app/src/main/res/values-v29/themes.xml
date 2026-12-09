@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same as values/themes.xml; also stops phones that force dark mode on apps from inverting the light design. -->
+    <style name="Theme.Sanatan" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#E3EDFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">#F5F8FD</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.go
+import org.sanatan.app.ui.back
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,7 +69,7 @@ import org.sanatan.core.i18n.Names
 import kotlin.time.Clock
 
 @Composable
-fun todayIn(zone: String): LocalDate = remember(zone) { Clock.System.now().toLocalDateTime(TimeZone.of(zone)).date }
+fun todayIn(zone: String): LocalDate = org.sanatan.app.ui.todayIn(zone)
 
 @Composable
 fun ShareDayButton(date: LocalDate) {
@@ -74,11 +77,17 @@ fun ShareDayButton(date: LocalDate) {
     val ctx = LocalContext.current
     val s = LocalSettings.current
     val scope = rememberCoroutineScope()
+    // One share sheet per tap: further taps are ignored while the card is being drawn.
+    var busy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     IconButton(onClick = {
+        if (busy) return@IconButton
+        busy = true
         scope.launch {
-            val d = a.panchang.day(s.place, date)
-            val o = a.panchang.allOn(s.place, date)
-            ShareCards.shareDay(ctx, s, d, o)
+            try {
+                val d = a.panchang.day(s.place, date)
+                val o = a.panchang.allOn(s.place, date)
+                ShareCards.shareDay(ctx, s, d, o)
+            } finally { busy = false }
         }
     }) { Icon(Icons.Outlined.Share, contentDescription = LocalFormat.current.str.share, tint = Sanatan.Blue700) }
 }
@@ -101,7 +110,7 @@ fun TodayScreen(nav: NavController) {
                             maxLines = 1, softWrap = false)
                     }
                     Spacer(Modifier.weight(1f))
-                    CityChip { nav.navigate(Routes.CITY) }
+                    CityChip { nav.go(Routes.CITY) }
                     ShareDayButton(today)
                 }
             }
@@ -130,7 +139,7 @@ fun DayScreen(nav: NavController, date: LocalDate) {
     val f = LocalFormat.current
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column {
-            TopBar(f.longDate(date), onBack = { nav.popBackStack() }) { ShareDayButton(date) }
+            TopBar(f.longDate(date), onBack = { nav.back() }) { ShareDayButton(date) }
             DayBody(nav, date, isToday = date == todayIn(LocalSettings.current.place.timeZone)) {}
         }
     }
@@ -142,10 +151,10 @@ fun MuhuratScreen(nav: NavController, date: LocalDate) {
     val s = LocalSettings.current
     val f = LocalFormat.current
     val day by produceState<org.sanatan.core.panchang.DayPanchang?>(null, s.place, date) { value = a.panchang.day(s.place, date) }
-    val now = Clock.System.now()
+    val now = org.sanatan.app.ui.rememberNow()
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
-            TopBar("${f.str.muhurat} · ${f.shortDate(date)}", onBack = { nav.popBackStack() })
+            TopBar("${f.str.muhurat} · ${f.shortDate(date)}", onBack = { nav.back() })
             val p = day
             if (p == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(5, 2) }; return@Column }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

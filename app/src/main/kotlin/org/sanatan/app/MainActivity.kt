@@ -17,7 +17,12 @@ import org.sanatan.core.i18n.Lang
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app is light only: keep dark status and navigation icons even when the phone is in dark mode
+        // (the default "auto" style turned them white, invisible on the light pages).
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.WHITE),
+        )
         val startRoute = applyDemoExtras() ?: intent.getStringExtra(EXTRA_ROUTE)
         setContent { SanatanTheme { Root(startRoute) } }
     }

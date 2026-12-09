@@ -1,5 +1,17 @@
 package org.sanatan.app.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Density
@@ -94,14 +106,21 @@ fun Root(startRoute: String? = null) {
     val a = app()
     val state by a.settings.settings.collectAsStateWithLifecycle(initialValue = null)
     val s = state ?: return
-    CompositionLocalProvider(LocalSettings provides s, LocalFormat provides Format(s)) {
+    // One Format per settings value, not one per recomposition.
+    val format = remember(s) { Format(s) }
+    CompositionLocalProvider(LocalSettings provides s, LocalFormat provides format) {
         val update by org.sanatan.app.data.VersionGate.state.collectAsStateWithLifecycle()
+        val reduced = LocalReducedMotion.current
         if (update.required) UpdateRequiredScreen(update)
-        else if (!s.onboarded) OnboardingScreen() else Main(startRoute)
+        else androidx.compose.animation.Crossfade(s.onboarded, animationSpec = Motion.medium(reduced), label = "onboarding") { done ->
+            if (!done) OnboardingScreen() else Main(startRoute)
+        }
     }
 }
 
 private data class Tab(val route: String, val icon: ImageVector, val label: (Strings) -> String)
+
+private val tabRoutes = setOf(Routes.TODAY, Routes.CALENDAR, Routes.FESTIVALS, Routes.REMINDERS, Routes.SETTINGS)
 
 private val tabs = listOf(
     Tab(Routes.TODAY, Icons.Outlined.WbSunny) { it.today },
@@ -118,8 +137,32 @@ private fun Main(startRoute: String?) {
     val resets = remember { mutableStateMapOf<String, Int>() }
     val extra = startRoute?.takeIf { it != Routes.TODAY && it.isNotBlank() }
     LaunchedEffect(extra) { if (extra != null) nav.navigate(extra) { launchSingleTop = true } }
+    val reduced = LocalReducedMotion.current
     Scaffold(containerColor = Sanatan.PageBottom, contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = { BottomBar(nav) { r -> resets[r] = (resets[r] ?: 0) + 1 } }) { padding ->
-        NavHost(nav, startDestination = Routes.TODAY, modifier = Modifier.padding(padding)) {
+        // Tabs cross-fade; inner screens slide in a little from the right and back out (iOS-like, but short).
+        // consumeWindowInsets: the bottom bar already covers the navigation bar, so imePadding below adds only the rest.
+        NavHost(
+            nav, startDestination = Routes.TODAY,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            enterTransition = {
+                if (reduced) EnterTransition.None
+                else if (targetState.destination.route in tabRoutes) fadeIn(tween(Motion.MEDIUM, easing = Motion.Standard))
+                else slideInHorizontally(tween(Motion.SLOW, easing = Motion.Decelerate)) { it / 5 } + fadeIn(tween(Motion.MEDIUM, easing = Motion.Standard))
+            },
+            exitTransition = {
+                if (reduced) ExitTransition.None
+                else if (targetState.destination.route in tabRoutes) fadeOut(tween(Motion.FAST, easing = Motion.Accelerate))
+                else slideOutHorizontally(tween(Motion.SLOW, easing = Motion.Decelerate)) { -it / 12 } + fadeOut(tween(Motion.SLOW, easing = Motion.Standard), 0.6f)
+            },
+            popEnterTransition = {
+                if (reduced) EnterTransition.None
+                else slideInHorizontally(tween(Motion.SLOW, easing = Motion.Decelerate)) { -it / 12 } + fadeIn(tween(Motion.MEDIUM, easing = Motion.Standard), 0.6f)
+            },
+            popExitTransition = {
+                if (reduced) ExitTransition.None
+                else slideOutHorizontally(tween(Motion.MEDIUM, easing = Motion.Accelerate)) { it / 5 } + fadeOut(tween(Motion.MEDIUM, easing = Motion.Accelerate))
+            },
+        ) {
             composable(Routes.TODAY) { key(resets[Routes.TODAY] ?: 0) { TodayScreen(nav) } }
             composable(Routes.CALENDAR) { key(resets[Routes.CALENDAR] ?: 0) { CalendarScreen(nav) } }
             composable(Routes.FESTIVALS) { key(resets[Routes.FESTIVALS] ?: 0) { FestivalsScreen(nav) } }
@@ -152,15 +195,17 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
             .background(Color.White)
             .border(1.dp, Sanatan.Border)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(top = 6.dp, bottom = 8.dp, start = 4.dp, end = 4.dp),
+            .padding(top = 6.dp, bottom = 6.dp, start = 4.dp, end = 4.dp),
     ) {
+        val reduced = LocalReducedMotion.current
         for (t in tabs) {
             val selected = activeTab == t.route
+            val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             Column(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
-                    .clickable {
+                    .clickable(interactionSource = press, indication = null, role = androidx.compose.ui.semantics.Role.Tab) {
                         if (selected) {
                             if (current != t.route) nav.popBackStack(t.route, inclusive = false)
                             onReset(t.route)
@@ -175,8 +220,17 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                val c = if (selected) Sanatan.Blue700 else Sanatan.Muted
-                Box(Modifier.padding(top = 2.dp)) { Icon(t.icon, null, tint = c, modifier = Modifier.size(22.dp)) }
+                // Selected tab: a soft blue pill grows behind the icon; colours ease between states.
+                val c by androidx.compose.animation.animateColorAsState(if (selected) Sanatan.Blue700 else Sanatan.Muted, Motion.medium(reduced), label = "tabColor")
+                val pill by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, Motion.medium(reduced), label = "tabPill")
+                Box(Modifier.pressScale(press, 0.92f).size(width = 56.dp, height = 30.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.matchParentSize().graphicsLayer { alpha = pill; scaleX = 0.6f + 0.4f * pill }
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(15.dp)).background(Sanatan.Blue50),
+                    )
+                    Icon(t.icon, null, tint = c, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.height(2.dp))
                 // Tab labels stay near normal size (system bars do the same) and never get cut: smaller text, one line.
                 val d = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.0f))) {

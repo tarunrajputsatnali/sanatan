@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.go
+import org.sanatan.app.ui.back
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -103,11 +105,11 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
     val f = LocalFormat.current
     val str = f.str
     val now = today()
-    var last by remember { mutableStateOf(initial.lastStart ?: now) }
-    var cycle by remember { mutableIntStateOf(initial.cycleLength) }
-    var period by remember { mutableIntStateOf(initial.periodLength) }
-    var remind by remember { mutableStateOf(initial.remind) }
-    var before by remember { mutableIntStateOf(initial.remindDaysBefore) }
+    var last by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = LocalDateSaver) { mutableStateOf(initial.lastStart ?: now) }
+    var cycle by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(initial.cycleLength) }
+    var period by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(initial.periodLength) }
+    var remind by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initial.remind) }
+    var before by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(initial.remindDaysBefore) }
     var picking by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -175,15 +177,15 @@ fun CycleLogScreen(nav: NavController) {
     val now = today()
     var picking by remember { mutableStateOf(false) }
     var done by remember { mutableStateOf(false) }
-    fun log(d: LocalDate) = scope.launch {
+    fun log(d: LocalDate) = if (done) null else scope.launch {
         a.cycle.logStart(d)
         androidx.core.app.NotificationManagerCompat.from(ctx).cancel(CycleReminder.CHECK_NOTIFICATION_ID)
         CycleReminder.reschedule(ctx)
         done = true
     }
-    Page {
+    Page(Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(str.cycleLogTitle, onBack = { nav.popBackStack() })
+            TopBar(str.cycleLogTitle, onBack = { nav.back() })
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(24.dp))
                 IconBadge(Icons.Outlined.WaterDrop, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 64.dp)
@@ -191,7 +193,7 @@ fun CycleLogScreen(nav: NavController) {
                 if (done) {
                     Text(str.cycleLogged, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(24.dp))
-                    PrimaryButton(str.ok, onClick = { nav.popBackStack() }, modifier = Modifier.fillMaxWidth())
+                    PrimaryButton(str.ok, onClick = { nav.back() }, modifier = Modifier.fillMaxWidth())
                 } else {
                     Text(str.cycleLogAsk, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(8.dp))
@@ -202,7 +204,7 @@ fun CycleLogScreen(nav: NavController) {
                     PrimaryButton(str.cycleLogOther, onClick = { picking = true }, modifier = Modifier.fillMaxWidth(), light = true)
                     TextButton(onClick = {
                         androidx.core.app.NotificationManagerCompat.from(ctx).cancel(CycleReminder.CHECK_NOTIFICATION_ID)
-                        nav.popBackStack()
+                        nav.back()
                     }) { Text(str.cycleCheckNotYet) }
                 }
             }
@@ -257,12 +259,13 @@ fun CycleSetupScreen(nav: NavController) {
     val scope = rememberCoroutineScope()
     val str = LocalFormat.current.str
     val current by a.cycle.settings.collectAsStateWithLifecycle<CycleSettings?>(initialValue = null)
-    Page {
+    var saving by remember { mutableStateOf(false) }
+    Page(Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(str.cycleTitle, onBack = { nav.popBackStack() })
+            TopBar(str.cycleTitle, onBack = { nav.back() })
             val c = current ?: return@Column
             CycleSetupForm(c, str.save, onSave = { s ->
-                scope.launch { a.cycle.save(s); CycleReminder.reschedule(ctx); nav.popBackStack() }
+                if (!saving) { saving = true; scope.launch { a.cycle.save(s); CycleReminder.reschedule(ctx); nav.popBackStack() } }
             })
         }
     }
@@ -285,13 +288,13 @@ fun CycleSettingsCard(nav: NavController) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(str.cycleTitle, style = MaterialTheme.typography.titleSmall)
-                Text(if (s.active) str.cycleSummary(f.num(s.cycleLength), f.num(s.periodLength)) else str.cycleOffSummary,
+                Text(if (s.active) str.cycleSummary(f.num(s.effectiveCycle), f.num(s.periodLength)) else str.cycleOffSummary,
                     style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
             }
         }
         Spacer(Modifier.height(10.dp))
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            PrimaryButton(if (s.active) str.cycleEdit else str.cycleSetUp, onClick = { nav.navigate(CYCLE_SETUP_ROUTE) }, light = true)
+            PrimaryButton(if (s.active) str.cycleEdit else str.cycleSetUp, onClick = { nav.go(CYCLE_SETUP_ROUTE) }, light = true)
             if (s.active) TextButton(onClick = { confirmOff = true }) { Text(str.cycleTurnOff, color = Sanatan.Sunday) }
         }
         Spacer(Modifier.height(6.dp))
@@ -348,7 +351,7 @@ fun CycleList(nav: NavController, today: LocalDate) {
             Spacer(Modifier.height(14.dp))
             Text(str.cycleNotSet, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, textAlign = TextAlign.Center)
             Spacer(Modifier.height(18.dp))
-            PrimaryButton(str.cycleSetUp, onClick = { nav.navigate(CYCLE_SETUP_ROUTE) })
+            PrimaryButton(str.cycleSetUp, onClick = { nav.go(CYCLE_SETUP_ROUTE) })
         }
         return
     }
@@ -361,7 +364,7 @@ fun CycleList(nav: NavController, today: LocalDate) {
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 PrimaryButton(str.cycleStartedToday, onClick = { log(today) }, light = true)
                 PrimaryButton(str.cycleLogStart, onClick = { picking = true }, light = true)
-                TextButton(onClick = { nav.navigate(CYCLE_SETUP_ROUTE) }) { Text(str.cycleEdit) }
+                TextButton(onClick = { nav.go(CYCLE_SETUP_ROUTE) }) { Text(str.cycleEdit) }
             }
             if (saved) Text(str.cycleStartedSaved, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(10.dp))

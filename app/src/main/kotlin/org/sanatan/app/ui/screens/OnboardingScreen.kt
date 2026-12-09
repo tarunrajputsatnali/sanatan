@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,9 +49,27 @@ fun OnboardingScreen() {
     val scope = rememberCoroutineScope()
     var step by rememberSaveable { mutableIntStateOf(0) }
     fun finish() = scope.launch { a.settings.setOnboarded() }
+    // System back goes to the previous step instead of leaving the app half set up.
+    androidx.activity.compose.BackHandler(enabled = step > 0) { step = if (step == 4) 3 else step - 1 }
 
+    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     Page(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-        when (step) {
+        // Steps slide forward and back like pages, with a short fade.
+        androidx.compose.animation.AnimatedContent(
+            targetState = step,
+            transitionSpec = {
+                if (reduced) (androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None)
+                else {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(org.sanatan.app.ui.Motion.SLOW, easing = org.sanatan.app.ui.Motion.Decelerate)) { it * dir / 4 } +
+                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(org.sanatan.app.ui.Motion.MEDIUM, 60)))
+                        .togetherWith(androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(org.sanatan.app.ui.Motion.SLOW, easing = org.sanatan.app.ui.Motion.Decelerate)) { -it * dir / 4 } +
+                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(org.sanatan.app.ui.Motion.FAST)))
+                }
+            },
+            label = "onboarding",
+        ) { st ->
+        when (st) {
             0 -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 LotusMark(size = 72.dp, color = Sanatan.Blue600)
                 Spacer(Modifier.height(16.dp))
@@ -108,6 +127,7 @@ fun OnboardingScreen() {
                     }
                 }, onSkip = { finish() })
             }
+        }
         }
     }
 }
