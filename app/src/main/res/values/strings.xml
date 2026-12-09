@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Calendar Udaya</string>
+    <string name="app_name">Calendar Uday</string>
     <string name="channel_reminders">Festival and vrat reminders</string>
     <string name="channel_daily">Daily Panchang and festival alerts</string>
     <string name="channel_alarms">Reminder alarms</string>

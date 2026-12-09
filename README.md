@@ -1,4 +1,4 @@
-# Calendar Udaya (कैलेंडर उदय)
+# Calendar Uday (कैलेंडर उदय)
 
 *A little more meaning in every day.* (हर दिन में थोड़ा और अर्थ।)
 

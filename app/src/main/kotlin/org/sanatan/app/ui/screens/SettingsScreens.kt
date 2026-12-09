@@ -15,6 +15,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -180,8 +181,18 @@ fun SettingsScreen(nav: NavController) {
             CycleSettingsCard(nav)
             Spacer(Modifier.height(10.dp))
             ExpandableCard(title = f.str.about, icon = Icons.Outlined.Info, subtitle = (if (f.lang == Lang.HI) "संस्करण " else "Version ") + versionName(ctx)) {
-                Text(f.str.appName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(f.str.tagline, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // The app icon, as on the home screen.
+                    Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(
+                        androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF2563EB), androidx.compose.ui.graphics.Color(0xFF1D4ED8))))) {
+                        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(org.sanatan.app.R.drawable.ic_launcher_foreground), null, modifier = Modifier.size(52.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(f.str.appName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(f.str.tagline, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                    }
+                }
                 Spacer(Modifier.height(10.dp))
                 Text(f.str.aboutTagline, style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
                 Spacer(Modifier.height(12.dp))
