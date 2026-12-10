@@ -31,6 +31,9 @@ class FestivalDatesTest {
             "janmashtami" to "2027-08-25", "ganesh_chaturthi" to "2027-09-04", "vijayadashami" to "2027-10-09",
             "diwali" to "2027-10-29",
             "hindu_new_year" to "2027-04-07", "sharad_navratri" to "2027-09-30",
+            // Wrong before Dec 2026 (kala was sunrise/pradosh/midday); checked against Astrosage and Prokerala, New Delhi.
+            "radha_ashtami" to "2027-09-08", "sarva_pitru_amavasya" to "2027-09-29", "maha_navami" to "2027-10-08",
+            "sharad_purnima" to "2027-10-14",
         ),
     )
 
