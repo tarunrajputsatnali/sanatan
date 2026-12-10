@@ -5,6 +5,19 @@ plugins {
     kotlin("plugin.serialization")
 }
 
+// Release signing: read from environment variables (GitHub Actions secrets) or from Gradle properties in
+// ~/.gradle/gradle.properties on the developer's PC. The keystore and its passwords are never in this repository.
+fun secret(name: String): String? =
+    System.getenv(name)?.takeIf { it.isNotBlank() } ?: (project.findProperty(name) as String?)?.takeIf { it.isNotBlank() }
+
+val releaseKeystore = secret("SANATAN_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+
+// Every CI build gets a higher versionCode (Play Store needs this): the GitHub Actions run number plus an offset.
+// Local builds use VERSION_CODE when set, otherwise 1 (do not upload local builds to Play without setting it).
+val appVersionCode = (System.getenv("VERSION_CODE") ?: System.getenv("GITHUB_RUN_NUMBER")?.let { (it.toInt() + 100).toString() })
+    ?.toIntOrNull() ?: 1
+val appVersionName = (project.findProperty("sanatan.versionName") as String?) ?: "1.0.0"
+
 android {
     namespace = "org.sanatan.app"
     compileSdk = 36
@@ -13,8 +26,17 @@ android {
         applicationId = "org.sanatan.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) create("release") {
+            storeFile = releaseKeystore
+            storePassword = secret("SANATAN_KEYSTORE_PASSWORD")
+            keyAlias = secret("SANATAN_KEY_ALIAS") ?: "sanatan"
+            keyPassword = secret("SANATAN_KEY_PASSWORD") ?: secret("SANATAN_KEYSTORE_PASSWORD")
+        }
     }
 
     buildTypes {
@@ -22,8 +44,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key until a release key is set up, so the APK installs.
-            signingConfig = signingConfigs.getByName("debug")
+            // The permanent release key when it is available; otherwise (e.g. a pull request from a fork,
+            // with no secrets) the debug key, so the APK still installs for testing. Never upload those to Play.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
