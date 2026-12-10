@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import org.sanatan.app.ui.components.Chip
@@ -106,7 +107,7 @@ private val AlertSaver = androidx.compose.runtime.saveable.Saver<org.sanatan.app
  * Add Event (from the + button, or a day on the Calendar) or edit one: Event name *, Date *, Repeat, notes, then
  * "Reminder & Alarm": Set Reminder and Set Alarm, both collapsed and empty until chosen. At least one is required.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?) {
     val a = app()
@@ -151,6 +152,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
     }
 
     var picking by remember { mutableStateOf(false) }
+    var repeatOpen by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     fun save() {
@@ -219,12 +221,18 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                     modifier = Modifier.padding(start = 4.dp, top = 6.dp))
 
 
-                SectionTitle(str.whenToRepeat)
-                // One scrollable row of chips keeps the form short; the chosen repeat is spelled out below.
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip(str.repeatNever, repeat == Repeat.NEVER, { repeat = Repeat.NEVER })
-                    for (r in listOf(Repeat.DAILY, Repeat.WEEKDAYS, Repeat.WEEKLY, Repeat.BIWEEKLY, Repeat.MONTHLY, Repeat.QUARTERLY, Repeat.HALF_YEARLY, Repeat.YEARLY))
-                        Chip(str.repeatShort(r), repeat == r, { repeat = r })
+                Spacer(Modifier.height(16.dp))
+                // One tappable field showing the choice; it opens a sheet listing every option.
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White)
+                        .border(1.dp, Sanatan.Border, RoundedCornerShape(14.dp))
+                        .clickable { repeatOpen = true }.padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(str.whenToRepeat, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(if (repeat == Repeat.NEVER) str.repeatNever else str.repeatShort(repeat),
+                        style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
+                    androidx.compose.material3.Icon(Icons.Outlined.ExpandMore, null, tint = Sanatan.Blue600, modifier = Modifier.padding(start = 6.dp))
                 }
                 val repeatNote = str.repeatDetail(repeat, f.weekday(date), f.num(date.day),
                     "${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]}").ifEmpty { null }
@@ -244,6 +252,25 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                 PrimaryButton(str.save, onClick = { save() }, modifier = Modifier.fillMaxWidth())
             }
         }
+    }
+
+    if (repeatOpen) androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = { repeatOpen = false }, containerColor = Color.White,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Text(str.whenToRepeat, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+        for (r in listOf(Repeat.NEVER, Repeat.DAILY, Repeat.WEEKDAYS, Repeat.WEEKLY, Repeat.BIWEEKLY, Repeat.MONTHLY, Repeat.QUARTERLY, Repeat.HALF_YEARLY, Repeat.YEARLY)) {
+            Row(
+                Modifier.fillMaxWidth().clickable { repeat = r; repeatOpen = false }.padding(horizontal = 20.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(if (r == Repeat.NEVER) str.repeatNever else str.repeatShort(r), style = MaterialTheme.typography.bodyLarge,
+                    color = if (r == repeat) Sanatan.Blue700 else Color.Unspecified,
+                    fontWeight = if (r == repeat) androidx.compose.ui.text.font.FontWeight.SemiBold else null, modifier = Modifier.weight(1f))
+                if (r == repeat) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Check, null, tint = Sanatan.Blue600)
+            }
+        }
+        Spacer(Modifier.height(24.dp))
     }
 
     if (picking) {
