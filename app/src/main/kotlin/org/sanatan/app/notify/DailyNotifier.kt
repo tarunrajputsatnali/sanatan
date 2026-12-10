@@ -21,6 +21,7 @@ import org.sanatan.app.MainActivity
 import org.sanatan.app.R
 import org.sanatan.app.SanatanApp
 import org.sanatan.app.ui.Format
+import org.sanatan.app.ui.Routes
 import org.sanatan.core.festival.Greetings
 import org.sanatan.core.i18n.Lang
 import kotlin.time.Clock
@@ -84,7 +85,7 @@ object DailyNotifier {
     }
 
     /**
-     * "Good Morning Lu! Happy Diwali! 🙏" / "Check today's day, auspicious timings and more."
+     * "Good Morning Lu! Happy Diwali! 🙏" / "Check today's day, auspicious timings and more." / "Plan your day: add your events."
      * [festival] null on ordinary days. Hindi needs native review.
      */
     fun message(lang: Lang, name: String, festival: String?): Pair<String, String> {
@@ -92,15 +93,15 @@ object DailyNotifier {
         return if (lang == Lang.HI) {
             val hello = if (n.isEmpty()) "सुप्रभात!" else "सुप्रभात $n!"
             val title = if (festival != null) "$hello $festival की शुभकामनाएँ! 🙏" else "$hello 🙏"
-            title to "आज का दिन, शुभ मुहूर्त और बहुत कुछ देखें।"
+            title to "आज का दिन, शुभ मुहूर्त और बहुत कुछ देखें।\nअपने दिन की योजना बनाएँ: अपने इवेंट जोड़ें।"
         } else {
             val hello = if (n.isEmpty()) "Good Morning!" else "Good Morning $n!"
             val title = if (festival != null) "$hello Happy $festival! 🙏" else "$hello 🙏"
-            title to "Check today's day, auspicious timings and more."
+            title to "Check today's day, auspicious timings and more.\nPlan your day: add your events."
         }
     }
 
-    fun post(context: Context, id: Int, title: String, body: String, route: String?) {
+    fun post(context: Context, id: Int, title: String, body: String, route: String?, addEventAction: Pair<String, String>? = null) {
         if (!ReminderScheduler.canNotify(context)) return
         ensureChannel(context)
         val open = PendingIntent.getActivity(
@@ -115,6 +116,16 @@ object DailyNotifier {
             .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(open)
             .setAutoCancel(true)
+            .apply {
+                if (addEventAction != null) {
+                    val add = PendingIntent.getActivity(
+                        context, id + 1, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, addEventAction.first)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    addAction(0, addEventAction.second, add)
+                }
+            }
             .build()
         @Suppress("MissingPermission")
         androidx.core.app.NotificationManagerCompat.from(context).notify(id, n)
@@ -129,8 +140,8 @@ object DailyNotifier {
         val minutes = local.hour * 60 + local.minute
         if (s.morningOn && minutes in s.morningMin - 5..s.morningMin + 3 * 60) {
             val (t, b) = morning(context, now)
-            // Opens the app on the Calendar, today selected.
-            post(context, ID, t, b, null)
+            // Tap opens the Calendar on today; the "Add event" button opens Add Event for today.
+            post(context, ID, t, b, null, addEventAction = Routes.addEvent(local.date) to (if (s.lang == Lang.HI) "इवेंट जोड़ें" else "Add event"))
         }
         reschedule(context)
     }
