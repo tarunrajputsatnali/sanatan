@@ -102,7 +102,8 @@ fun FestivalsScreen(nav: NavController) {
     val s = LocalSettings.current
     val f = LocalFormat.current
     val today = todayIn(s.place.timeZone)
-    var filter by rememberSaveable { mutableIntStateOf(0) }
+    var filter by rememberSaveable { mutableIntStateOf(0) } // 0 all, 1 cycle, 2 my events, 3 special days
+    var sub by rememberSaveable { mutableIntStateOf(1) } // inside special days: 1 festivals ... 6 monthly vrats
     var query by rememberSaveable { mutableStateOf("") }
     val list by produceState<List<Observance>?>(null, s.place, today) {
         // Merged by key: a period running over New Year (Panchak) is in both years, and a repeated key crashes the list.
@@ -127,25 +128,32 @@ fun FestivalsScreen(nav: NavController) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             )
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Filter ids: 0 all, 1 festivals, 2 vrats, 3 jayantis, 4 national, 5 Hindu months, 6 my events, 7 cycle (only when on).
-                val labels = listOf(f.str.all, f.str.festivalsFilter, f.str.vrats, f.str.jayantis, f.str.national, f.str.periods, f.str.myEvents, f.str.cycleChip)
-                val order = if (cycleOn) listOf(0, 6, 7, 1, 2, 3, 4, 5) else listOf(0, 6, 1, 2, 3, 4, 5)
-                for (i in order) Chip(labels[i], filter == i, { filter = i }, rose = i == 7)
+                // Four filters: All, Cycle (only when on), My events, and Special days.
+                val labels = listOf(f.str.all, f.str.cycleChip, f.str.myEvents, f.str.specialDays)
+                val order = if (cycleOn) listOf(0, 1, 2, 3) else listOf(0, 2, 3)
+                for (i in order) Chip(labels[i], filter == i, { filter = i }, rose = i == 1)
             }
-            if (filter == 6) { MyEventsList(nav, query, today); return@Column }
-            if (filter == 7) { CycleList(nav, today); return@Column }
+            // Special days: festivals, vrats, jayantis, national and global days, Hindu months, and the monthly vrats (Ekadashi, Purnima ...).
+            if (filter == 3) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val subs = listOf(1 to f.str.festivalsFilter, 2 to f.str.vrats, 3 to f.str.jayantis, 4 to f.str.national, 5 to f.str.periods, 6 to f.str.monthlyVrats)
+                for ((id, label) in subs) Chip(label, sub == id, { sub = id })
+            }
+            if (filter == 2) { MyEventsList(nav, query, today); return@Column }
+            if (filter == 1 && cycleOn) { CycleList(nav, today); return@Column }
             val all = list
             if (all == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(6, 2) }; return@Column }
             // Filtering and grouping run again only when the list, filter or search text change.
-            val grouped = remember(all, filter, query) {
+            val grouped = remember(all, filter, sub, query) {
             val q = query.trim().lowercase()
             val shown = all.filter { o ->
-                val catOk = when (filter) {
+                val monthly = QUICK.map { it.id }.toSet()
+                val catOk = when (if (filter == 3) sub else 0) {
                     1 -> o.category == Category.FESTIVAL || o.category == Category.SANKRANTI
                     2 -> o.category == Category.VRAT
                     3 -> o.category == Category.JAYANTI
                     4 -> o.category == Category.GREGORIAN
                     5 -> o.category == Category.PERIOD
+                    6 -> o.id in monthly && !o.minor
                     else -> o.recurring?.name != "PANCHAK"
                 }
                 catOk && (q.isEmpty() || o.nameEn.lowercase().contains(q) || o.nameHi.contains(query.trim()))

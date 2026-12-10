@@ -59,7 +59,8 @@ data class AppSettings(
     val cycleAllowed get() = gender != Gender.MALE
     fun notifies(t: NotifyType) = t !in notifyOff
     /** The on-the-day notification (good morning, today's days and Muhurat). */
-    val morningOn get() = notifies(NotifyType.MORNING)
+    // Always on: the setting to turn it off was removed. "Allow notifications" (the phone's own switch) turns everything off.
+    val morningOn get() = true
 }
 
 enum class Gender { FEMALE, MALE, OTHER }

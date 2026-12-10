@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -207,7 +208,12 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
         Modifier
             .fillMaxWidth()
             .background(Color.White)
-            .border(1.dp, Sanatan.Border)
+            // The bar's top line stops short of the raised + button, so it does not cross its white ring.
+            .drawBehind {
+                val gap = 36.dp.toPx(); val mid = size.width / 2; val w = 1.dp.toPx()
+                drawRect(Sanatan.Border, topLeft = androidx.compose.ui.geometry.Offset(0f, 0f), size = androidx.compose.ui.geometry.Size(mid - gap, w))
+                drawRect(Sanatan.Border, topLeft = androidx.compose.ui.geometry.Offset(mid + gap, 0f), size = androidx.compose.ui.geometry.Size(size.width - mid - gap, w))
+            }
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(top = 6.dp, bottom = 6.dp, start = 4.dp, end = 4.dp),
     ) {

@@ -194,8 +194,8 @@ fun SettingsScreen(nav: NavController) {
 }
 
 /**
- * Advanced settings > Allow notifications: the phone's permission, and below it the one App Notification
- * (good morning, with a wish on big festivals): on or off, and its time.
+ * Advanced settings > Allow notifications: the phone's permission. The 7 AM App Notification has no switch of
+ * its own; turning off Allow notifications stops it with everything else.
  */
 @Composable
 fun AppNotificationsCard() {
@@ -204,7 +204,6 @@ fun AppNotificationsCard() {
     val s = LocalSettings.current
     val f = LocalFormat.current
     val scope = rememberCoroutineScope()
-    var picking by remember { mutableStateOf(false) }
     SCard {
         // Read again whenever the app comes back (the user may have changed it in system settings).
         val resumed = org.sanatan.app.ui.rememberResumeTick()
@@ -213,17 +212,6 @@ fun AppNotificationsCard() {
             if (it) AlertGate.ensure(ctx) {}
             else ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
         }
-        Divider()
-        WhenRow(Icons.Outlined.WbSunny, f.str.appNotifications, f.str.appNotificationsNote, s.morningOn, f.str.everyDayAt(clock(s.morningMin, f)),
-            onToggle = { on ->
-                val apply = { scope.launch { a.settings.setNotify(org.sanatan.app.data.NotifyType.MORNING, on); DailyNotifier.reschedule(ctx) } }
-                if (on) AlertGate.ensure(ctx) { apply() } else apply()
-            },
-            onPick = { picking = true })
-    }
-    if (picking) TimeDialog(s.morningMin, s.use24h, onDismiss = { picking = false }) { m ->
-        picking = false
-        scope.launch { a.settings.setMorningMin(m); DailyNotifier.reschedule(ctx) }
     }
 }
 

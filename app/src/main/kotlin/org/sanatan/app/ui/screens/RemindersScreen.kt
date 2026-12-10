@@ -84,9 +84,9 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
-private data class Quick(val id: String, val en: String, val hi: String)
+internal data class Quick(val id: String, val en: String, val hi: String)
 
-private val QUICK = listOf(
+internal val QUICK = listOf(
     Quick("ekadashi", "Ekadashi", "एकादशी"),
     Quick("purnima", "Purnima", "पूर्णिमा"),
     Quick("amavasya", "Amavasya", "अमावस्या"),
@@ -108,6 +108,8 @@ private class Entry(
     val reminder: Reminder? = null,
     val event: PersonalEvent? = null,
     val cycle: Boolean = false,
+    /** "Every Ekadashi" and the like: one tile for the whole series; [occasion] is the next one. */
+    val recurring: Boolean = false,
 )
 
 /** How far ahead the list goes: a full year. */
@@ -133,7 +135,8 @@ fun RemindersScreen(nav: NavController) {
     val cycle = cycleState?.takeIf { s.cycleAllowed }
     var filter by rememberSaveable { mutableIntStateOf(0) } // 0 all, 1 reminders, 2 alarms
     var editing by remember { mutableStateOf<Reminder?>(null) }
-    var adding by remember { mutableStateOf<Quick?>(null) }
+    var quickMenu by remember { mutableStateOf<Quick?>(null) }
+    var quickEdit by remember { mutableStateOf<Pair<Quick, AlertStyle>?>(null) }
     var editingCycle by remember { mutableStateOf(false) }
     val today = todayIn(s.place.timeZone)
 
@@ -143,8 +146,17 @@ fun RemindersScreen(nav: NavController) {
         val zone = TimeZone.of(s.place.timeZone)
         val hi = s.lang == Lang.HI
         val out = ArrayList<Entry>()
+        val everyIds = QUICK.map { it.id }.toSet()
+        val seenSeries = HashSet<String>()
         for (d in ReminderScheduler.upcoming(ctx, now)) if (d.at < until) {
             val r = d.reminder
+            if (r.targetId in everyIds) {
+                // A series (every Ekadashi, Purnima ...): one tile, for the next one coming.
+                if (!seenSeries.add(r.key)) continue
+                out += Entry("every-${r.key}", d.at, r.style, f.str.everyLabel(if (hi) r.nameHi else r.nameEn),
+                    d.observance.date, r.offset, r.minutes, reminder = r, recurring = true)
+                continue
+            }
             out += Entry("${d.observance.key}#${r.style}", d.at, r.style, if (hi) d.observance.nameHi else d.observance.nameEn,
                 d.observance.date, r.offset, r.minutes, reminder = r)
         }
@@ -176,6 +188,28 @@ fun RemindersScreen(nav: NavController) {
                     Text(f.str.reminders, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(top = 12.dp))
                     Text(f.str.remindersTabIntro, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+                }
+            }
+            // Quick add sits at the top, so adding several needs no scrolling past the list.
+            item(key = "quick") {
+                Column {
+                    SectionTitle(f.str.quickAdd)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (q in QUICK) {
+                            Chip(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), list.any { it.targetId == q.id }, { quickMenu = q })
+                        }
+                    }
+                    // A cycle reminder switched off can be turned on again from here.
+                    val c = cycle
+                    if (c != null && c.active && !c.remind) {
+                        Spacer(Modifier.height(8.dp))
+                        Chip(f.str.cycleAlertName, false, { editingCycle = true }, rose = true)
+                    }
+                }
+            }
+            item(key = "filters") {
+                Column {
+                    Spacer(Modifier.height(16.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val nR = all?.count { it.style == AlertStyle.NOTIFY } ?: 0
                         val nA = all?.count { it.style == AlertStyle.REMIND } ?: 0
@@ -219,25 +253,6 @@ fun RemindersScreen(nav: NavController) {
                     OffTile(r) { editing = r }
                 }
             }
-            item(key = "quick") {
-                Column {
-                    SectionTitle(f.str.quickAdd)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (q in QUICK) {
-                            val existing = list.firstOrNull { it.targetId == q.id }
-                            Chip(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), existing != null, {
-                                if (existing != null) editing = existing else adding = q
-                            })
-                        }
-                    }
-                    // A cycle reminder switched off can be turned on again from here.
-                    val c = cycle
-                    if (c != null && c.active && !c.remind) {
-                        Spacer(Modifier.height(8.dp))
-                        Chip(f.str.cycleAlertName, false, { editingCycle = true }, rose = true)
-                    }
-                }
-            }
         }
     }
 
@@ -257,17 +272,55 @@ fun RemindersScreen(nav: NavController) {
             },
         )
     }
-    adding?.let { q ->
-        val base = Reminder.new(q.id, q.en, q.hi, AlertStyle.NOTIFY)
-        AlertEditDialog(
-            title = f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), style = base.style, offset = base.offset, minutes = base.minutes,
-            onDismiss = { adding = null },
-            onSave = { st, o, min ->
-                adding = null
-                AlertGate.ensure(ctx, alarm = st == AlertStyle.REMIND) {
-                    scope.launch { a.reminders.upsert(base.copy(style = st, dayOffset = o, atMinutes = min)); ReminderScheduler.reschedule(ctx) }
+    // Quick add: a reminder, an alarm, or both, for every one of them.
+    quickMenu?.let { q ->
+        val name = f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en)
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { quickMenu = null },
+            title = { Text(name) },
+            text = {
+                Column {
+                    Text(f.str.quickAddNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                    for (style in listOf(AlertStyle.NOTIFY, AlertStyle.REMIND)) {
+                        val ex = list.firstOrNull { it.targetId == q.id && it.style == style }
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (ex != null) Sanatan.Blue50 else Color.White)
+                                .border(1.dp, if (ex != null) Sanatan.Blue50 else Sanatan.Border, RoundedCornerShape(14.dp))
+                                .clickable { quickEdit = q to style; quickMenu = null }.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(alertIcon(style), null, tint = Sanatan.Blue700, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(if (style == AlertStyle.NOTIFY) f.str.reminderLabel else f.str.alarmLabel, style = MaterialTheme.typography.titleSmall)
+                                Text(if (ex != null) alertWhenLabel(ex.offset, ex.minutes, f) else f.str.off,
+                                    style = MaterialTheme.typography.bodySmall, color = if (ex != null) Sanatan.Blue700 else Sanatan.Muted)
+                            }
+                        }
+                    }
                 }
             },
+            confirmButton = { TextButton(onClick = { quickMenu = null }) { Text(f.str.done) } },
+            containerColor = Color.White,
+        )
+    }
+    quickEdit?.let { (q, style) ->
+        val existing = list.firstOrNull { it.targetId == q.id && it.style == style }
+        val base = existing ?: Reminder.new(q.id, q.en, q.hi, style)
+        AlertEditDialog(
+            title = f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), style = style, offset = base.offset, minutes = base.minutes,
+            onDismiss = { quickEdit = null; quickMenu = q },
+            onSave = { st, o, min ->
+                quickEdit = null; quickMenu = q
+                AlertGate.ensure(ctx, alarm = st == AlertStyle.REMIND) {
+                    scope.launch { a.reminders.replace(base, base.copy(style = st, dayOffset = o, atMinutes = min, enabled = true)); ReminderScheduler.reschedule(ctx) }
+                }
+            },
+            onRemove = if (existing == null) null else ({
+                quickEdit = null; quickMenu = q
+                scope.launch { a.reminders.remove(existing); ReminderScheduler.reschedule(ctx) }
+            }),
         )
     }
     val c = cycle
@@ -338,7 +391,9 @@ private fun AlertTile(e: Entry, zone: TimeZone, modifier: Modifier = Modifier, o
             }
             Text(alertWhenLabel(e.offset, e.minutes, f), style = MaterialTheme.typography.bodySmall,
                 color = if (alarm) Sanatan.Blue700 else Sanatan.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (e.offset != 0 && !e.cycle) Text(f.str.forDate(f.shortDate(e.occasion)), style = MaterialTheme.typography.bodySmall,
+            if (e.recurring) Text(f.str.nextOn(f.shortDate(e.occasion)), style = MaterialTheme.typography.bodySmall,
+                color = Sanatan.Muted, maxLines = 1)
+            else if (e.offset != 0 && !e.cycle) Text(f.str.forDate(f.shortDate(e.occasion)), style = MaterialTheme.typography.bodySmall,
                 color = Sanatan.Muted, maxLines = 1)
         }
         Spacer(Modifier.width(8.dp))

@@ -126,6 +126,17 @@ fun CalendarScreen(nav: NavController) {
     val cycleState by a.cycle.settings.collectAsStateWithLifecycle(initialValue = null)
     val cycle = cycleState?.takeIf { s.cycleAllowed }
     val selCycle = remember(cycle, sel) { cycle?.periods(sel, sel)?.firstOrNull() }
+    // Quick Add series with an alert on (every Ekadashi, Purnima ...), marked in their own colours.
+    val reminders by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
+    val quickIds = remember(reminders) { reminders.filter { it.enabled }.map { it.targetId }.filter { id -> QUICK.any { it.id == id } }.toSet() }
+    val quickMarks by androidx.compose.runtime.produceState(emptyList<Mark>(), s.place, quickIds, year, month, f.lang) {
+        if (quickIds.isEmpty()) { value = emptyList(); return@produceState }
+        val years = setOf(year) + (if (month == 1) setOf(year - 1) else emptySet()) + (if (month == 12) setOf(year + 1) else emptySet())
+        val obs = years.flatMap { a.panchang.observances(s.place, it) }.filter { it.id in quickIds && !it.minor }.groupBy { it.id }
+        value = QUICK.filter { it.id in obs }.map { q ->
+            Mark(if (f.lang == org.sanatan.core.i18n.Lang.HI) q.hi else q.en, MarkColors.forQuick(q.id), obs.getValue(q.id).map { it.date }.toSet())
+        }
+    }
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     var direction by remember { mutableIntStateOf(1) }
 
@@ -197,9 +208,18 @@ fun CalendarScreen(nav: NavController) {
                             generateSequence(r.start) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it <= r.end }.toList()
                         }?.toSet() ?: emptySet()
                     }
+                    // Quick Add series and repeating personal events: a colour each, only those with a day this month.
+                    val marks = remember(quickMarks, events, ym) {
+                        (quickMarks + events.filter { it.repeat != org.sanatan.core.events.Repeat.NEVER }
+                            .map { e -> Mark(e.name, MarkColors.forEvent(e.id), e.occurrences(start, end).toSet()) })
+                            .map { m -> Mark(m.label, m.color, m.dates.filter { it in start..end }.toSet()) }.filter { it.dates.isNotEmpty() }
+                    }
+                    val markColors = remember(marks) {
+                        buildMap<LocalDate, Color> { for (m in marks) for (d in m.dates) putIfAbsent(d, m.color) }
+                    }
                     Column {
-                        MonthGrid(list.map { c -> if (c.date in eventDays) c.copy(hasObservance = true) else c }, today, sel, cycleDays) { selected = it.toString() }
-                        if (cycleDays.isNotEmpty()) CycleLegend()
+                        MonthGrid(list.map { c -> if (c.date in eventDays) c.copy(hasObservance = true) else c }, today, sel, cycleDays, markColors) { selected = it.toString() }
+                        if (cycleDays.isNotEmpty() || marks.isNotEmpty()) CalendarLegend(cycleDays.isNotEmpty(), marks)
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -236,18 +256,30 @@ private fun plainMonth(year: Int, month: Int): List<MonthCell> =
     generateSequence(LocalDate(year, month, 1)) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it.month.number == month }
         .map { MonthCell(it, null, false) }.toList()
 
+/** What the coloured days mean: the pink cycle days, and each Quick Add series or repeating event with its colour. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun CycleLegend() {
+private fun CalendarLegend(cycle: Boolean, marks: List<Mark>) {
     val f = LocalFormat.current
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(CycleColors.RoseDay))
-        Spacer(Modifier.width(5.dp))
-        Text(f.str.cycleChip, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+    FlowRow(
+        Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        if (cycle) Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(CycleColors.RoseDay))
+            Spacer(Modifier.width(5.dp))
+            Text(f.str.cycleChip, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+        }
+        for (m in marks) Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(m.color))
+            Spacer(Modifier.width(5.dp))
+            Text(m.label, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, maxLines = 1)
+        }
     }
 }
 
 @Composable
-private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalDate, cycleDays: Set<LocalDate> = emptySet(), onPick: (LocalDate) -> Unit) {
+private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalDate, cycleDays: Set<LocalDate> = emptySet(), marks: Map<LocalDate, Color> = emptyMap(), onPick: (LocalDate) -> Unit) {
     val f = LocalFormat.current
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     val lead = cells.first().date.dayOfWeek.isoDayNumber % 7
@@ -270,7 +302,8 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                         Column(
                             Modifier.fillMaxSize().pressScale(press, 0.94f).clip(shape)
                                 .then(if (isToday) Modifier.background(Sanatan.Blue50)
-                                    else if (c.date in cycleDays) Modifier.background(CycleColors.RoseDay) else Modifier)
+                                    else if (c.date in cycleDays) Modifier.background(CycleColors.RoseDay)
+                                    else marks[c.date]?.let { Modifier.background(it.copy(alpha = 0.16f)) } ?: Modifier)
                                 .drawBehind {
                                     if (selA > 0f) {
                                         val k = 0.85f + 0.15f * selA
@@ -294,7 +327,8 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                                 color = if (isSel) Sanatan.Blue100 else if (t?.inPaksha == 15) Sanatan.Blue600 else Sanatan.Muted,
                                 fontWeight = if (t?.inPaksha == 15) FontWeight.SemiBold else FontWeight.Normal, style = MaterialTheme.typography.labelSmall)
                             Spacer(Modifier.height(2.dp))
-                            Dot(if (c.hasObservance) (if (isSel) Color(0xFFE0ECFF) else Sanatan.Blue400) else Color.Transparent, 5.dp)
+                            val mark = marks[c.date]
+                            Dot(if (c.hasObservance || mark != null) (if (isSel) Color(0xFFE0ECFF) else mark ?: Sanatan.Blue400) else Color.Transparent, 5.dp)
                         }
                     }
                 }
