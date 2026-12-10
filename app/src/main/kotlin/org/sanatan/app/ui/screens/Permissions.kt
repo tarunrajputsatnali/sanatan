@@ -38,7 +38,9 @@ fun canExactAlarm(ctx: Context): Boolean =
 
 fun openExactAlarmSettings(ctx: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")))
+        // Some phones lack this settings page: fall back to the app's own settings page.
+        runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))) }
+            .recoverCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) }
     }
 }
 
