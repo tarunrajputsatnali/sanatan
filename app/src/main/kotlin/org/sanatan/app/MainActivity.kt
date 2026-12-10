@@ -60,8 +60,8 @@ class MainActivity : ComponentActivity() {
             // Posts this morning's App Notification.
             "daily" -> runBlocking {
                 val now = kotlin.time.Clock.System.now()
-                val (mt, mb) = org.sanatan.app.notify.DailyNotifier.morning(a, now)
-                org.sanatan.app.notify.DailyNotifier.post(a, 7001, mt, mb, null)
+                val (mt, mb, route) = org.sanatan.app.notify.DailyNotifier.morning(a, now)
+                org.sanatan.app.notify.DailyNotifier.post(a, 7001, mt, mb, route)
             }
             // Shows the full-screen reminder alarm.
             "alarm" -> {

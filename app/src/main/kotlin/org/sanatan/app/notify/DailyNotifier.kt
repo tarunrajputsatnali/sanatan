@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
@@ -29,9 +30,9 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * The one App Notification, no setup needed: every morning (default 7 AM)
- * "Good Morning <Name>! Happy <Festival>!" on a famous festival, else "Good Morning <Name>!",
- * with a line inviting the user to open the app. The time and on/off are in Settings, Advanced settings.
+ * The App Notifications, no setup needed: one every morning (default 7 AM), two kinds on alternate days.
+ * Panchang: "Good Morning <Name>! Happy <Festival>!" (famous festivals only), tap opens today's Panchang.
+ * Plan: "Good Morning <Name>! Plan your day", tap opens Add Event. The time and on/off are in Settings, Advanced settings.
  * One alarm is kept set: the next morning in the city's time zone.
  */
 object DailyNotifier {
@@ -74,18 +75,32 @@ object DailyNotifier {
 
     private const val EXTRA_SLOT = "slot"
 
-    /** Title and text of the morning App Notification for the day of [now]. */
-    suspend fun morning(context: Context, now: Instant): Pair<String, String> {
+    /** The two App Notifications, sent one per morning on alternate days. */
+    enum class Kind { PANCHANG, PLAN }
+
+    /**
+     * Which one goes out on [date]: they take turns day by day, and a famous festival always gets the
+     * Panchang one, so the wish is never skipped.
+     */
+    fun kindFor(date: LocalDate, festivalDay: Boolean): Kind =
+        if (festivalDay || date.toEpochDays().toLong() % 2 == 0L) Kind.PANCHANG else Kind.PLAN
+
+    /** Title, text and the screen a tap opens for the morning App Notification on the day of [now]. */
+    suspend fun morning(context: Context, now: Instant): Triple<String, String, String> {
         val app = context.applicationContext as SanatanApp
         val s = app.settings.current()
         val f = Format(s)
         val today = now.toLocalDateTime(f.zone).date
         val wish = Greetings.forDay(app.panchang.allOn(s.place, today), today)
-        return message(s.lang, s.name, wish?.let { if (s.lang == Lang.HI) it.hi else it.en })
+        return when (kindFor(today, wish != null)) {
+            // Opens today's Panchang (with its Muhurat), on top of the Calendar.
+            Kind.PANCHANG -> message(s.lang, s.name, wish?.let { if (s.lang == Lang.HI) it.hi else it.en }).let { Triple(it.first, it.second, Routes.day(today)) }
+            Kind.PLAN -> plan(s.lang, s.name).let { Triple(it.first, it.second, Routes.addEvent(today)) }
+        }
     }
 
     /**
-     * "Good Morning Lu! Happy Diwali! 🙏" / "Check today's day, auspicious timings and more." / "Plan your day: add your events."
+     * Panchang day: "Good Morning Lu! Happy Diwali! 🙏" / "Tap to see today's Panchang and auspicious timings."
      * [festival] null on ordinary days. Hindi needs native review.
      */
     fun message(lang: Lang, name: String, festival: String?): Pair<String, String> {
@@ -93,11 +108,23 @@ object DailyNotifier {
         return if (lang == Lang.HI) {
             val hello = if (n.isEmpty()) "सुप्रभात!" else "सुप्रभात $n!"
             val title = if (festival != null) "$hello $festival की शुभकामनाएँ! 🙏" else "$hello 🙏"
-            title to "आज का दिन, शुभ मुहूर्त और बहुत कुछ देखें।\nअपने दिन की योजना बनाएँ: अपने इवेंट जोड़ें।"
+            title to "आज का पंचांग और शुभ मुहूर्त देखने के लिए टैप करें।"
         } else {
             val hello = if (n.isEmpty()) "Good Morning!" else "Good Morning $n!"
             val title = if (festival != null) "$hello Happy $festival! 🙏" else "$hello 🙏"
-            title to "Check today's day, auspicious timings and more.\nPlan your day: add your events."
+            title to "Tap to see today's Panchang and auspicious timings."
+        }
+    }
+
+    /** Plan day: "Good Morning Lu! Plan your day 📝" / "Tap to add today's events and set a reminder." Hindi needs native review. */
+    fun plan(lang: Lang, name: String): Pair<String, String> {
+        val n = name.trim()
+        return if (lang == Lang.HI) {
+            val hello = if (n.isEmpty()) "सुप्रभात!" else "सुप्रभात $n!"
+            "$hello अपने दिन की योजना बनाएँ 📝" to "आज के इवेंट जोड़ने और रिमाइंडर लगाने के लिए टैप करें।"
+        } else {
+            val hello = if (n.isEmpty()) "Good Morning!" else "Good Morning $n!"
+            "$hello Plan your day 📝" to "Tap to add today's events and set a reminder."
         }
     }
 
@@ -139,9 +166,8 @@ object DailyNotifier {
         val local = now.toLocalDateTime(TimeZone.of(s.place.timeZone))
         val minutes = local.hour * 60 + local.minute
         if (s.morningOn && minutes in s.morningMin - 5..s.morningMin + 3 * 60) {
-            val (t, b) = morning(context, now)
-            // Tap opens the Calendar on today; the "Add event" button opens Add Event for today.
-            post(context, ID, t, b, null, addEventAction = Routes.addEvent(local.date) to (if (s.lang == Lang.HI) "इवेंट जोड़ें" else "Add event"))
+            val (t, b, route) = morning(context, now)
+            post(context, ID, t, b, route)
         }
         reschedule(context)
     }
