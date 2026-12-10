@@ -149,7 +149,7 @@ class Strings(val lang: Lang) {
     val newEvent get() = s("New event", "नया इवेंट")
     val editEvent get() = s("Edit event", "इवेंट बदलें")
     val myEvents get() = s("My events", "मेरे इवेंट")
-    val eventName get() = s("Event Name:", "इवेंट का नाम:")
+    val eventName get() = s("Enter Event Name", "इवेंट का नाम लिखें") // Hindi to be reviewed
     val eventNameHint get() = s("Birthday, anniversary, wedding ...", "जन्मदिन, सालगिरह, शादी ...")
     val eventNameMissing get() = s("Please enter a name", "कृपया नाम लिखें")
     val eventNotes get() = s("Notes (optional):", "नोट्स (वैकल्पिक):")
@@ -165,8 +165,25 @@ class Strings(val lang: Lang) {
         org.sanatan.core.events.Repeat.WEEKLY -> s("Every week", "हर सप्ताह")
         org.sanatan.core.events.Repeat.MONTHLY -> s("Every month", "हर महीने")
         org.sanatan.core.events.Repeat.YEARLY -> s("Every year", "हर साल")
+        org.sanatan.core.events.Repeat.DAILY -> s("Every day", "हर दिन")
+        org.sanatan.core.events.Repeat.WEEKDAYS -> s("Weekdays", "सोमवार से शुक्रवार")
+        org.sanatan.core.events.Repeat.BIWEEKLY -> s("Every 2 weeks", "हर 2 सप्ताह")
+        org.sanatan.core.events.Repeat.QUARTERLY -> s("Every 3 months", "हर 3 महीने")
+        org.sanatan.core.events.Repeat.HALF_YEARLY -> s("Every 6 months", "हर 6 महीने")
     }
-    val eventDate get() = s("Event Date:", "इवेंट की तारीख:") // Hindi to be reviewed
+    /** One line saying exactly when a repeat falls, for the Add Event form. */
+    fun repeatDetail(r: org.sanatan.core.events.Repeat, weekday: String, day: String, dayMonth: String) = when (r) {
+        org.sanatan.core.events.Repeat.NEVER -> ""
+        org.sanatan.core.events.Repeat.DAILY -> s("Every day", "हर दिन")
+        org.sanatan.core.events.Repeat.WEEKDAYS -> s("Every Monday to Friday", "हर सोमवार से शुक्रवार")
+        org.sanatan.core.events.Repeat.WEEKLY -> repeatWeekly(weekday)
+        org.sanatan.core.events.Repeat.BIWEEKLY -> s("Every 2 weeks, on $weekday", "हर 2 सप्ताह, $weekday को")
+        org.sanatan.core.events.Repeat.MONTHLY -> repeatMonthly(day)
+        org.sanatan.core.events.Repeat.QUARTERLY -> s("Every 3 months, on day $day", "हर 3 महीने, $day तारीख को")
+        org.sanatan.core.events.Repeat.HALF_YEARLY -> s("Every 6 months, on day $day", "हर 6 महीने, $day तारीख को")
+        org.sanatan.core.events.Repeat.YEARLY -> repeatYearly(dayMonth)
+    }
+    val eventDate get() = s("Select Event Date", "इवेंट की तारीख चुनें") // Hindi to be reviewed
     val eventTime get() = s("Time", "समय")
     val wholeDay get() = s("Whole day", "पूरा दिन")
     val specificTime get() = s("Specific time", "निश्चित समय")

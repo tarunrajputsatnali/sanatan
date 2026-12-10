@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import org.sanatan.app.ui.components.Chip
 import androidx.compose.foundation.clickable
@@ -219,17 +220,14 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
 
 
                 SectionTitle(str.whenToRepeat)
-                // Four chips instead of four rows, so the form stays short; the chosen one is spelled out below.
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // One scrollable row of chips keeps the form short; the chosen repeat is spelled out below.
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip(str.repeatNever, repeat == Repeat.NEVER, { repeat = Repeat.NEVER })
-                    for (r in listOf(Repeat.WEEKLY, Repeat.MONTHLY, Repeat.YEARLY)) Chip(str.repeatShort(r), repeat == r, { repeat = r })
+                    for (r in listOf(Repeat.DAILY, Repeat.WEEKDAYS, Repeat.WEEKLY, Repeat.BIWEEKLY, Repeat.MONTHLY, Repeat.QUARTERLY, Repeat.HALF_YEARLY, Repeat.YEARLY))
+                        Chip(str.repeatShort(r), repeat == r, { repeat = r })
                 }
-                val repeatNote = when (repeat) {
-                    Repeat.NEVER -> null
-                    Repeat.WEEKLY -> str.repeatWeekly(f.weekday(date))
-                    Repeat.MONTHLY -> str.repeatMonthly(f.num(date.day))
-                    Repeat.YEARLY -> str.repeatYearly("${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]}")
-                }
+                val repeatNote = str.repeatDetail(repeat, f.weekday(date), f.num(date.day),
+                    "${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]}").ifEmpty { null }
                 if (repeatNote != null) Text(repeatNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
 
                 OutlinedTextField(

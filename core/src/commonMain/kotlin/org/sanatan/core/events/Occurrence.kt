@@ -6,7 +6,11 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 
 /** How a personal event repeats. */
-enum class Repeat { NEVER, WEEKLY, MONTHLY, YEARLY }
+enum class Repeat {
+    NEVER, WEEKLY, MONTHLY, YEARLY,
+    /** Added later; saved by name, so older events are unaffected. */
+    DAILY, WEEKDAYS, BIWEEKLY, QUARTERLY, HALF_YEARLY,
+}
 
 /** Dates of a personal event, from its first date and how it repeats. Never before the first date. */
 object Occurrence {
@@ -26,18 +30,31 @@ object Occurrence {
     fun inMonth(start: LocalDate, year: Int, month: Int): LocalDate =
         LocalDate(year, month, minOf(start.dayOfMonth, monthLength(year, month)))
 
+    /** Every [step] days from [start], within [from]..[to]. */
+    private fun everyDays(start: LocalDate, step: Int, from: LocalDate, to: LocalDate): List<LocalDate> {
+        val skip = if (start >= from) 0 else (start.daysUntil(from) + step - 1) / step
+        return generateSequence(start.plus(DatePeriod(days = step * skip))) { it.plus(DatePeriod(days = step)) }
+            .takeWhile { it <= to }.filter { it >= from }.toList()
+    }
+
+    /** Every [step] months from [start] (the 31st falls on the last day of shorter months), within [from]..[to]. */
+    private fun everyMonths(start: LocalDate, step: Int, from: LocalDate, to: LocalDate): List<LocalDate> {
+        val s = start.year * 12 + start.monthNumber - 1
+        val first = maxOf(from.year * 12 + from.monthNumber - 1, s)
+        val last = to.year * 12 + to.monthNumber - 1
+        return (first..last).filter { (it - s) % step == 0 }.map { inMonth(start, it / 12, it % 12 + 1) }.filter { it in from..to && it >= start }
+    }
+
     /** Every date of the event in [from]..[to]. */
     fun dates(start: LocalDate, repeat: Repeat, from: LocalDate, to: LocalDate): List<LocalDate> = when (repeat) {
         Repeat.NEVER -> if (start in from..to) listOf(start) else emptyList()
-        Repeat.WEEKLY -> {
-            val skip = if (start >= from) 0 else (start.daysUntil(from) + 6) / 7
-            generateSequence(start.plus(DatePeriod(days = 7 * skip))) { it.plus(DatePeriod(days = 7)) }.takeWhile { it <= to }.filter { it >= from }.toList()
-        }
-        Repeat.MONTHLY -> {
-            val first = maxOf(from.year * 12 + from.monthNumber - 1, start.year * 12 + start.monthNumber - 1)
-            val last = to.year * 12 + to.monthNumber - 1
-            (first..last).map { inMonth(start, it / 12, it % 12 + 1) }.filter { it in from..to && it >= start }
-        }
+        Repeat.WEEKLY -> everyDays(start, 7, from, to)
+        Repeat.BIWEEKLY -> everyDays(start, 14, from, to)
+        Repeat.DAILY -> everyDays(start, 1, from, to)
+        Repeat.WEEKDAYS -> everyDays(start, 1, from, to).filter { it.dayOfWeek.ordinal < 5 }
+        Repeat.MONTHLY -> everyMonths(start, 1, from, to)
+        Repeat.QUARTERLY -> everyMonths(start, 3, from, to)
+        Repeat.HALF_YEARLY -> everyMonths(start, 6, from, to)
         Repeat.YEARLY -> (maxOf(from.year, start.year)..to.year).map { inYear(start, it) }.filter { it in from..to && it >= start }
     }
 
