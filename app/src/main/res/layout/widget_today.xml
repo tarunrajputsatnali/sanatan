@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Medium widget (4x2): Gregorian and Hindu date, festival or nakshatra, and the current or next muhurat. -->
+<!-- Medium widget (4x2), drawn like the app's blue date card: big date with month/year and weekday,
+     tithi, month and festival chips, then sunrise and sunset, then the current or next muhurat. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -8,9 +9,9 @@
     android:gravity="center_vertical"
     android:orientation="vertical"
     android:paddingStart="16dp"
-    android:paddingTop="12dp"
+    android:paddingTop="10dp"
     android:paddingEnd="16dp"
-    android:paddingBottom="12dp">
+    android:paddingBottom="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -19,59 +20,123 @@
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/w_date"
+            android:id="@+id/w_day"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:text="10"
+            android:textColor="#FFFFFF"
+            android:textSize="34sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/widget_sample_date"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/w_month"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="December 2026"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/w_weekday"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Thursday"
+                android:textColor="#DBEAFE"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/w_city"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="top"
             android:layout_marginStart="8dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:maxWidth="110dp"
+            android:maxWidth="100dp"
             android:text="@string/widget_sample_city"
             android:textColor="#DBEAFE"
             android:textSize="11sp" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/w_hindu"
+    <LinearLayout
+        android:id="@+id/w_chips"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="@string/widget_sample_hindu"
-        android:textColor="#FFFFFF"
-        android:textSize="13sp" />
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/w_main"
+        <TextView
+            android:id="@+id/w_tithi"
+            style="@style/WidgetChip"
+            android:text="Shukla Pratipada" />
+
+        <TextView
+            android:id="@+id/w_hmonth"
+            style="@style/WidgetChip"
+            android:layout_marginStart="6dp"
+            android:text="Margashirsha" />
+
+        <TextView
+            android:id="@+id/w_main"
+            style="@style/WidgetChip"
+            android:layout_marginStart="6dp"
+            android:text="@string/widget_sample_main" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/w_sun"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="@string/widget_sample_main"
-        android:textColor="#E0ECFF"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/w_sunrise"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/widget_sunrise"
+            android:drawablePadding="5dp"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:text="7:02 AM"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/w_sunset"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:drawableStart="@drawable/widget_sunset"
+            android:drawablePadding="5dp"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:text="5:24 PM"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/w_muhurat"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:background="@drawable/widget_pill"
+        android:background="@drawable/widget_chip"
         android:ellipsize="end"
         android:maxLines="1"
         android:paddingStart="8dp"
@@ -80,5 +145,5 @@
         android:paddingBottom="3dp"
         android:text="@string/widget_sample_muhurat"
         android:textColor="#FFFFFF"
-        android:textSize="12sp" />
+        android:textSize="11sp" />
 </LinearLayout>

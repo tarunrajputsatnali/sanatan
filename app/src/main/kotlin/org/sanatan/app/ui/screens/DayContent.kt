@@ -345,13 +345,18 @@ fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: Li
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(f.num(date.day), color = Color.White, fontSize = 46.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(12.dp))
+        // Month and year strong, weekday light; the Today tag sits beside the weekday so the date
+        // keeps the same height and alignment as on any other day.
         Column(Modifier.weight(1f)) {
-            Text(f.weekday(date), style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text("${f.str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}", style = MaterialTheme.typography.bodyMedium,
-                color = Sanatan.Blue100, maxLines = 1)
-            if (isToday) {
-                Spacer(Modifier.height(4.dp))
-                HeroTag(f.str.today, strong = true)
+            Text("${f.str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}", style = MaterialTheme.typography.titleMedium,
+                color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(f.weekday(date), style = MaterialTheme.typography.bodyMedium, color = Sanatan.Blue100,
+                    fontWeight = FontWeight.Normal, maxLines = 1)
+                if (isToday) {
+                    Spacer(Modifier.width(8.dp))
+                    HeroTag(f.str.today, strong = true, compact = true)
+                }
             }
         }
         val motif = org.sanatan.app.ui.components.FestivalArt.forDay(observances.filter { !it.minor })
@@ -362,16 +367,17 @@ fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: Li
 
 /** A small rounded tag on the blue card, for one piece of text (tithi, month, festival). */
 @Composable
-fun HeroTag(text: String, icon: ImageVector? = null, strong: Boolean = false, onClick: (() -> Unit)? = null) {
+fun HeroTag(text: String, icon: ImageVector? = null, strong: Boolean = false, compact: Boolean = false, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = if (strong) 0.95f else 0.16f))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = if (compact) 1.dp else 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val c = if (strong) Sanatan.Blue700 else Color.White
         if (icon != null) { Icon(icon, null, tint = c, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(5.dp)) }
-        Text(text, style = MaterialTheme.typography.labelMedium, color = c, fontWeight = FontWeight.Medium, maxLines = 1,
+        Text(text, style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium, color = c,
+            fontWeight = FontWeight.Medium, maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }

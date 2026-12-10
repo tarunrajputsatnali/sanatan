@@ -68,8 +68,9 @@ class TodayWidget : AppWidgetProvider() {
 
     /** What the widget shows, worked out once and drawn for every size. */
     private class Content(
-        val day: String, val weekdayMonth: String, val date: String, val city: String,
-        val hindu: String, val tithi: String, val main: String, val muhurat: String?,
+        val day: String, val weekdayMonth: String, val monthYear: String, val weekday: String, val city: String,
+        val hinduMonth: String, val tithi: String, val main: String, val isFestival: Boolean,
+        val sunrise: String?, val sunset: String?, val muhurat: String?,
     )
 
     companion object {
@@ -111,11 +112,15 @@ class TodayWidget : AppWidgetProvider() {
             val c = Content(
                 day = f.num(today.day),
                 weekdayMonth = "${f.weekday(today)}, ${f.str.monthsGregorian[today.month.number - 1]}",
-                date = "${f.weekday(today)}, ${f.shortDate(today)}",
+                monthYear = "${f.str.monthsGregorian[today.month.number - 1]} ${f.num(today.year)}",
+                weekday = f.weekday(today),
                 city = if (hi) s.place.nameHi ?: s.place.name else s.place.name,
-                hindu = "${f.hinduMonth(p)} · ${f.tithiLine(p)}",
+                hinduMonth = f.hinduMonth(p),
                 tithi = f.tithiLine(p),
                 main = main,
+                isFestival = top != null,
+                sunrise = p.sunrise?.let { f.time(it) },
+                sunset = p.sunset?.let { f.time(it) },
                 muhurat = muhuratText,
             )
             val scale = context.resources.configuration.fontScale
@@ -166,15 +171,26 @@ class TodayWidget : AppWidgetProvider() {
                 v.setViewVisibility(R.id.w_hindu, if (fit >= 2) View.VISIBLE else View.GONE)
                 v.setViewVisibility(R.id.w_main, if (fit >= 4) View.VISIBLE else View.GONE)
             } else {
+                // Same look as the app's blue date card. The date block counts as two lines.
                 v = RemoteViews(context.packageName, R.layout.widget_today)
-                v.setTextViewText(R.id.w_date, c.date)
+                v.setTextViewText(R.id.w_day, c.day)
+                v.setTextViewText(R.id.w_month, c.monthYear)
+                v.setTextViewText(R.id.w_weekday, c.weekday)
                 v.setTextViewText(R.id.w_city, c.city)
-                v.setTextViewText(R.id.w_hindu, c.hindu)
+                v.setTextViewText(R.id.w_tithi, c.tithi)
+                v.setTextViewText(R.id.w_hmonth, c.hinduMonth)
                 v.setTextViewText(R.id.w_main, c.main)
+                // A festival gets the white chip, as in the app; the nakshatra a plain one.
+                v.setInt(R.id.w_main, "setBackgroundResource", if (c.isFestival) R.drawable.widget_chip_strong else R.drawable.widget_chip)
+                v.setTextColor(R.id.w_main, if (c.isFestival) 0xFF1D4ED8.toInt() else 0xFFFFFFFF.toInt())
+                v.setTextViewText(R.id.w_sunrise, c.sunrise ?: "")
+                v.setTextViewText(R.id.w_sunset, c.sunset ?: "")
+                v.setViewVisibility(R.id.w_sunrise, if (c.sunrise != null) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.w_sunset, if (c.sunset != null) View.VISIBLE else View.GONE)
                 v.setTextViewText(R.id.w_muhurat, c.muhurat ?: "")
-                v.setViewVisibility(R.id.w_hindu, if (fit >= 2) View.VISIBLE else View.GONE)
-                v.setViewVisibility(R.id.w_main, if (fit >= 3) View.VISIBLE else View.GONE)
-                v.setViewVisibility(R.id.w_muhurat, if (fit >= 4 && c.muhurat != null) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.w_chips, if (fit >= 3) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.w_sun, if (fit >= 4 && (c.sunrise != null || c.sunset != null)) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.w_muhurat, if (fit >= 6 && c.muhurat != null) View.VISIBLE else View.GONE)
             }
             v.setOnClickPendingIntent(R.id.widget_root, openToday(context))
             return v
