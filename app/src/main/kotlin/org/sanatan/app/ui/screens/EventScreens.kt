@@ -206,7 +206,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                     ValueRow(str.eventDate, "${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}") { picking = true }
                 }
 
-                SectionTitle(str.eventAlert + " *")
+                SectionTitle(str.eventAlert)
                 SCard(padding = 0.dp) {
                     AlertField(AlertStyle.NOTIFY, str.setReminder, reminder, reminderOpen, { reminderOpen = !reminderOpen },
                         onChange = { reminder = it; alertError = false }, defaultMinutes = 9 * 60)
