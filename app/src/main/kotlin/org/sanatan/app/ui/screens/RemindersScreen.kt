@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AlarmOff
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +47,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import org.sanatan.app.ui.components.collapseSection
+import org.sanatan.app.ui.components.expandSection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -192,18 +196,38 @@ fun RemindersScreen(nav: NavController) {
             }
             // Quick add sits at the top, so adding several needs no scrolling past the list.
             item(key = "quick") {
+                // Collapsed by default, showing how many are on; the choice is remembered.
+                val prefs = remember { ctx.getSharedPreferences("ui_state", android.content.Context.MODE_PRIVATE) }
+                var open by remember { mutableStateOf(prefs.getBoolean("quick_add_open", false)) }
+                val active = QUICK.count { q -> list.any { it.targetId == q.id && it.enabled } }
                 Column {
-                    SectionTitle(f.str.quickAdd)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (q in QUICK) {
-                            Chip(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), list.any { it.targetId == q.id }, { quickMenu = q })
-                        }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                            open = !open; prefs.edit().putBoolean("quick_add_open", open).apply()
+                        }.padding(top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(f.str.quickAdd + if (active > 0) " · ${f.num(active)}" else "", style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+                        val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, label = "quickChevron")
+                        Icon(Icons.Outlined.ExpandMore, if (open) f.str.collapse else f.str.expand, tint = Sanatan.Blue700,
+                            modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = turn })
                     }
-                    // A cycle reminder switched off can be turned on again from here.
-                    val c = cycle
-                    if (c != null && c.active && !c.remind) {
-                        Spacer(Modifier.height(8.dp))
-                        Chip(f.str.cycleAlertName, false, { editingCycle = true }, rose = true)
+                    androidx.compose.animation.AnimatedVisibility(open, enter = expandSection(org.sanatan.app.ui.LocalReducedMotion.current),
+                        exit = collapseSection(org.sanatan.app.ui.LocalReducedMotion.current)) {
+                        Column {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for (q in QUICK) {
+                                    Chip(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), list.any { it.targetId == q.id }, { quickMenu = q })
+                                }
+                            }
+                            // A cycle reminder switched off can be turned on again from here.
+                            val c = cycle
+                            if (c != null && c.active && !c.remind) {
+                                Spacer(Modifier.height(8.dp))
+                                Chip(f.str.cycleAlertName, false, { editingCycle = true }, rose = true)
+                            }
+                        }
                     }
                 }
             }

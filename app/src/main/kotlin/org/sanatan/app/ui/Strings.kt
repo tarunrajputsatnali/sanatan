@@ -74,6 +74,8 @@ class Strings(val lang: Lang) {
     val specialDays get() = s("Special days", "विशेष दिन")
     val monthlyVrats get() = s("Monthly vrats", "मासिक व्रत")
     val quickAddNote get() = s("Choose a reminder, an alarm, or both. It repeats for every one.", "रिमाइंडर, अलार्म या दोनों चुनें। यह हर बार दोहराया जाएगा।")
+    val collapse get() = s("Collapse", "समेटें")
+    val expand get() = s("Expand", "खोलें")
     val done get() = s("Done", "हो गया")
     fun nextOn(d: String) = s("Next: $d", "अगला: $d")
     val eveningBefore get() = s("Evening before, 7 PM", "एक दिन पहले, शाम 7 बजे")
