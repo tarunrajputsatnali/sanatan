@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import org.sanatan.app.ui.components.Chip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -188,7 +190,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
             }
             if (!loaded) return@Column
             // imePadding keeps the field being typed in above the keyboard.
-            Column(Modifier.weight(1f).imePadding().verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Column(Modifier.weight(1f).imePadding().verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                 OutlinedTextField(
                     value = name, onValueChange = { name = it; nameError = false }, singleLine = true,
                     label = { Text(str.eventName) }, placeholder = { Text(str.eventNameHint) },
@@ -204,14 +206,6 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                     ValueRow(str.eventDate, "${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}") { picking = true }
                 }
 
-                SectionTitle(str.whenToRepeat)
-                SCard {
-                    ChoiceRow(str.repeatNever, repeat == Repeat.NEVER) { repeat = Repeat.NEVER }
-                    ChoiceRow(str.repeatWeekly(f.weekday(date)), repeat == Repeat.WEEKLY) { repeat = Repeat.WEEKLY }
-                    ChoiceRow(str.repeatMonthly(f.num(date.day)), repeat == Repeat.MONTHLY) { repeat = Repeat.MONTHLY }
-                    ChoiceRow(str.repeatYearly("${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]}"), repeat == Repeat.YEARLY) { repeat = Repeat.YEARLY }
-                }
-
                 SectionTitle(str.eventAlert + " *")
                 SCard(padding = 0.dp) {
                     AlertField(AlertStyle.NOTIFY, str.setReminder, reminder, reminderOpen, { reminderOpen = !reminderOpen },
@@ -223,15 +217,32 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                 if (alertError) Text(str.pleaseSetAlert, style = MaterialTheme.typography.bodySmall, color = Sanatan.Sunday,
                     modifier = Modifier.padding(start = 4.dp, top = 6.dp))
 
+
+                SectionTitle(str.whenToRepeat)
+                // Four chips instead of four rows, so the form stays short; the chosen one is spelled out below.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip(str.repeatNever, repeat == Repeat.NEVER, { repeat = Repeat.NEVER })
+                    for (r in listOf(Repeat.WEEKLY, Repeat.MONTHLY, Repeat.YEARLY)) Chip(str.repeatShort(r), repeat == r, { repeat = r })
+                }
+                val repeatNote = when (repeat) {
+                    Repeat.NEVER -> null
+                    Repeat.WEEKLY -> str.repeatWeekly(f.weekday(date))
+                    Repeat.MONTHLY -> str.repeatMonthly(f.num(date.day))
+                    Repeat.YEARLY -> str.repeatYearly("${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]}")
+                }
+                if (repeatNote != null) Text(repeatNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+
                 OutlinedTextField(
-                    value = notes, onValueChange = { notes = it.take(500) }, minLines = 2, maxLines = 6,
+                    value = notes, onValueChange = { notes = it.take(500) }, minLines = 1, maxLines = 4,
                     label = { Text(str.eventNotes) },
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
                         unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 )
-                Spacer(Modifier.height(20.dp))
+            }
+            // Save stays at the bottom, always in view.
+            Box(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.9f)).padding(horizontal = 16.dp, vertical = 10.dp)) {
                 PrimaryButton(str.save, onClick = { save() }, modifier = Modifier.fillMaxWidth())
             }
         }
