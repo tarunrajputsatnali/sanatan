@@ -166,7 +166,7 @@ class Strings(val lang: Lang) {
         org.sanatan.core.events.Repeat.MONTHLY -> s("Every month", "हर महीने")
         org.sanatan.core.events.Repeat.YEARLY -> s("Every year", "हर साल")
     }
-    val eventDate get() = s("Date *", "तारीख *")
+    val eventDate get() = s("Event Date *", "कार्यक्रम की तारीख *") // Hindi to be reviewed
     val eventTime get() = s("Time", "समय")
     val wholeDay get() = s("Whole day", "पूरा दिन")
     val specificTime get() = s("Specific time", "निश्चित समय")
