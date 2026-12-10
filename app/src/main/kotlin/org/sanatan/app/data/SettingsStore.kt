@@ -48,11 +48,21 @@ data class AppSettings(
     /** Day-before notification time, minutes after local midnight (default 6 PM). */
     val eveningMin: Int = 18 * 60,
     val eveningOn: Boolean = true,
+    /** First name for the morning greeting; blank when not given. */
+    val name: String = "",
+    /** Null when not given. Male hides the cycle feature everywhere. */
+    val gender: Gender? = null,
+    /** The Name / Language / Gender screen was shown (new installs in onboarding, older installs once after updating). */
+    val profileAsked: Boolean = false,
 ) {
+    /** The cycle feature (setup, filter, dashboard, calendar days, reminders) is never shown to men. */
+    val cycleAllowed get() = gender != Gender.MALE
     fun notifies(t: NotifyType) = t !in notifyOff
     /** The on-the-day notification (good morning, today's days and Muhurat). */
     val morningOn get() = notifies(NotifyType.MORNING)
 }
+
+enum class Gender { FEMALE, MALE, OTHER }
 
 /** Kinds of automatic notification, each of which can be turned off in Settings. */
 enum class NotifyType(val en: String, val hi: String) {
@@ -109,6 +119,9 @@ class SettingsStore(private val context: Context) {
         val morningMin = intPreferencesKey("morning_min")
         val eveningMin = intPreferencesKey("evening_min")
         val eveningOn = booleanPreferencesKey("evening_on")
+        val name = stringPreferencesKey("name")
+        val gender = stringPreferencesKey("gender")
+        val profileAsked = booleanPreferencesKey("profile_asked")
     }
 
     private fun read(p: Preferences) = AppSettings(
@@ -125,6 +138,10 @@ class SettingsStore(private val context: Context) {
         morningMin = p[K.morningMin] ?: (7 * 60),
         eveningMin = p[K.eveningMin] ?: (18 * 60),
         eveningOn = p[K.eveningOn] ?: true,
+        name = p[K.name].orEmpty(),
+        gender = p[K.gender]?.let { runCatching { Gender.valueOf(it) }.getOrNull() },
+        // Anyone who finished onboarding before this screen existed is asked once.
+        profileAsked = p[K.profileAsked] ?: false,
     )
 
     val settings: Flow<AppSettings> = context.dataStore.data.map(::read)
@@ -142,6 +159,11 @@ class SettingsStore(private val context: Context) {
     suspend fun setMorningMin(m: Int) = context.dataStore.edit { it[K.morningMin] = m }
     suspend fun setEveningMin(m: Int) = context.dataStore.edit { it[K.eveningMin] = m }
     suspend fun setEveningOn(v: Boolean) = context.dataStore.edit { it[K.eveningOn] = v }
+    suspend fun setProfile(name: String, gender: Gender?) = context.dataStore.edit {
+        it[K.name] = name.trim().take(40)
+        if (gender != null) it[K.gender] = gender.name else it.remove(K.gender)
+        it[K.profileAsked] = true
+    }
     suspend fun setOnboarded() = context.dataStore.edit { it[K.onboarded] = true }
 
     suspend fun setPlace(p: Place) = context.dataStore.edit { prefs ->

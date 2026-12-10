@@ -20,6 +20,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -44,7 +49,10 @@ import org.sanatan.app.ui.components.PrimaryButton
 import org.sanatan.app.ui.theme.Sanatan
 import org.sanatan.core.i18n.Lang
 
-/** First launch: language, city, notifications. Every step can be skipped. */
+/**
+ * First launch: one screen for Name, Language and Gender, then city, notifications and (never for men) the
+ * cycle feature. Everything but the language can be skipped.
+ */
 @Composable
 fun OnboardingScreen() {
     val a = app()
@@ -56,6 +64,8 @@ fun OnboardingScreen() {
     fun finish() = scope.launch { a.settings.setOnboarded() }
     // System back goes to the previous step instead of leaving the app half set up.
     androidx.activity.compose.BackHandler(enabled = step > 0) { step = if (step == 4) 3 else step - 1 }
+    // Men never see the cycle feature: onboarding ends after notifications.
+    fun afterNotifications() { if (s.cycleAllowed) step = 3 else finish() }
 
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     Page(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -75,30 +85,7 @@ fun OnboardingScreen() {
             label = "onboarding",
         ) { st ->
         when (st) {
-            0 -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                // The app icon: calendar with the rising sun, on the blue gradient.
-                androidx.compose.foundation.layout.Box(
-                    Modifier.size(88.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(Sanatan.hero),
-                ) {
-                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(org.sanatan.app.R.drawable.ic_launcher_foreground), null,
-                        modifier = Modifier.size(88.dp))
-                }
-                Spacer(Modifier.height(16.dp))
-                Text(f.str.welcome, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                Text(f.str.tagline, style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue700, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(6.dp))
-                Text(f.str.welcomeSub, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(32.dp))
-                Text(f.str.chooseLanguage, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Chip("English", s.lang == Lang.EN, { scope.launch { a.settings.setLang(Lang.EN) } })
-                    Chip("हिन्दी", s.lang == Lang.HI, { scope.launch { a.settings.setLang(Lang.HI) } })
-                }
-                Spacer(Modifier.height(32.dp))
-                PrimaryButton(f.str.continueLabel, onClick = { step = 1 }, modifier = Modifier.fillMaxWidth())
-            }
+            0 -> ProfileForm(f.str.continueLabel, showWelcome = true) { step = 1 }
             1 -> Column(Modifier.fillMaxSize()) {
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
                     Text(f.str.chooseCity, style = MaterialTheme.typography.headlineSmall)
@@ -114,8 +101,8 @@ fun OnboardingScreen() {
                 Spacer(Modifier.height(8.dp))
                 Text(f.str.notifWhy, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(32.dp))
-                PrimaryButton(f.str.allow, onClick = { requestNotificationPermission(ctx); step = 3 }, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = { step = 3 }) { Text(f.str.skip) }
+                PrimaryButton(f.str.allow, onClick = { requestNotificationPermission(ctx); afterNotifications() }, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = { afterNotifications() }) { Text(f.str.skip) }
             }
             // Presented as a special feature for women, never as a question to everyone; "Not for me" skips it.
             3 -> Column(
@@ -146,3 +133,69 @@ fun OnboardingScreen() {
 }
 
 @Suppress("unused") private val unusedWidth = Modifier.fillMaxWidth()
+
+/**
+ * The single first screen: Name, Language and Gender. Also shown once to people who set the app up before it
+ * existed. [onDone] runs after the answers are saved.
+ */
+@Composable
+fun ProfileForm(button: String, showWelcome: Boolean, onDone: () -> Unit) {
+    val a = app()
+    val ctx = LocalContext.current
+    val s = LocalSettings.current
+    val f = LocalFormat.current
+    val scope = rememberCoroutineScope()
+    var name by rememberSaveable { mutableStateOf(s.name) }
+    var gender by rememberSaveable { mutableStateOf(s.gender) }
+    var saving by androidx.compose.runtime.remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // The app icon: calendar with the rising sun, on the blue gradient.
+        Box(Modifier.size(80.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(Sanatan.hero)) {
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(org.sanatan.app.R.drawable.ic_launcher_foreground), null,
+                modifier = Modifier.size(80.dp))
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(if (showWelcome) f.str.welcome else f.str.aboutYou, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        if (showWelcome) {
+            Spacer(Modifier.height(6.dp))
+            Text(f.str.tagline, style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue700, textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(24.dp))
+        Column(Modifier.fillMaxWidth()) {
+            Text(f.str.yourName, style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = name, onValueChange = { name = it.take(40) }, singleLine = true,
+                placeholder = { Text(f.str.yourNameHint) },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                    unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(18.dp))
+            Text(f.str.language, style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("English", s.lang == Lang.EN, { scope.launch { a.settings.setLang(Lang.EN) } })
+                Chip("हिन्दी", s.lang == Lang.HI, { scope.launch { a.settings.setLang(Lang.HI) } })
+            }
+            Spacer(Modifier.height(18.dp))
+            Text(f.str.gender, style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(8.dp))
+            GenderChips(gender) { gender = it }
+            Spacer(Modifier.height(10.dp))
+            Text(f.str.profilePrivacy, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+        }
+        Spacer(Modifier.height(28.dp))
+        PrimaryButton(button, onClick = {
+            if (!saving) {
+                saving = true
+                scope.launch { setGender(a, ctx, name, gender); saving = false; onDone() }
+            }
+        }, modifier = Modifier.fillMaxWidth())
+    }
+}

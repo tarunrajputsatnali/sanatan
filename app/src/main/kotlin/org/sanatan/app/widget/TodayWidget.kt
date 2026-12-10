@@ -182,7 +182,7 @@ class TodayWidget : AppWidgetProvider() {
 
         private fun openToday(context: Context) = PendingIntent.getActivity(
             context, 90,
-            Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, Routes.TODAY)
+            Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, Routes.CALENDAR)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

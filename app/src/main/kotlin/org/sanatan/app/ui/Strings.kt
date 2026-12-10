@@ -14,7 +14,7 @@ class Strings(val lang: Lang) {
     val today get() = s("Today", "आज")
     val calendar get() = s("Calendar", "पंचांग")
     val festivals get() = s("Festivals", "त्योहार")
-    val reminders get() = s("Reminders", "अनुस्मारक")
+    val reminders get() = s("Reminders", "रिमाइंडर")
     val settings get() = s("Settings", "सेटिंग्स")
     val year get() = s("Year", "वर्ष")
     val sunrise get() = s("Sunrise", "सूर्योदय")
@@ -53,8 +53,8 @@ class Strings(val lang: Lang) {
     val keyMuhurats get() = s("Key muhurats", "मुख्य मुहूर्त")
     fun hoursMinutes(h: String, m: String) = s("${h}h ${m}m", "${h} घं ${m} मि")
     val share get() = s("Share", "शेयर करें")
-    val remindMe get() = s("Remind me", "याद दिलाएँ")
-    val reminderOn get() = s("Reminder on", "अनुस्मारक चालू")
+    val remindMe get() = s("Set Alarm", "अलार्म लगाएँ")
+    val reminderOn get() = s("Alarm on", "अलार्म चालू")
     val remindEvery get() = s("Remind me every time", "हर बार याद दिलाएँ")
     val loading get() = s("Calculating…", "गणना हो रही है…")
     val search get() = s("Search", "खोजें")
@@ -69,7 +69,7 @@ class Strings(val lang: Lang) {
     val parana get() = s("Parana (break fast)", "पारण")
     val rule get() = s("How the date is set", "तिथि कैसे तय होती है")
     val tithiTime get() = s("Tithi time", "तिथि का समय")
-    val noReminders get() = s("No reminders yet. Tap \"Remind me\" on any festival or vrat.", "अभी कोई अनुस्मारक नहीं। किसी भी त्योहार या व्रत पर \"याद दिलाएँ\" दबाएँ।")
+    val noReminders get() = s("No reminders yet. Tap \"Remind me\" on any festival or vrat.", "अभी कोई रिमाइंडर नहीं। किसी भी त्योहार या व्रत पर \"याद दिलाएँ\" दबाएँ।")
     val quickAdd get() = s("Quick add", "जल्दी जोड़ें")
     val eveningBefore get() = s("Evening before, 7 PM", "एक दिन पहले, शाम 7 बजे")
     val morningOf get() = s("Morning of, 6 AM", "उसी दिन, सुबह 6 बजे")
@@ -117,14 +117,14 @@ class Strings(val lang: Lang) {
     )
     val aboutTryTitle get() = s("Make it yours", "इसे अपना बनाएँ")
     val aboutTry get() = if (lang == Lang.HI) listOf(
-        "त्योहारों के लिए अलार्म की तरह बजने वाले अनुस्मारक लगाएँ",
+        "त्योहारों और व्रतों के लिए रिमाइंडर या अलार्म लगाएँ",
         "जन्मदिन, सालगिरह और शादी जैसे अपने इवेंट पंचांग में जोड़ें",
-        "सेटिंग्स में सूचनाओं का समय और प्रकार चुनें",
+        "सेटिंग्स में सुबह की ऐप सूचना का समय चुनें",
         "अपने शहर और मास पद्धति (पूर्णिमांत या अमांत) चुनें",
     ) else listOf(
-        "Set reminders that ring like an alarm for festivals and vrats",
+        "Set reminders or alarms for festivals and vrats",
         "Add your own events, such as birthdays, anniversaries and weddings",
-        "Choose when and what to be notified about in Settings",
+        "Choose when the morning App Notification comes, in Settings",
         "Pick your city and month system (Purnimanta or Amanta)",
     )
     val aboutShareLine get() = s("Know someone who would like it? Share Calendar Uday with family and friends.", "कोई ऐसा जानते हैं जिसे यह पसंद आए? कैलेंडर उदय को परिवार और दोस्तों के साथ साझा करें।")
@@ -158,23 +158,23 @@ class Strings(val lang: Lang) {
         org.sanatan.core.events.Repeat.MONTHLY -> s("Every month", "हर महीने")
         org.sanatan.core.events.Repeat.YEARLY -> s("Every year", "हर साल")
     }
-    val eventDate get() = s("Date", "तारीख")
+    val eventDate get() = s("Date *", "तारीख *")
     val eventTime get() = s("Time", "समय")
     val wholeDay get() = s("Whole day", "पूरा दिन")
     val specificTime get() = s("Specific time", "निश्चित समय")
-    val whenToRepeat get() = s("When to repeat", "कब दोहराएँ")
+    val whenToRepeat get() = s("Repeat", "दोहराएँ")
     val repeatNever get() = s("Never", "कभी नहीं")
     fun repeatWeekly(weekday: String) = s("Every week, on $weekday", "हर सप्ताह, $weekday को")
     fun repeatMonthly(day: String) = s("Every month, on day $day", "हर महीने, तारीख $day को")
     fun repeatYearly(date: String) = s("Every year, on $date", "हर साल, $date को")
-    val reminderRequired get() = s("Reminder required? *", "अनुस्मारक चाहिए? *")
+    val reminderRequired get() = s("Reminder required? *", "रिमाइंडर चाहिए? *")
     val yes get() = s("Yes", "हाँ")
     val no get() = s("No", "नहीं")
     val whenToRemind get() = s("When to remind?", "कब याद दिलाएँ?")
     val dayBeforeAt get() = s("1 day before at", "1 दिन पहले, समय")
     val onTheDayAt get() = s("On the day at", "उसी दिन, समय")
     val chooseSpecific get() = s("Choose a specific time", "निश्चित समय चुनें")
-    val reminderAlarmNote get() = s("Reminders ring like an alarm.", "अनुस्मारक अलार्म की तरह बजते हैं।")
+    val reminderAlarmNote get() = s("Reminders ring like an alarm.", "रिमाइंडर अलार्म की तरह बजते हैं।")
     val save get() = s("Save", "सहेजें")
     val deleteEventTitle get() = s("Delete this event?", "यह इवेंट हटाएँ?")
     val remindAt get() = s("at", "समय")
@@ -184,7 +184,7 @@ class Strings(val lang: Lang) {
     val cycleAsk get() = s("Track your menstrual cycle?", "क्या आप अपना मासिक चक्र ट्रैक करना चाहेंगी?")
     val cycleAskNote get() = s(
         "See your expected period days on the calendar and get a quiet reminder before they start. You can change this any time in Settings.",
-        "कैलेंडर पर अपेक्षित मासिक दिन देखें और शुरू होने से पहले एक निजी अनुस्मारक पाएँ। इसे कभी भी सेटिंग्स में बदल सकते हैं।")
+        "कैलेंडर पर अपेक्षित मासिक दिन देखें और शुरू होने से पहले एक निजी रिमाइंडर पाएँ। इसे कभी भी सेटिंग्स में बदल सकते हैं।")
     val cycleYes get() = s("Yes, set it up", "हाँ, सेट करें")
     val cycleNo get() = s("No, thanks", "नहीं, धन्यवाद")
     val cyclePrivacy get() = s(
@@ -212,7 +212,7 @@ class Strings(val lang: Lang) {
     val cycleStartedSaved get() = s("Saved. Future dates updated.", "सहेजा गया। आगे की तिथियाँ अपडेट हुईं।")
     val cycleEstimate get() = s("Estimates based on your average cycle. Not medical advice.", "आपके औसत चक्र पर आधारित अनुमान। चिकित्सकीय सलाह नहीं।")
     val cycleCalendarLine get() = s("Expected period day (estimate)", "अपेक्षित मासिक दिन (अनुमान)")
-    val cycleNotifTitle get() = s("Personal reminder", "निजी अनुस्मारक")
+    val cycleNotifTitle get() = s("Personal reminder", "निजी रिमाइंडर")
     val cycleNotifBody get() = s("Open Calendar Uday to see your calendar.", "अपना कैलेंडर देखने के लिए कैलेंडर उदय खोलें।")
     val cycleNotSet get() = s("Cycle tracking is off. Turn it on in Settings, Advanced settings.", "मासिक चक्र ट्रैकिंग बंद है। इसे सेटिंग्स, उन्नत सेटिंग्स में चालू करें।")
     val cycleCheckBody get() = s("Quick check-in: did it start? Tap to update.", "छोटा सवाल: क्या यह शुरू हुआ? अपडेट करने के लिए टैप करें।")
@@ -245,8 +245,8 @@ class Strings(val lang: Lang) {
     val chooseLanguage get() = s("Choose your language", "अपनी भाषा चुनें")
     val chooseCity get() = s("Choose your city", "अपना शहर चुनें")
     val cityWhy get() = s("Sunrise, tithi and muhurat times depend on where you are.", "सूर्योदय, तिथि और मुहूर्त का समय आपके स्थान पर निर्भर करता है।")
-    val allowNotifications get() = s("Allow reminders", "अनुस्मारक की अनुमति दें")
-    val notifWhy get() = s("Get a note before Ekadashi, Purnima and festivals. You choose which.", "एकादशी, पूर्णिमा और त्योहारों से पहले सूचना पाएँ। आप चुनें कौन-से।")
+    val allowNotifications get() = s("Allow notifications", "सूचनाओं की अनुमति दें")
+    val notifWhy get() = s("Get a good morning note each day, and the reminders and alarms you set for festivals and your events.", "हर सुबह एक शुभ संदेश पाएँ, और त्योहारों व अपने इवेंट के लिए लगाए रिमाइंडर और अलार्म।")
     val allow get() = s("Allow", "अनुमति दें")
     val skip get() = s("Skip", "छोड़ें")
     val continueLabel get() = s("Continue", "आगे बढ़ें")
@@ -259,7 +259,7 @@ class Strings(val lang: Lang) {
     val ksLegend get() = s("K Krishna · S Shukla", "कृ कृष्ण · शु शुक्ल")
     val adhikMaas get() = s("Adhik maas", "अधिक मास")
     val nextDay get() = s("next day", "अगले दिन")
-    val exactAlarmNote get() = s("Allow exact alarms so reminders arrive on time.", "समय पर अनुस्मारक के लिए सटीक अलार्म की अनुमति दें।")
+    val exactAlarmNote get() = s("Allow exact alarms so reminders and alarms arrive on time.", "रिमाइंडर और अलार्म समय पर आएँ, इसके लिए सटीक अलार्म की अनुमति दें।")
     val openSettings get() = s("Open settings", "सेटिंग्स खोलें")
     val weekdaysShort get() = if (lang == Lang.HI) listOf("रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि") else listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
     val weekdaysLong get() = if (lang == Lang.HI) listOf("रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार") else listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
@@ -274,22 +274,22 @@ class Strings(val lang: Lang) {
     val nextMonth get() = s("Next month", "अगला महीना")
     val previousYear get() = s("Previous year", "पिछला वर्ष")
     val nextYear get() = s("Next year", "अगला वर्ष")
-    val remindAfterEvent get() = s("The reminder date is after the event. Pick a day on or before it.", "अनुस्मारक की तारीख़ घटना के बाद है। उसी दिन या पहले की तारीख़ चुनें।")
+    val remindAfterEvent get() = s("The reminder date is after the event. Pick a day on or before it.", "रिमाइंडर की तारीख़ घटना के बाद है। उसी दिन या पहले की तारीख़ चुनें।")
     val locationDenied get() = s("Location permission was not given. Search for your city.", "स्थान की अनुमति नहीं मिली। शहर खोजें।")
     val dayBeforeShort get() = s("Day before", "एक दिन पहले")
     val sameDayShort get() = s("Same day", "उसी दिन")
     val notNow get() = s("Not now", "अभी नहीं")
-    val alarmNeedsNotifications get() = s("Notifications are off, so reminders cannot ring. Turn them on for Calendar Uday.",
-        "सूचनाएँ बंद हैं, इसलिए अनुस्मारक नहीं बज सकते। कैलेंडर उदय के लिए सूचनाएँ चालू करें।")
-    val alarmNeedsFullScreen get() = s("Allow full-screen alarms so reminders show over the lock screen.",
-        "पूरी स्क्रीन वाले अलार्म की अनुमति दें, ताकि अनुस्मारक लॉक स्क्रीन पर दिखें।")
-    val alarmBatteryNote get() = s("Your phone's battery saver can delay or stop reminders. Set Calendar Uday's battery use to Unrestricted. On Xiaomi, Oppo, Vivo, Realme and some other phones, also turn on Autostart for Calendar Uday.",
-        "फ़ोन का बैटरी सेवर अनुस्मारक को देर से या बंद कर सकता है। कैलेंडर उदय का बैटरी उपयोग \"अप्रतिबंधित\" करें। शाओमी, ओप्पो, वीवो, रियलमी जैसे फ़ोन पर कैलेंडर उदय के लिए ऑटोस्टार्ट भी चालू करें।")
+    val alarmNeedsNotifications get() = s("Notifications are off, so reminders and alarms cannot reach you. Turn them on for Calendar Uday.",
+        "सूचनाएँ बंद हैं, इसलिए रिमाइंडर और अलार्म आप तक नहीं पहुँच सकते। कैलेंडर उदय के लिए सूचनाएँ चालू करें।")
+    val alarmNeedsFullScreen get() = s("Allow full-screen alarms so alarms show over the lock screen.",
+        "पूरी स्क्रीन वाले अलार्म की अनुमति दें, ताकि अलार्म लॉक स्क्रीन पर दिखें।")
+    val alarmBatteryNote get() = s("Your phone's battery saver can delay or stop reminders and alarms. Set Calendar Uday's battery use to Unrestricted. On Xiaomi, Oppo, Vivo, Realme and some other phones, also turn on Autostart for Calendar Uday.",
+        "फ़ोन का बैटरी सेवर रिमाइंडर और अलार्म को देर से या बंद कर सकता है। कैलेंडर उदय का बैटरी उपयोग \"अप्रतिबंधित\" करें। शाओमी, ओप्पो, वीवो, रियलमी जैसे फ़ोन पर कैलेंडर उदय के लिए ऑटोस्टार्ट भी चालू करें।")
 
     // Notifications and reminders (Dec 2026): "Notify me" = notification, "Remind me" = alarm.
-    val notifyMe get() = s("Notify me", "सूचना दें")
-    val notifyOn get() = s("Notification on", "सूचना चालू")
-    val notifyMeNote get() = s("Sends you a notification, like a message.", "आपको एक सामान्य सूचना भेजेगा, संदेश की तरह।")
+    val notifyMe get() = s("Set Reminder", "रिमाइंडर लगाएँ")
+    val notifyOn get() = s("Reminder on", "रिमाइंडर चालू")
+    val notifyMeNote get() = s("Arrives quietly as a notification, like a message.", "संदेश की तरह एक सामान्य सूचना आएगी।")
     val remindMeNote get() = s("Rings like an alarm until you stop or snooze it.", "अलार्म की तरह बजेगा, जब तक आप बंद या स्नूज़ न करें।")
     val alertBefore get() = s("Before", "पहले")
     val alertOnDay get() = s("On the day", "उसी दिन")
@@ -301,19 +301,19 @@ class Strings(val lang: Lang) {
     val notificationsIntro get() = s("Notifications arrive quietly, like a message. Choose them for any festival, vrat, your own events or your cycle.",
         "सूचनाएँ संदेश की तरह चुपचाप आती हैं। इन्हें किसी भी त्योहार, व्रत, अपने इवेंट या चक्र के लिए चुनें।")
     val remindersIntro get() = s("Reminders ring like an alarm, full screen, until you stop or snooze them.",
-        "अनुस्मारक अलार्म की तरह पूरी स्क्रीन पर बजते हैं, जब तक आप बंद या स्नूज़ न करें।")
+        "रिमाइंडर अलार्म की तरह पूरी स्क्रीन पर बजते हैं, जब तक आप बंद या स्नूज़ न करें।")
     val automaticNotifications get() = s("Daily notifications", "दैनिक सूचनाएँ")
     val yourNotifications get() = s("Your notifications", "आपकी सूचनाएँ")
-    val yourReminders get() = s("Your reminders", "आपके अनुस्मारक")
+    val yourReminders get() = s("Your reminders", "आपके रिमाइंडर")
     val noNotificationsYet get() = s("None yet. Open any festival in $OCCASIONS_EN and tap Notify me, or use Quick add.",
         "अभी कोई नहीं। $OCCASIONS_HI में कोई भी त्योहार खोलें और \"सूचना दें\" दबाएँ, या झटपट जोड़ें।")
     val noRemindersYet get() = s("None yet. Open any festival in $OCCASIONS_EN and tap Remind me, or use Quick add.",
         "अभी कोई नहीं। $OCCASIONS_HI में कोई भी त्योहार खोलें और \"याद दिलाएँ\" दबाएँ, या झटपट जोड़ें।")
-    val cycleAlertName get() = s("Cycle reminder", "चक्र अनुस्मारक")
+    val cycleAlertName get() = s("Cycle reminder", "चक्र रिमाइंडर")
     fun cycleAlertWhen(days: Int, num: String) = if (days == 0) s("On the expected day", "अपेक्षित दिन") else s("$num days before the expected day", "अपेक्षित दिन से $num दिन पहले")
-    val notificationsAndReminders get() = s("Notifications & reminders", "सूचनाएँ और अनुस्मारक")
+    val notificationsAndReminders get() = s("Notifications & reminders", "सूचनाएँ और रिमाइंडर")
     val notificationsAndRemindersNote get() = s("Daily notifications, festival alerts and alarms", "दैनिक सूचनाएँ, त्योहार अलर्ट और अलार्म")
-    val eventAlert get() = s("Notification or reminder", "सूचना या अनुस्मारक")
+    val eventAlert get() = s("Reminder & Alarm", "रिमाइंडर और अलार्म")
     val alertFor get() = s("Alert for", "किसके लिए")
     val festivalLabel get() = s("Festival or vrat", "त्योहार या व्रत")
     val eventLabel get() = s("My event", "मेरा इवेंट")
@@ -324,7 +324,7 @@ class Strings(val lang: Lang) {
     val cycleFeatureTitle get() = s("A special feature for women", "महिलाओं के लिए एक खास सुविधा")
     val cycleFeatureBody get() = s(
         "Calendar Uday can also keep a private period calendar: expected dates on your calendar, a gentle reminder before, and over time a dashboard that shows whether your cycle is regular.",
-        "कैलेंडर उदय एक निजी मासिक कैलेंडर भी रख सकता है: कैलेंडर पर अपेक्षित तिथियाँ, पहले से एक हल्का अनुस्मारक, और समय के साथ एक डैशबोर्ड जो बताए कि आपका चक्र नियमित है या नहीं।")
+        "कैलेंडर उदय एक निजी मासिक कैलेंडर भी रख सकता है: कैलेंडर पर अपेक्षित तिथियाँ, पहले से एक हल्का रिमाइंडर, और समय के साथ एक डैशबोर्ड जो बताए कि आपका चक्र नियमित है या नहीं।")
     val cycleFeaturePoints get() = if (lang == Lang.HI) listOf("सिर्फ़ इस फ़ोन पर, कभी साझा नहीं", "सूचनाएँ निजी शब्दों में", "कभी भी बंद करें")
         else listOf("Stays on this phone, never shared", "Discreet notification wording", "Turn it off anytime")
     val cycleSetUpForMe get() = s("Set it up for me", "मेरे लिए सेट करें")
@@ -347,5 +347,39 @@ class Strings(val lang: Lang) {
     val notifOffTitle get() = s("Allow notifications", "सूचनाओं की अनुमति दें")
     val notifOffBody get() = s("Notifications for Calendar Uday are turned off on this phone, so this alert cannot reach you. Turn them on in settings, then come back.",
         "इस फ़ोन पर कैलेंडर उदय की सूचनाएँ बंद हैं, इसलिए यह अलर्ट आप तक नहीं पहुँच सकता। सेटिंग्स में इन्हें चालू करें, फिर वापस आएँ।")
-    val alarmSettingsTitle get() = s("Make reminders ring on time", "अनुस्मारक समय पर बजें")
+    val alarmSettingsTitle get() = s("Make alarms ring on time", "अलार्म समय पर बजें")
+
+    // Reminders & Alarms, App Notifications, profile and the + button (Dec 2026). Hindi needs native review.
+    val reminderLabel get() = s("Reminder", "रिमाइंडर")
+    val alarmLabel get() = s("Alarm", "अलार्म")
+    val alarmsLabel get() = s("Alarms", "अलार्म")
+    val setReminder get() = s("Set Reminder", "रिमाइंडर लगाएँ")
+    val setAlarm get() = s("Set Alarm", "अलार्म लगाएँ")
+    val clear get() = s("Clear", "हटाएँ")
+    val pleaseSetAlert get() = s("Please set a reminder/alarm.", "कृपया रिमाइंडर या अलार्म लगाएँ।")
+    val remindersTabIntro get() = s("Everything you have set, by date. Reminders arrive like a message; alarms ring until you stop them.",
+        "आपके सभी रिमाइंडर और अलार्म, तारीख के क्रम में। रिमाइंडर संदेश की तरह आते हैं; अलार्म तब तक बजते हैं जब तक आप बंद न करें।")
+    val remindersEmpty get() = s("Nothing set yet. Tap + to add an event, or open any festival in $OCCASIONS_EN and set a reminder or alarm.",
+        "अभी कुछ नहीं लगाया। इवेंट जोड़ने के लिए + दबाएँ, या $OCCASIONS_HI में कोई भी त्योहार खोलकर रिमाइंडर या अलार्म लगाएँ।")
+    val alertOff get() = s("Off", "बंद")
+    val turnOn get() = s("Turn on", "चालू करें")
+    val appNotifications get() = s("App Notifications", "ऐप सूचनाएँ")
+    val appNotificationsNote get() = s("A good morning note each day, with a wish on big festivals.", "हर सुबह एक शुभ संदेश, बड़े त्योहारों पर शुभकामना के साथ।")
+    fun everyDayAt(t: String) = s("Every day at $t", "हर दिन $t")
+    val notifyTime get() = s("Time", "समय")
+    val addEventShort get() = s("Add Event", "इवेंट जोड़ें")
+    val profile get() = s("Profile", "प्रोफ़ाइल")
+    val aboutYou get() = s("A little about you", "अपने बारे में थोड़ा")
+    val yourName get() = s("Your name", "आपका नाम")
+    val yourNameHint get() = s("Used only to greet you", "सिर्फ़ आपको शुभकामना देने के लिए")
+    val gender get() = s("Gender", "लिंग")
+    val female get() = s("Female", "महिला")
+    val male get() = s("Male", "पुरुष")
+    val otherGender get() = s("Other", "अन्य")
+    val profilePrivacy get() = s("Stays on this phone.", "यह जानकारी केवल इसी फ़ोन पर रहती है।")
+    val edit get() = s("Edit", "बदलें")
+    val fullPanchang get() = s("Full Panchang", "पूरा पंचांग")
+    fun forDate(d: String) = s("For $d", "$d के लिए")
+    val moonNew get() = s("New moon", "अमावस्या")
+    val moonFull get() = s("Full moon", "पूर्णिमा")
 }

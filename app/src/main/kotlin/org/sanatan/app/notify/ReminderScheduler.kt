@@ -72,21 +72,22 @@ object ReminderScheduler {
         return out.sortedBy { it.at }
     }
 
-    data class EventDue(val at: Instant, val event: PersonalEvent, val date: LocalDate)
+    /** One alert of a personal event: its reminder (NOTIFY) or its alarm (REMIND), for the occurrence on [date]. */
+    data class EventDue(val at: Instant, val event: PersonalEvent, val date: LocalDate, val style: org.sanatan.app.data.AlertStyle)
 
-    /** Alarms of personal events after [after], earliest first. */
+    /** Reminders and alarms of personal events after [after], earliest first. */
     suspend fun upcomingEvents(context: Context, after: Instant): List<EventDue> {
         val app = context.applicationContext as SanatanApp
-        val events = app.events.current().filter { it.remind }
+        val events = app.events.current().filter { it.alerts.isNotEmpty() }
         if (events.isEmpty()) return emptyList()
         val zone = TimeZone.of(app.settings.current().place.timeZone)
         val today = after.toLocalDateTime(zone).date
         val from = today.minus(DatePeriod(days = 400))
         val to = today.plus(DatePeriod(days = HORIZON_DAYS + 400))
         val out = ArrayList<EventDue>()
-        for (e in events) for (d in e.occurrences(from, to)) {
-            val at = e.alarmAt(d, zone)
-            if (at > after && at < after + (HORIZON_DAYS * 24 * 60).minutes) out += EventDue(at, e, d)
+        for (e in events) for (d in e.occurrences(from, to)) for ((style, alert) in e.alerts) {
+            val at = e.alertAt(d, alert, zone)
+            if (at > after && at < after + (HORIZON_DAYS * 24 * 60).minutes) out += EventDue(at, e, d, style)
         }
         return out.sortedBy { it.at }
     }
@@ -103,6 +104,7 @@ object ReminderScheduler {
         val whenText = when {
             daysTo == 0 -> if (hi) "आज" else "Today"
             daysTo == 1 -> if (hi) "कल" else "Tomorrow"
+            daysTo == -1 -> if (hi) "कल था" else "Was yesterday"
             else -> f.longDate(due.date)
         }
         val time = if (due.event.allDay) (if (hi) "पूरा दिन" else "All day") else clockText(due.event.minutes, f)

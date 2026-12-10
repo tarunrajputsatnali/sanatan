@@ -23,6 +23,10 @@ import kotlin.time.Instant
 /** When a personal event's alarm rings. */
 enum class EventLead { DAY_BEFORE, ON_DAY, SPECIFIC }
 
+/** One alert of an event: [offset] days from the event (negative before, 0 on the day, positive after), at [minutes] after midnight. */
+@Serializable
+data class EventAlert(val offset: Int, val minutes: Int)
+
 /** A personal event (marriage, birthday, anniversary ...), kept only on this phone. */
 @Serializable
 data class PersonalEvent(
@@ -44,7 +48,24 @@ data class PersonalEvent(
     val remindOffsetDays: Int = 0,
     /** Notification or alarm. Older saves were all alarms. */
     val style: AlertStyle = AlertStyle.REMIND,
+    /** Since Dec 2026 an event can have a reminder (notification) and an alarm, each optional; see [alerts]. */
+    val reminder: EventAlert? = null,
+    val alarm: EventAlert? = null,
+    /** True once saved with [reminder] and [alarm]; older saves keep their one alert in [remind]/[style]. */
+    val alertsV2: Boolean = false,
 ) {
+    /** The event's reminder (NOTIFY) and alarm (REMIND), read from older saves too. */
+    val alerts: List<Pair<AlertStyle, EventAlert>> get() =
+        if (alertsV2) listOfNotNull(reminder?.let { AlertStyle.NOTIFY to it }, alarm?.let { AlertStyle.REMIND to it })
+        else if (remind) listOf(style to EventAlert(-remindOffsetDays, remindMinutes))
+        else emptyList()
+
+    fun alertOf(s: AlertStyle): EventAlert? = alerts.firstOrNull { it.first == s }?.second
+
+    /** When [a] goes off for the occurrence on [occurrence]. */
+    fun alertAt(occurrence: LocalDate, a: EventAlert, zone: TimeZone): Instant =
+        org.sanatan.core.events.AlertTime.at(occurrence, a.offset, a.minutes, zone)
+
     val start: LocalDate get() = LocalDate.parse(date)
 
     fun occursOn(d: LocalDate) = Occurrence.occursOn(start, repeat, d)

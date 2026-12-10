@@ -93,32 +93,6 @@ fun ShareDayButton(date: LocalDate) {
 }
 
 @Composable
-fun TodayScreen(nav: NavController) {
-    val s = LocalSettings.current
-    val f = LocalFormat.current
-    val today = todayIn(s.place.timeZone)
-    Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-        DayBody(nav, today, isToday = true) {
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                // The name is dropped (the lotus stays) when it would not fit beside the city chip and share button.
-                val showName = maxWidth >= 230.dp + 90.dp * LocalDensity.current.fontScale
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    LotusMark()
-                    if (showName) {
-                        Spacer(Modifier.width(8.dp))
-                        Text(f.str.appName, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,
-                            maxLines = 1, softWrap = false)
-                    }
-                    Spacer(Modifier.weight(1f))
-                    CityChip { nav.go(Routes.CITY) }
-                    ShareDayButton(today)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun CityChip(onClick: () -> Unit) {
     val s = LocalSettings.current
     val name = if (s.lang == Lang.HI) s.place.nameHi ?: s.place.name else s.place.name

@@ -40,7 +40,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -76,7 +81,6 @@ import org.sanatan.app.ui.screens.MuhuratScreen
 import org.sanatan.app.ui.screens.OnboardingScreen
 import org.sanatan.app.ui.screens.RemindersScreen
 import org.sanatan.app.ui.screens.SettingsScreen
-import org.sanatan.app.ui.screens.TodayScreen
 import org.sanatan.app.ui.screens.EventEditScreen
 import org.sanatan.app.ui.theme.Sanatan
 
@@ -87,6 +91,7 @@ val LocalFormat = staticCompositionLocalOf { Format(AppSettings()) }
 fun app(): SanatanApp = LocalContext.current.applicationContext as SanatanApp
 
 object Routes {
+    /** The old Today tab, removed in Dec 2026: links to it (widget, notifications) open the Calendar. */
     const val TODAY = "today"
     const val CALENDAR = "calendar"
     const val FESTIVALS = "festivals"
@@ -112,8 +117,15 @@ fun Root(startRoute: String? = null) {
         val update by org.sanatan.app.data.VersionGate.state.collectAsStateWithLifecycle()
         val reduced = LocalReducedMotion.current
         if (update.required) UpdateRequiredScreen(update)
-        else androidx.compose.animation.Crossfade(s.onboarded, animationSpec = Motion.medium(reduced), label = "onboarding") { done ->
-            if (!done) OnboardingScreen() else Main(startRoute)
+        else androidx.compose.animation.Crossfade(if (!s.onboarded) 0 else if (!s.profileAsked) 1 else 2, animationSpec = Motion.medium(reduced), label = "onboarding") { stage ->
+            when (stage) {
+                0 -> OnboardingScreen()
+                // Set up before Name / Gender were asked: the same single screen, once.
+                1 -> org.sanatan.app.ui.components.Page(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    org.sanatan.app.ui.screens.ProfileForm(LocalFormat.current.str.continueLabel, showWelcome = false) {}
+                }
+                else -> Main(startRoute)
+            }
         }
         // Asks to allow notifications whenever an alert is turned on while they are off on the phone.
         org.sanatan.app.ui.screens.AlertGateHost()
@@ -122,13 +134,13 @@ fun Root(startRoute: String? = null) {
 
 private data class Tab(val route: String, val icon: ImageVector, val label: (Strings) -> String)
 
-private val tabRoutes = setOf(Routes.TODAY, Routes.CALENDAR, Routes.FESTIVALS, Routes.REMINDERS, Routes.SETTINGS)
+private val tabRoutes = setOf(Routes.CALENDAR, Routes.FESTIVALS, Routes.REMINDERS, Routes.SETTINGS)
 
+/** Two tabs each side of the raised + button. Today's Panchang is reached from the Calendar. */
 private val tabs = listOf(
-    Tab(Routes.TODAY, Icons.Outlined.WbSunny) { it.today },
     Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth) { it.calendar },
     Tab(Routes.FESTIVALS, org.sanatan.app.ui.components.OccasionsIcon) { it.occasions },
-    Tab(Routes.REMINDERS, Icons.Outlined.Alarm) { it.reminders },
+    Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone) { it.reminders },
     Tab(Routes.SETTINGS, Icons.Outlined.Settings) { it.settings },
 )
 
@@ -137,14 +149,14 @@ private fun Main(startRoute: String?) {
     val nav = rememberNavController()
     // Tapping the tab you are already in returns it to its first screen, fresh (month, filters, scroll).
     val resets = remember { mutableStateMapOf<String, Int>() }
-    val extra = startRoute?.takeIf { it != Routes.TODAY && it.isNotBlank() }
+    val extra = startRoute?.takeIf { it != Routes.TODAY && it != Routes.CALENDAR && it.isNotBlank() }
     LaunchedEffect(extra) { if (extra != null) nav.navigate(extra) { launchSingleTop = true } }
     val reduced = LocalReducedMotion.current
     Scaffold(containerColor = Sanatan.PageBottom, contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = { BottomBar(nav) { r -> resets[r] = (resets[r] ?: 0) + 1 } }) { padding ->
         // Tabs cross-fade; inner screens slide in a little from the right and back out (iOS-like, but short).
         // consumeWindowInsets: the bottom bar already covers the navigation bar, so imePadding below adds only the rest.
         NavHost(
-            nav, startDestination = Routes.TODAY,
+            nav, startDestination = Routes.CALENDAR,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
             enterTransition = {
                 if (reduced) EnterTransition.None
@@ -165,7 +177,6 @@ private fun Main(startRoute: String?) {
                 else slideOutHorizontally(tween(Motion.MEDIUM, easing = Motion.Accelerate)) { it / 5 } + fadeOut(tween(Motion.MEDIUM, easing = Motion.Accelerate))
             },
         ) {
-            composable(Routes.TODAY) { key(resets[Routes.TODAY] ?: 0) { TodayScreen(nav) } }
             composable(Routes.CALENDAR) { key(resets[Routes.CALENDAR] ?: 0) { CalendarScreen(nav) } }
             composable(Routes.FESTIVALS) { key(resets[Routes.FESTIVALS] ?: 0) { FestivalsScreen(nav) } }
             composable(Routes.REMINDERS) { key(resets[Routes.REMINDERS] ?: 0) { RemindersScreen(nav) } }
@@ -186,10 +197,11 @@ private fun Main(startRoute: String?) {
 @Composable
 private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
     val str = LocalFormat.current.str
+    val today = todayIn(LocalSettings.current.place.timeZone)
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route
     // The tab whose screens are showing: the last tab screen opened (inner screens such as a day keep it).
-    var activeTab by rememberSaveable { mutableStateOf(Routes.TODAY) }
+    var activeTab by rememberSaveable { mutableStateOf(Routes.CALENDAR) }
     LaunchedEffect(current) { if (tabs.any { it.route == current }) activeTab = current!! }
     Row(
         Modifier
@@ -200,7 +212,11 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
             .padding(top = 6.dp, bottom = 6.dp, start = 4.dp, end = 4.dp),
     ) {
         val reduced = LocalReducedMotion.current
-        for (t in tabs) {
+        tabs.forEachIndexed { i, t ->
+            if (i == tabs.size / 2) PlusButton(Modifier.weight(1f)) {
+                val s = nav.currentBackStackEntry?.destination?.route
+                if (s?.startsWith("event/") != true) nav.go(Routes.addEvent(today))
+            }
             val selected = activeTab == t.route
             val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             Column(
@@ -214,7 +230,7 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
                         } else {
                             activeTab = t.route
                             nav.navigate(t.route) {
-                                popUpTo(Routes.TODAY) { saveState = true }
+                                popUpTo(Routes.CALENDAR) { saveState = true }
                                 launchSingleTop = true
                                 restoreState = true
                             }
@@ -242,6 +258,34 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
                         modifier = Modifier.padding(horizontal = 2.dp))
                 }
             }
+        }
+    }
+}
+
+/**
+ * The raised + in the middle of the bottom bar: a blue circle that sits a little above the bar, with a soft
+ * shadow, and opens Add Event for today.
+ */
+@Composable
+private fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
+    val str = LocalFormat.current.str
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .offset(y = (-14).dp)
+                .pressScale(press, 0.92f)
+                .size(56.dp)
+                .shadow(10.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Sanatan.Blue600, spotColor = Sanatan.Blue600)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(Sanatan.hero)
+                .border(3.dp, Color.White, androidx.compose.foundation.shape.CircleShape)
+                .clickable(interactionSource = press, indication = androidx.compose.foundation.LocalIndication.current,
+                    role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+                .semantics { contentDescription = str.addEventShort },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Outlined.Add, null, tint = Color.White, modifier = Modifier.size(30.dp))
         }
     }
 }

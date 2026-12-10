@@ -7,6 +7,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -163,33 +167,54 @@ private fun DrawScope.arrow(c: Color, up: Boolean, x: Float, top: Float, bottom:
 }
 
 /**
- * The Moon's look for a tithi (1..30): lit part grows through Shukla paksha, full at 15, shrinks to new at 30.
- * Drawn as seen from the northern hemisphere: waxing lit on the right.
+ * The Moon for a tithi (1..30), drawn for the blue hero cards: the unlit part is a deep navy disc with a faint rim,
+ * the lit part a warm moonlight gradient with a few soft craters and a glow that grows towards Purnima.
+ * Amavasya (and the thinnest crescents) show the dark disc with a fine rim of earthshine instead of an empty circle.
+ * Waxing is lit on the right, as seen from the northern hemisphere.
  */
 @Composable
-fun MoonPhase(tithi: Int, size: Dp, lit: Color = Color(0xFFFFF7E0), dark: Color = Color(0x33FFFFFF), modifier: Modifier = Modifier) {
-    Canvas(modifier.size(size)) {
-        val r = this.size.width / 2f
-        val c = Offset(r, r)
-        drawCircle(dark, r, c)
+fun MoonPhase(tithi: Int, size: Dp, modifier: Modifier = Modifier) {
+    val label = org.sanatan.app.ui.LocalFormat.current.str.let { if (tithi == 30) it.moonNew else if (tithi == 15) it.moonFull else null }
+    Canvas(modifier.size(size).then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)) {
+        val w = this.size.width
+        val c = Offset(w / 2f, w / 2f)
+        val r = w / 2f * 0.84f
         val phase = ((tithi - 0.5) / 30.0) // 0 new .. 0.5 full .. 1 new
-        val illum = (1 - cos(2 * PI * phase)) / 2 // 0..1
+        val illum = ((1 - cos(2 * PI * phase)) / 2).toFloat() // 0..1
         val waxing = phase < 0.5
-        // terminator ellipse half-width
-        val tx = (r * (1 - 2 * illum)).toFloat()
-        val p = Path().apply {
-            // outer limb on the lit side
+        // Glow, stronger as the Moon fills.
+        if (illum > 0.08f) drawCircle(
+            Brush.radialGradient(listOf(Color(0xFFFFF4CC).copy(alpha = 0.45f * illum), Color.Transparent), c, w / 2f), w / 2f, c,
+        )
+        // Unlit disc.
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF2B3F8F), Color(0xFF16245E)), c, r), r, c)
+        val dark = illum < 0.03f
+        if (dark) {
+            // Earthshine: a fine bright rim and a faint sheen, so the new moon reads as the Moon, not a ring.
+            drawCircle(Color.White.copy(alpha = 0.10f), r * 0.92f, c.copy(x = c.x + (if (waxing) r * 0.06f else -r * 0.06f)))
+            drawCircle(Color(0xFFFFF4CC).copy(alpha = 0.55f), r, c, style = Stroke(width = 1.2.dp.toPx()))
+            return@Canvas
+        }
+        val tx = r * (1 - 2 * illum)
+        val lit = Path().apply {
             val rect = androidx.compose.ui.geometry.Rect(c, r)
-            moveTo(r, 0f)
+            moveTo(c.x, c.y - r)
             if (waxing) arcTo(rect, -90f, 180f, false) else arcTo(rect, -90f, -180f, false)
-            // terminator back to the top
-            val trect = androidx.compose.ui.geometry.Rect(Offset(r - kotlin.math.abs(tx), 0f), Size(2 * kotlin.math.abs(tx), 2 * r))
+            val trect = androidx.compose.ui.geometry.Rect(Offset(c.x - kotlin.math.abs(tx), c.y - r), Size(2 * kotlin.math.abs(tx), 2 * r))
             val sweep = if (waxing) (if (tx > 0) -180f else 180f) else (if (tx > 0) 180f else -180f)
             arcTo(trect, 90f, sweep, false)
             close()
         }
-        drawPath(p, lit)
-        drawCircle(lit.copy(alpha = 0.6f), r - 1f, c, style = Stroke(width = 2f))
+        val litCentre = Offset(c.x + (if (waxing) r * 0.35f else -r * 0.35f), c.y - r * 0.25f)
+        drawPath(lit, Brush.radialGradient(listOf(Color(0xFFFFFCF0), Color(0xFFF6E7B8)), litCentre, r * 1.4f))
+        clipPath(lit) {
+            val crater = Color(0xFFC9B37A).copy(alpha = 0.22f)
+            drawCircle(crater, r * 0.16f, Offset(c.x - r * 0.30f, c.y - r * 0.28f))
+            drawCircle(crater, r * 0.11f, Offset(c.x + r * 0.34f, c.y + r * 0.18f))
+            drawCircle(crater, r * 0.08f, Offset(c.x - r * 0.05f, c.y + r * 0.45f))
+            drawCircle(crater, r * 0.07f, Offset(c.x + r * 0.12f, c.y - r * 0.52f))
+        }
+        drawCircle(Color.White.copy(alpha = 0.18f), r, c, style = Stroke(width = 1.dp.toPx()))
     }
 }
 

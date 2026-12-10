@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Search
@@ -110,7 +111,8 @@ fun FestivalsScreen(nav: NavController) {
     }
     val reminders by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
     val reminderIds = reminders.map { it.targetId }.toSet()
-    val cycleOn = a.cycle.settings.collectAsStateWithLifecycle(initialValue = null).value?.active == true
+    val cycleActive = a.cycle.settings.collectAsStateWithLifecycle(initialValue = null).value?.active == true
+    val cycleOn = s.cycleAllowed && cycleActive
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize().imePadding()) {
             Text(f.str.occasions, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,
@@ -250,7 +252,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                             Icon(DetailIcons.category(obs.category.name), null, tint = Color.White, modifier = Modifier.size(24.dp))
                         }
                     }
-                    Text(f.longDate(obs.date) + (obs.endDate?.let { " – ${f.longDate(it)}" } ?: ""), style = MaterialTheme.typography.bodyLarge, color = Color.White)
+                    HeroTag(f.longDate(obs.date) + (obs.endDate?.let { " – ${f.longDate(it)}" } ?: ""), Icons.Outlined.CalendarMonth)
                     Text(if (f.lang == Lang.HI) obs.aboutHi else obs.aboutEn, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Blue100)
                     // Two choices for every festival and vrat: a notification, an alarm, or both.
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

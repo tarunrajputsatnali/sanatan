@@ -20,27 +20,22 @@ import kotlinx.datetime.toLocalDateTime
 import org.sanatan.app.MainActivity
 import org.sanatan.app.R
 import org.sanatan.app.SanatanApp
-import org.sanatan.app.data.NotifyType
 import org.sanatan.app.ui.Format
-import org.sanatan.app.ui.Routes
-import org.sanatan.app.ui.screens.observanceWindow
-import org.sanatan.core.festival.Observance
+import org.sanatan.core.festival.Greetings
 import org.sanatan.core.i18n.Lang
-import org.sanatan.core.i18n.Names
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * Automatic notifications, no setup needed:
- *  - Day before (default 6 PM): what tomorrow brings (Ekadashi, Purnima, Amavasya, festivals, national days), with time windows.
- *  - On the day (default 7 AM): good morning, today's tithi and festivals, key muhurats; tap opens today's Muhurat.
- * Both times can be changed or turned off, and each kind of day can be turned off, in Settings.
- * One alarm is kept set: the next enabled slot in the city's time zone.
+ * The one App Notification, no setup needed: every morning (default 7 AM)
+ * "Good Morning <Name>! Happy <Festival>!" on a famous festival, else "Good Morning <Name>!",
+ * with a line inviting the user to open the app. The time and on/off are in Settings, Advanced settings.
+ * One alarm is kept set: the next morning in the city's time zone.
  */
 object DailyNotifier {
     const val CHANNEL = "daily"
-    private const val EXTRA_SLOT = "slot"
+    private const val ID = 7001
 
     fun ensureChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
@@ -49,30 +44,25 @@ object DailyNotifier {
         )
     }
 
-    /** Next enabled slot after [now], and whether it is the on-the-day one; null when both are off. */
-    private fun nextSlot(now: Instant, zone: TimeZone, s: org.sanatan.app.data.AppSettings): Pair<Instant, Boolean>? {
+    /** The next morning slot after [now]; null when App Notifications are off. */
+    private fun nextSlot(now: Instant, zone: TimeZone, s: org.sanatan.app.data.AppSettings): Instant? {
+        if (!s.morningOn) return null
         val today = now.toLocalDateTime(zone).date
-        val cands = listOf(0, 1).flatMap { add ->
-            val d = today.plus(DatePeriod(days = add))
-            listOfNotNull(
-                if (s.morningOn) (d.atStartOfDayIn(zone) + s.morningMin.minutes) to true else null,
-                if (s.eveningOn) (d.atStartOfDayIn(zone) + s.eveningMin.minutes) to false else null,
-            )
-        }
-        return cands.filter { it.first > now + 1.minutes }.minByOrNull { it.first }
+        return listOf(0, 1).map { add -> today.plus(DatePeriod(days = add)).atStartOfDayIn(zone) + s.morningMin.minutes }
+            .firstOrNull { it > now + 1.minutes }
     }
 
     suspend fun reschedule(context: Context) {
         val app = context.applicationContext as SanatanApp
         val s = app.settings.current()
         val am = context.getSystemService(AlarmManager::class.java) ?: return
-        val slot = nextSlot(Clock.System.now(), TimeZone.of(s.place.timeZone), s)
+        val at = nextSlot(Clock.System.now(), TimeZone.of(s.place.timeZone), s)
         val pi = PendingIntent.getBroadcast(
-            context, 2, Intent(context, DailyReceiver::class.java).putExtra(EXTRA_SLOT, if (slot?.second != false) "morning" else "evening"),
+            context, 2, Intent(context, DailyReceiver::class.java).putExtra(EXTRA_SLOT, "morning"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         am.cancel(pi)
-        val at = slot?.first ?: return
+        if (at == null) return
         val t = at.toEpochMilliseconds()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi)
@@ -81,51 +71,33 @@ object DailyNotifier {
         }
     }
 
-    private fun announced(list: List<Observance>, s: org.sanatan.app.data.AppSettings) =
-        list.filter { o -> NotifyType.of(o)?.let { s.notifies(it) } ?: false }
+    private const val EXTRA_SLOT = "slot"
 
-    private fun name(o: Observance, lang: Lang) = if (lang == Lang.HI) o.nameHi else o.nameEn
-
-    /** Title and text for tomorrow's observances; null when there is nothing to announce. */
-    suspend fun evening(context: Context, now: Instant): Pair<String, String>? {
-        val app = context.applicationContext as SanatanApp
-        val s = app.settings.current()
-        val f = Format(s)
-        val hi = s.lang == Lang.HI
-        val tomorrow = now.toLocalDateTime(f.zone).date.plus(DatePeriod(days = 1))
-        val list = announced(app.panchang.allOn(s.place, tomorrow), s)
-        if (list.isEmpty()) return null
-        val names = list.joinToString(", ") { name(it, s.lang) }
-        val title = if (hi) "कल: $names" else "Tomorrow: $names"
-        val body = list.joinToString("\n") { o ->
-            val w = observanceWindow(o, f)
-            if (w != null) "${name(o, s.lang)} · $w" else name(o, s.lang)
-        }
-        return title to body
-    }
-
-    /** Good-morning title and text for today. */
+    /** Title and text of the morning App Notification for the day of [now]. */
     suspend fun morning(context: Context, now: Instant): Pair<String, String> {
         val app = context.applicationContext as SanatanApp
         val s = app.settings.current()
         val f = Format(s)
-        val hi = s.lang == Lang.HI
         val today = now.toLocalDateTime(f.zone).date
-        val p = app.panchang.day(s.place, today)
-        val obs = app.panchang.allOn(s.place, today).filter { NotifyType.of(it) != null }
-        val main = obs.firstOrNull { it.category.name == "FESTIVAL" } ?: obs.firstOrNull()
-        val title = when {
-            main != null && main.category.name == "FESTIVAL" -> if (hi) "${main.nameHi} की शुभकामनाएँ! 🙏" else "Happy ${main.nameEn}! 🙏"
-            else -> if (hi) "सुप्रभात! 🙏" else "Good morning! 🙏"
+        val wish = Greetings.forDay(app.panchang.allOn(s.place, today), today)
+        return message(s.lang, s.name, wish?.let { if (s.lang == Lang.HI) it.hi else it.en })
+    }
+
+    /**
+     * "Good Morning Lu! Happy Diwali! 🙏" / "Check today's day, auspicious timings and more."
+     * [festival] null on ordinary days. Hindi needs native review.
+     */
+    fun message(lang: Lang, name: String, festival: String?): Pair<String, String> {
+        val n = name.trim()
+        return if (lang == Lang.HI) {
+            val hello = if (n.isEmpty()) "सुप्रभात!" else "सुप्रभात $n!"
+            val title = if (festival != null) "$hello $festival की शुभकामनाएँ! 🙏" else "$hello 🙏"
+            title to "आज का दिन, शुभ मुहूर्त और बहुत कुछ देखें।"
+        } else {
+            val hello = if (n.isEmpty()) "Good Morning!" else "Good Morning $n!"
+            val title = if (festival != null) "$hello Happy $festival! 🙏" else "$hello 🙏"
+            title to "Check today's day, auspicious timings and more."
         }
-        val tithi = "${Names.paksha(p.paksha, s.lang)} ${Names.tithi(p.tithis.first().value, s.lang)}"
-        val lines = ArrayList<String>()
-        lines += "${Names.vara(p.vara, s.lang)} · ${f.hinduMonth(p)} · $tithi"
-        if (obs.isNotEmpty()) lines += (if (hi) "आज: " else "Today: ") + obs.joinToString(", ") { name(it, s.lang) }
-        val key = p.muhurats.filter { it.kind.name in setOf("ABHIJIT", "RAHU_KAAL") }
-        if (key.isNotEmpty()) lines += key.joinToString(" · ") { "${Names.muhurat(it.kind, s.lang)} ${f.range(it.start, it.end)}" }
-        lines += if (hi) "आज के मुहूर्त देखने के लिए टैप करें।" else "Tap to see today's Muhurat."
-        return title to lines.joinToString("\n")
     }
 
     fun post(context: Context, id: Int, title: String, body: String, route: String?) {
@@ -148,24 +120,17 @@ object DailyNotifier {
         androidx.core.app.NotificationManagerCompat.from(context).notify(id, n)
     }
 
-    /** Runs when the 7 AM or 6 PM alarm fires (or late, if the phone was asleep: skipped after 3 hours). */
-    suspend fun fire(context: Context, slot: String?) {
+    /** Runs when the morning alarm fires (or late, if the phone was asleep: skipped after 3 hours). */
+    suspend fun fire(context: Context, @Suppress("UNUSED_PARAMETER") slot: String?) {
         val app = context.applicationContext as SanatanApp
         val s = app.settings.current()
         val now = Clock.System.now()
         val local = now.toLocalDateTime(TimeZone.of(s.place.timeZone))
         val minutes = local.hour * 60 + local.minute
-        val same = s.morningMin == s.eveningMin
-        val doMorning = s.morningOn && (slot == "morning" || same) && minutes in s.morningMin - 5..s.morningMin + 3 * 60
-        val doEvening = s.eveningOn && (slot == "evening" || same) && minutes in s.eveningMin - 5..s.eveningMin + 3 * 60
-        if (doMorning) {
+        if (s.morningOn && minutes in s.morningMin - 5..s.morningMin + 3 * 60) {
             val (t, b) = morning(context, now)
-            post(context, 7001, t, b, Routes.muhurat(local.date))
-        }
-        if (doEvening) {
-            evening(context, now)?.let { (t, b) ->
-                post(context, 7002, t, b, "day/${local.date.plus(DatePeriod(days = 1))}")
-            }
+            // Opens the app on the Calendar, today selected.
+            post(context, ID, t, b, null)
         }
         reschedule(context)
     }
