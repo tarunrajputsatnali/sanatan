@@ -70,7 +70,8 @@ class Strings(val lang: Lang) {
     val rule get() = s("How the date is set", "तिथि कैसे तय होती है")
     val tithiTime get() = s("Tithi time", "तिथि का समय")
     val noReminders get() = s("No reminders yet. Tap \"Remind me\" on any festival or vrat.", "अभी कोई रिमाइंडर नहीं। किसी भी त्योहार या व्रत पर \"याद दिलाएँ\" दबाएँ।")
-    val quickAdd get() = s("Quick add", "जल्दी जोड़ें")
+    val quickAdd get() = s("Quick reminders & alarms", "त्वरित रिमाइंडर और अलार्म") // Hindi to be reviewed
+    fun quickOn(n: String) = s("$n on", "$n चालू")
     val customView get() = s("Custom view", "अपना व्यू") // Hindi to be reviewed
     val customViewTitle get() = s("Choose what to show", "क्या दिखाना है, चुनें")
     val monthlyVrats get() = s("Monthly vrats", "मासिक व्रत")

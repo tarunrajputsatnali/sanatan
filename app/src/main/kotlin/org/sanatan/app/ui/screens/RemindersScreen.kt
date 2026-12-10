@@ -1,6 +1,7 @@
 package org.sanatan.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -126,7 +127,7 @@ private const val LIST_DAYS = 366
  * the user's own events and the cycle together, one list in date order, grouped by month. Reminders are light
  * tiles with a bell; alarms are bolder blue tiles with an alarm clock. Tap one to change it.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun RemindersScreen(nav: NavController) {
     val a = app()
@@ -141,7 +142,7 @@ fun RemindersScreen(nav: NavController) {
     val cycle = cycleState?.takeIf { s.cycleAllowed }
     var filter by rememberSaveable { mutableIntStateOf(0) } // 0 all, 1 reminders, 2 alarms
     var editing by remember { mutableStateOf<Reminder?>(null) }
-    var quickMenu by remember { mutableStateOf<Quick?>(null) }
+    var quickSheet by remember { mutableStateOf(false) }
     var quickEdit by remember { mutableStateOf<Pair<Quick, AlertStyle>?>(null) }
     var editingCycle by remember { mutableStateOf(false) }
     val today = todayIn(s.place.timeZone)
@@ -206,39 +207,17 @@ fun RemindersScreen(nav: NavController) {
             }
             // Quick add sits at the top, so adding several needs no scrolling past the list.
             item(key = "quick") {
-                // Collapsed by default, showing how many are on; the choice is remembered.
-                val prefs = remember { ctx.getSharedPreferences("ui_state", android.content.Context.MODE_PRIVATE) }
-                var open by remember { mutableStateOf(prefs.getBoolean("quick_add_open", false)) }
+                // One field showing how many series are on; it opens a sheet with each series' reminder and alarm.
                 val active = QUICK.count { q -> list.any { it.targetId == q.id && it.enabled } }
-                Column {
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
-                            open = !open; prefs.edit().putBoolean("quick_add_open", open).apply()
-                        }.padding(top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(f.str.quickAdd + if (active > 0) " · ${f.num(active)}" else "", style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.weight(1f).padding(vertical = 8.dp))
-                        val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, label = "quickChevron")
-                        Icon(Icons.Outlined.ExpandMore, if (open) f.str.collapse else f.str.expand, tint = Sanatan.Blue700,
-                            modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = turn })
-                    }
-                    androidx.compose.animation.AnimatedVisibility(open, enter = expandSection(org.sanatan.app.ui.LocalReducedMotion.current),
-                        exit = collapseSection(org.sanatan.app.ui.LocalReducedMotion.current)) {
-                        Column {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                for (q in QUICK) {
-                                    Chip(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), list.any { it.targetId == q.id }, { quickMenu = q })
-                                }
-                            }
-                            // A cycle reminder switched off can be turned on again from here.
-                            val c = cycle
-                            if (c != null && c.active && !c.remind) {
-                                Spacer(Modifier.height(8.dp))
-                                Chip(f.str.cycleAlertName, false, { editingCycle = true }, rose = true)
-                            }
-                        }
-                    }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White)
+                        .border(1.dp, Sanatan.Border, RoundedCornerShape(14.dp))
+                        .clickable { quickSheet = true }.padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(f.str.quickAdd, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    if (active > 0) Text(f.str.quickOn(f.num(active)), style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
+                    Icon(Icons.Outlined.ExpandMore, f.str.expand, tint = Sanatan.Blue600, modifier = Modifier.padding(start = 6.dp))
                 }
             }
             item(key = "filters") {
@@ -306,53 +285,59 @@ fun RemindersScreen(nav: NavController) {
             },
         )
     }
-    // Quick add: a reminder, an alarm, or both, for every one of them.
-    quickMenu?.let { q ->
-        val name = f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en)
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { quickMenu = null },
-            title = { Text(name) },
-            text = {
-                Column {
-                    Text(f.str.quickAddNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+    // Quick add: a sheet of series, each with its own reminder and alarm (either, or both).
+    if (quickSheet) androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = { quickSheet = false }, containerColor = Color.White,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            Text(f.str.quickAdd, style = MaterialTheme.typography.titleMedium)
+            Text(f.str.quickAddNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
+            for (q in QUICK) {
+                Text(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (style in listOf(AlertStyle.NOTIFY, AlertStyle.REMIND)) {
                         val ex = list.firstOrNull { it.targetId == q.id && it.style == style }
-                        Spacer(Modifier.height(10.dp))
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (ex != null) Sanatan.Blue50 else Color.White)
+                            Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (ex != null) Sanatan.Blue50 else Color.White)
                                 .border(1.dp, if (ex != null) Sanatan.Blue50 else Sanatan.Border, RoundedCornerShape(14.dp))
-                                .clickable { quickEdit = q to style; quickMenu = null }.padding(12.dp),
+                                .clickable { quickEdit = q to style }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(alertIcon(style), null, tint = Sanatan.Blue700, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(if (style == AlertStyle.NOTIFY) f.str.reminderLabel else f.str.alarmLabel, style = MaterialTheme.typography.titleSmall)
+                                Text(if (style == AlertStyle.NOTIFY) f.str.reminderLabel else f.str.alarmLabel, style = MaterialTheme.typography.labelLarge)
                                 Text(if (ex != null) alertWhenLabel(ex.offset, ex.minutes, f) else f.str.off,
                                     style = MaterialTheme.typography.bodySmall, color = if (ex != null) Sanatan.Blue700 else Sanatan.Muted)
                             }
                         }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { quickMenu = null }) { Text(f.str.done) } },
-            containerColor = Color.White,
-        )
+            }
+            // A cycle reminder switched off can be turned on again from here.
+            val cy = cycle
+            if (cy != null && cy.active && !cy.remind) {
+                Spacer(Modifier.height(12.dp))
+                Chip(f.str.cycleAlertName, false, { quickSheet = false; editingCycle = true }, rose = true)
+            }
+            Spacer(Modifier.height(28.dp))
+        }
     }
     quickEdit?.let { (q, style) ->
         val existing = list.firstOrNull { it.targetId == q.id && it.style == style }
         val base = existing ?: Reminder.new(q.id, q.en, q.hi, style)
         AlertEditDialog(
             title = f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), style = style, offset = base.offset, minutes = base.minutes,
-            onDismiss = { quickEdit = null; quickMenu = q },
+            onDismiss = { quickEdit = null },
             onSave = { st, o, min ->
-                quickEdit = null; quickMenu = q
+                quickEdit = null
                 AlertGate.ensure(ctx, alarm = st == AlertStyle.REMIND) {
                     scope.launch { a.reminders.replace(base, base.copy(style = st, dayOffset = o, atMinutes = min, enabled = true)); ReminderScheduler.reschedule(ctx) }
                 }
             },
             onRemove = if (existing == null) null else ({
-                quickEdit = null; quickMenu = q
+                quickEdit = null
                 scope.launch { a.reminders.remove(existing); ReminderScheduler.reschedule(ctx) }
             }),
         )
