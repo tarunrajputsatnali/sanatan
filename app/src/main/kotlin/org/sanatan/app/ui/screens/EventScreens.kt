@@ -380,20 +380,30 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
     }
     androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
         item(key = "top") {
-            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(str.eventCount(all.size), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted, modifier = Modifier.weight(1f))
-                PrimaryButton(str.addEvent, onClick = { nav.go(org.sanatan.app.ui.Routes.addEvent(today)) })
-            }
+            // The Add button shows only in the empty state; the + in the bottom bar adds events otherwise.
+            Text(str.eventCount(all.size), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted, modifier = Modifier.padding(bottom = 4.dp))
         }
         for ((ym, group) in rows.groupBy { it.second.year * 100 + it.second.month.number }) {
             item(key = "h$ym") {
                 Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
                     modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
             }
-            items(group, key = { "${it.first.id}@${it.second}" }) { (e, d) ->
+            items(group, key = { "${it.first.id}@${it.second}" }) { (e, d) -> EventRow(nav, e, d, today, Modifier.animateItem()) }
+        }
+        if (rows.isEmpty()) item(key = "none") {
+            Text(str.noEvents, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, modifier = Modifier.padding(top = 16.dp))
+        }
+    }
+}
+
+/** One dated personal event, as a tile. */
+@Composable
+internal fun EventRow(nav: NavController, e: PersonalEvent, d: LocalDate, today: LocalDate, modifier: Modifier = Modifier) {
+    val f = LocalFormat.current
+    val str = f.str
                 val shape = RoundedCornerShape(14.dp)
                 Row(
-                    Modifier.animateItem().fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White)
+                    modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White)
                         .border(1.dp, Sanatan.Border, shape)
                         .clickable { nav.go(org.sanatan.app.ui.Routes.editEvent(e.id)) }
                         .padding(12.dp).then(if (d < today) Modifier.alpha(0.6f) else Modifier),
@@ -419,10 +429,4 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                 }
-            }
-        }
-        if (rows.isEmpty()) item(key = "none") {
-            Text(str.noEvents, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, modifier = Modifier.padding(top = 16.dp))
-        }
-    }
 }

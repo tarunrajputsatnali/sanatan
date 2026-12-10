@@ -64,6 +64,8 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.sanatan.app.data.Lead
 import org.sanatan.app.data.Reminder
 import org.sanatan.app.data.AlertStyle
@@ -102,8 +104,13 @@ fun FestivalsScreen(nav: NavController) {
     val s = LocalSettings.current
     val f = LocalFormat.current
     val today = todayIn(s.place.timeZone)
-    var filter by rememberSaveable { mutableIntStateOf(0) } // 0 all, 1 cycle, 2 my events, 3 special days
-    var sub by rememberSaveable { mutableIntStateOf(1) } // inside special days: 1 festivals ... 6 monthly vrats
+    var filter by rememberSaveable { mutableIntStateOf(0) } // 0 all, 1 cycle, 2 my events, 3 customised view
+    // The customised view: what to show together. 1 festivals, 2 vrats, 3 jayantis, 4 national and global, 5 Hindu months,
+    // 6 monthly vrats, 7 cycle, 8 my events. Remembered on the phone.
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("ui_state", android.content.Context.MODE_PRIVATE) }
+    var picked by remember { mutableStateOf(prefs.getString("planner_view", "1,2")!!.split(',').mapNotNull { it.toIntOrNull() }.toSet()) }
+    var showPicker by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     val list by produceState<List<Observance>?>(null, s.place, today) {
         // Merged by key: a period running over New Year (Panchak) is in both years, and a repeated key crashes the list.
@@ -128,34 +135,27 @@ fun FestivalsScreen(nav: NavController) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             )
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Four filters: All, Cycle (only when on), My events, and Special days.
-                val labels = listOf(f.str.all, f.str.cycleChip, f.str.myEvents, f.str.specialDays)
+                // Four filters: All, Cycle (only when on), My events, and a customised view that mixes any of them.
+                val labels = listOf(f.str.all, f.str.cycleChip, f.str.myEvents, f.str.customView + if (picked.isNotEmpty()) " · ${f.num(picked.size)}" else "")
                 val order = if (cycleOn) listOf(0, 1, 2, 3) else listOf(0, 2, 3)
-                for (i in order) Chip(labels[i], filter == i, { filter = i }, rose = i == 1)
+                for (i in order) Chip(labels[i], filter == i, { filter = i; if (i == 3) showPicker = true }, rose = i == 1)
             }
-            // Special days: festivals, vrats, jayantis, national and global days, Hindu months, and the monthly vrats (Ekadashi, Purnima ...).
-            if (filter == 3) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val subs = listOf(1 to f.str.festivalsFilter, 2 to f.str.vrats, 3 to f.str.jayantis, 4 to f.str.national, 5 to f.str.periods, 6 to f.str.monthlyVrats)
-                for ((id, label) in subs) Chip(label, sub == id, { sub = id })
+            if (showPicker) CustomViewDialog(picked, cycleOn, onDismiss = { showPicker = false }) {
+                picked = it; prefs.edit().putString("planner_view", it.joinToString(",")).apply()
             }
             if (filter == 2) { MyEventsList(nav, query, today); return@Column }
             if (filter == 1 && cycleOn) { CycleList(nav, today); return@Column }
+            if (filter == 3) {
+                CustomViewList(nav, list, picked, query, today, cycleOn)
+                return@Column
+            }
             val all = list
             if (all == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(6, 2) }; return@Column }
             // Filtering and grouping run again only when the list, filter or search text change.
-            val grouped = remember(all, filter, sub, query) {
+            val grouped = remember(all, query) {
             val q = query.trim().lowercase()
             val shown = all.filter { o ->
-                val monthly = QUICK.map { it.id }.toSet()
-                val catOk = when (if (filter == 3) sub else 0) {
-                    1 -> o.category == Category.FESTIVAL || o.category == Category.SANKRANTI
-                    2 -> o.category == Category.VRAT
-                    3 -> o.category == Category.JAYANTI
-                    4 -> o.category == Category.GREGORIAN
-                    5 -> o.category == Category.PERIOD
-                    6 -> o.id in monthly && !o.minor
-                    else -> o.recurring?.name != "PANCHAK"
-                }
+                val catOk = o.recurring?.name != "PANCHAK"
                 catOk && (q.isEmpty() || o.nameEn.lowercase().contains(q) || o.nameHi.contains(query.trim()))
             }
             shown.groupBy { it.date.year * 100 + it.date.month.number }
@@ -321,4 +321,85 @@ fun genericName(o: Observance, lang: Lang): String = when (o.recurring?.name) {
     "PURNIMA" -> if (lang == Lang.HI) "पूर्णिमा" else "Purnima"
     "AMAVASYA" -> if (lang == Lang.HI) "अमावस्या" else "Amavasya"
     else -> if (lang == Lang.HI) o.nameHi else o.nameEn
+}
+
+/** Whether an observance belongs to one of the chosen kinds of the customised view. */
+private fun inView(o: Observance, picked: Set<Int>): Boolean {
+    if (o.recurring?.name == "PANCHAK") return false
+    val monthly = QUICK.map { it.id }.toSet()
+    return (1 in picked && (o.category == Category.FESTIVAL || o.category == Category.SANKRANTI)) ||
+        (2 in picked && o.category == Category.VRAT) ||
+        (3 in picked && o.category == Category.JAYANTI) ||
+        (4 in picked && o.category == Category.GREGORIAN) ||
+        (5 in picked && o.category == Category.PERIOD) ||
+        (6 in picked && o.id in monthly && !o.minor)
+}
+
+/** Popup: tick any mix of festivals, vrats, jayantis, national and global days, Hindu months, monthly vrats, cycle and my events. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun CustomViewDialog(picked: Set<Int>, cycleOn: Boolean, onDismiss: () -> Unit, onChange: (Set<Int>) -> Unit) {
+    val f = LocalFormat.current
+    val items = listOf(1 to f.str.festivalsFilter, 2 to f.str.vrats, 3 to f.str.jayantis, 4 to f.str.national, 5 to f.str.periods,
+        6 to f.str.monthlyVrats, 8 to f.str.myEvents) + (if (cycleOn) listOf(7 to f.str.cycleChip) else emptyList())
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(f.str.customViewTitle) },
+        text = {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((id, label) in items) Chip(label, id in picked, { onChange(if (id in picked) picked - id else picked + id) }, rose = id == 7)
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(f.str.done) } },
+        containerColor = Color.White,
+    )
+}
+
+/** One dated row of the customised view: a festival, a personal event or a cycle range. */
+private class ViewRow(val date: LocalDate, val key: String, val obs: Observance? = null,
+    val event: org.sanatan.app.data.PersonalEvent? = null, val cycle: org.sanatan.core.cycle.CycleRange? = null)
+
+@Composable
+private fun CustomViewList(nav: NavController, list: List<Observance>?, picked: Set<Int>, query: String, today: LocalDate, cycleOn: Boolean) {
+    val a = app()
+    val f = LocalFormat.current
+    val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
+    val cycle by a.cycle.settings.collectAsStateWithLifecycle<org.sanatan.app.data.CycleSettings?>(initialValue = null)
+    if (picked.isEmpty()) {
+        Text(f.str.customViewTitle, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, modifier = Modifier.padding(16.dp))
+        return
+    }
+    val rows = remember(list, events, cycle, picked, query, today, cycleOn) {
+        val q = query.trim().lowercase()
+        val out = ArrayList<ViewRow>()
+        list?.filter { inView(it, picked) && (q.isEmpty() || it.nameEn.lowercase().contains(q) || it.nameHi.contains(query.trim())) }
+            ?.forEach { out += ViewRow(it.date, "o${it.key}", obs = it) }
+        if (8 in picked) {
+            val from = LocalDate(today.year, 1, 1)
+            val to = today.plus(kotlinx.datetime.DatePeriod(years = 1))
+            for (e in events) if (q.isEmpty() || e.name.lowercase().contains(q)) for (d in e.occurrences(from, to)) out += ViewRow(d, "e${e.id}@$d", event = e)
+        }
+        val c = cycle
+        if (7 in picked && cycleOn && c != null && c.active) {
+            c.periods(today.minus(kotlinx.datetime.DatePeriod(days = org.sanatan.core.cycle.Cycle.PERIOD_RANGE.last)), today.plus(kotlinx.datetime.DatePeriod(years = 1)))
+                .filter { it.end >= today }.forEach { out += ViewRow(it.start, "c${it.start}", cycle = it) }
+        }
+        out.sortedBy { it.date }
+    }
+    if (list == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(6, 2) }; return }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+        for ((ym, group) in rows.groupBy { it.date.year * 100 + it.date.month.number }) {
+            item(key = "h$ym") {
+                Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
+                    modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+            }
+            items(group, key = { it.key }) { r ->
+                when {
+                    r.obs != null -> FestivalRow(r.obs, false, Modifier.animateItem()) { nav.go(Routes.festival(r.obs.key)) }
+                    r.event != null -> EventRow(nav, r.event, r.date, today, Modifier.animateItem())
+                    r.cycle != null -> CycleRow(r.cycle, today, first = false)
+                }
+            }
+        }
+    }
 }

@@ -114,6 +114,8 @@ private class Entry(
     val cycle: Boolean = false,
     /** "Every Ekadashi" and the like: one tile for the whole series; [occasion] is the next one. */
     val recurring: Boolean = false,
+    /** "Every month" and the like, for a repeating personal event. */
+    val repeatLabel: String? = null,
 )
 
 /** How far ahead the list goes: a full year. */
@@ -164,8 +166,16 @@ fun RemindersScreen(nav: NavController) {
             out += Entry("${d.observance.key}#${r.style}", d.at, r.style, if (hi) d.observance.nameHi else d.observance.nameEn,
                 d.observance.date, r.offset, r.minutes, reminder = r)
         }
+        val seenEvents = HashSet<String>()
         for (d in ReminderScheduler.upcomingEvents(ctx, now)) if (d.at < until) {
             val al = d.event.alertOf(d.style) ?: continue
+            if (d.event.repeat != org.sanatan.core.events.Repeat.NEVER) {
+                // A repeating event: one tile for the next one coming. The Planner lists every date.
+                if (!seenEvents.add("${d.event.id}#${d.style}")) continue
+                out += Entry("every-${d.event.id}#${d.style}", d.at, d.style, d.event.name, d.date, al.offset, al.minutes, event = d.event,
+                    recurring = true, repeatLabel = f.str.repeatShort(d.event.repeat))
+                continue
+            }
             out += Entry("${d.event.id}@${d.date}#${d.style}", d.at, d.style, d.event.name, d.date, al.offset, al.minutes, event = d.event)
         }
         val c = cycle
@@ -415,7 +425,7 @@ private fun AlertTile(e: Entry, zone: TimeZone, modifier: Modifier = Modifier, o
             }
             Text(alertWhenLabel(e.offset, e.minutes, f), style = MaterialTheme.typography.bodySmall,
                 color = if (alarm) Sanatan.Blue700 else Sanatan.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (e.recurring) Text(f.str.nextOn(f.shortDate(e.occasion)), style = MaterialTheme.typography.bodySmall,
+            if (e.recurring) Text(listOfNotNull(e.repeatLabel, f.str.nextOn(f.shortDate(e.occasion))).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
                 color = Sanatan.Muted, maxLines = 1)
             else if (e.offset != 0 && !e.cycle) Text(f.str.forDate(f.shortDate(e.occasion)), style = MaterialTheme.typography.bodySmall,
                 color = Sanatan.Muted, maxLines = 1)

@@ -71,7 +71,8 @@ class Strings(val lang: Lang) {
     val tithiTime get() = s("Tithi time", "तिथि का समय")
     val noReminders get() = s("No reminders yet. Tap \"Remind me\" on any festival or vrat.", "अभी कोई रिमाइंडर नहीं। किसी भी त्योहार या व्रत पर \"याद दिलाएँ\" दबाएँ।")
     val quickAdd get() = s("Quick add", "जल्दी जोड़ें")
-    val specialDays get() = s("Special days", "विशेष दिन")
+    val customView get() = s("Custom view", "अपना व्यू") // Hindi to be reviewed
+    val customViewTitle get() = s("Choose what to show", "क्या दिखाना है, चुनें")
     val monthlyVrats get() = s("Monthly vrats", "मासिक व्रत")
     val quickAddNote get() = s("Choose a reminder, an alarm, or both. It repeats for every one.", "रिमाइंडर, अलार्म या दोनों चुनें। यह हर बार दोहराया जाएगा।")
     val collapse get() = s("Collapse", "समेटें")

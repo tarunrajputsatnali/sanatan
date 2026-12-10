@@ -456,7 +456,7 @@ fun CycleList(nav: NavController, today: LocalDate) {
 }
 
 @Composable
-private fun CycleRow(r: CycleRange, today: LocalDate, first: Boolean) {
+internal fun CycleRow(r: CycleRange, today: LocalDate, first: Boolean) {
     val f = LocalFormat.current
     val str = f.str
     val shape = RoundedCornerShape(14.dp)
