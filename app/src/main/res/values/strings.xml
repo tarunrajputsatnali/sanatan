@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calendar Uday</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="channel_daily">App notifications</string>
+    <string name="channel_alarms">Alarms</string>
+    <string name="widget_name">Today\'s Panchang</string>
+    <string name="widget_description">Today\'s date, tithi, festival and next muhurat</string>
+    <string name="widget_sample_date">Wednesday, 9 Dec</string>
+    <string name="widget_sample_city">New Delhi</string>
+    <string name="widget_sample_hindu">Margashirsha · Krishna Panchami</string>
+    <string name="widget_sample_main">Nakshatra: Pushya</string>
+    <string name="widget_sample_muhurat">Next: Rahu Kaal 12:15 – 1:33 PM</string>
+    <string name="widget_sample_day">9</string>
+    <string name="widget_sample_weekday">Wednesday, December</string>
+    <string name="widget_sample_tithi">Krishna Panchami</string>
+</resources>

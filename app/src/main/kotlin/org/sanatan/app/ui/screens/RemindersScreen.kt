@@ -1,0 +1,429 @@
+package org.sanatan.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AlarmOff
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
+import kotlinx.datetime.number
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import org.sanatan.app.data.AlertStyle
+import org.sanatan.app.data.CycleSettings
+import org.sanatan.app.data.PersonalEvent
+import org.sanatan.app.data.Reminder
+import org.sanatan.app.notify.CycleReminder
+import org.sanatan.app.notify.ReminderScheduler
+import org.sanatan.app.ui.LocalFormat
+import org.sanatan.app.ui.LocalSettings
+import org.sanatan.app.ui.Routes
+import org.sanatan.app.ui.app
+import org.sanatan.app.ui.components.Chip
+import org.sanatan.app.ui.components.SectionTitle
+import org.sanatan.app.ui.components.Page
+import org.sanatan.app.ui.go
+import org.sanatan.app.ui.theme.Sanatan
+import org.sanatan.core.i18n.Lang
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+private data class Quick(val id: String, val en: String, val hi: String)
+
+private val QUICK = listOf(
+    Quick("ekadashi", "Ekadashi", "एकादशी"),
+    Quick("purnima", "Purnima", "पूर्णिमा"),
+    Quick("amavasya", "Amavasya", "अमावस्या"),
+    Quick("pradosh", "Pradosh Vrat", "प्रदोष व्रत"),
+    Quick("sankashti", "Sankashti Chaturthi", "संकष्टी चतुर्थी"),
+    Quick("masik_shivaratri", "Masik Shivaratri", "मासिक शिवरात्रि"),
+)
+
+/** One upcoming reminder or alarm in the list. */
+private class Entry(
+    val key: String,
+    val at: Instant,
+    val style: AlertStyle,
+    val title: String,
+    /** The day of the festival, vrat, event or expected period this alert is for. */
+    val occasion: LocalDate,
+    val offset: Int,
+    val minutes: Int,
+    val reminder: Reminder? = null,
+    val event: PersonalEvent? = null,
+    val cycle: Boolean = false,
+)
+
+/** How far ahead the list goes: a full year. */
+private const val LIST_DAYS = 366
+
+/**
+ * Reminders tab: every reminder (a notification) and alarm (rings) coming up in the next year, festivals, vrats,
+ * the user's own events and the cycle together, one list in date order, grouped by month. Reminders are light
+ * tiles with a bell; alarms are bolder blue tiles with an alarm clock. Tap one to change it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun RemindersScreen(nav: NavController) {
+    val a = app()
+    val ctx = LocalContext.current
+    val f = LocalFormat.current
+    val s = LocalSettings.current
+    val scope = rememberCoroutineScope()
+    val list by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
+    val events by a.events.events.collectAsStateWithLifecycle<List<PersonalEvent>>(initialValue = emptyList())
+    val cycleState by a.cycle.settings.collectAsStateWithLifecycle<CycleSettings?>(initialValue = null)
+    // Never shown to men (see AppSettings.cycleAllowed).
+    val cycle = cycleState?.takeIf { s.cycleAllowed }
+    var filter by rememberSaveable { mutableIntStateOf(0) } // 0 all, 1 reminders, 2 alarms
+    var editing by remember { mutableStateOf<Reminder?>(null) }
+    var adding by remember { mutableStateOf<Quick?>(null) }
+    var editingCycle by remember { mutableStateOf(false) }
+    val today = todayIn(s.place.timeZone)
+
+    val entries by produceState<List<Entry>?>(null, list, events, cycle, s.place, s.lang, today) {
+        val now = Clock.System.now()
+        val until = now + (LIST_DAYS * 24 * 60).minutes
+        val zone = TimeZone.of(s.place.timeZone)
+        val hi = s.lang == Lang.HI
+        val out = ArrayList<Entry>()
+        for (d in ReminderScheduler.upcoming(ctx, now)) if (d.at < until) {
+            val r = d.reminder
+            out += Entry("${d.observance.key}#${r.style}", d.at, r.style, if (hi) d.observance.nameHi else d.observance.nameEn,
+                d.observance.date, r.offset, r.minutes, reminder = r)
+        }
+        for (d in ReminderScheduler.upcomingEvents(ctx, now)) if (d.at < until) {
+            val al = d.event.alertOf(d.style) ?: continue
+            out += Entry("${d.event.id}@${d.date}#${d.style}", d.at, d.style, d.event.name, d.date, al.offset, al.minutes, event = d.event)
+        }
+        val c = cycle
+        if (c != null && c.active && c.remind) {
+            // One entry: the next one coming, as it is an estimate that moves with each log.
+            c.periods(today, today.plus(DatePeriod(days = 400))).map { it.start }
+                .map { st -> st to st.minus(DatePeriod(days = c.remindDaysBefore)).atStartOfDayIn(zone) + c.remindMinutes.minutes }
+                .firstOrNull { it.second > now }?.let { (st, at) ->
+                    out += Entry("cycle", at, c.remindStyle, f.str.cycleAlertName, st, -c.remindDaysBefore, c.remindMinutes, cycle = true)
+                }
+        }
+        value = out.sortedBy { it.at }
+    }
+
+    val all = entries
+    val shown = all?.filter { filter == 0 || (filter == 1) == (it.style == AlertStyle.NOTIFY) }
+    val off = list.filter { !it.enabled }
+    val hasAlarms = all?.any { it.style == AlertStyle.REMIND } == true
+
+    Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+            item(key = "title") {
+                Column {
+                    Text(f.str.reminders, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 12.dp))
+                    Text(f.str.remindersTabIntro, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val nR = all?.count { it.style == AlertStyle.NOTIFY } ?: 0
+                        val nA = all?.count { it.style == AlertStyle.REMIND } ?: 0
+                        Chip(f.str.all, filter == 0, { filter = 0 })
+                        Chip(f.str.reminders + if (nR > 0) " · ${f.num(nR)}" else "", filter == 1, { filter = 1 })
+                        Chip(f.str.alarmsLabel + if (nA > 0) " · ${f.num(nA)}" else "", filter == 2, { filter = 2 })
+                    }
+                    AlarmHealth(hasAlarms = (all?.isNotEmpty() == true), notificationsOnly = !hasAlarms)
+                }
+            }
+            if (shown == null) item(key = "loading") { org.sanatan.app.ui.components.SkeletonCards(3, 2) }
+            else if (shown.isEmpty()) item(key = "empty") {
+                Column(Modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    org.sanatan.app.ui.components.IconBadge(alertIcon(if (filter == 2) AlertStyle.REMIND else AlertStyle.NOTIFY), size = 56.dp)
+                    Spacer(Modifier.height(12.dp))
+                    Text(f.str.remindersEmpty, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+            else {
+                val zone = TimeZone.of(s.place.timeZone)
+                for ((ym, group) in shown.groupBy { e -> e.at.toLocalDateTime(zone).date.let { it.year * 100 + it.month.number } }) {
+                    item(key = "m$ym") {
+                        Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
+                            modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+                    }
+                    items(group, key = { it.key }) { e ->
+                        AlertTile(e, zone, Modifier.animateItem()) {
+                            when {
+                                e.reminder != null -> editing = e.reminder
+                                e.event != null -> nav.go(Routes.editEvent(e.event.id))
+                                e.cycle -> editingCycle = true
+                            }
+                        }
+                    }
+                }
+            }
+            if (off.isNotEmpty()) {
+                item(key = "offTitle") { SectionTitle(f.str.alertOff) }
+                items(off, key = { "off-" + it.key }) { r ->
+                    OffTile(r) { editing = r }
+                }
+            }
+            item(key = "quick") {
+                Column {
+                    SectionTitle(f.str.quickAdd)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (q in QUICK) {
+                            val existing = list.firstOrNull { it.targetId == q.id }
+                            Chip(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), existing != null, {
+                                if (existing != null) editing = existing else adding = q
+                            })
+                        }
+                    }
+                    // A cycle reminder switched off can be turned on again from here.
+                    val c = cycle
+                    if (c != null && c.active && !c.remind) {
+                        Spacer(Modifier.height(8.dp))
+                        Chip(f.str.cycleAlertName, false, { editingCycle = true }, rose = true)
+                    }
+                }
+            }
+        }
+    }
+
+    editing?.let { r ->
+        AlertEditDialog(
+            title = if (f.lang == Lang.HI) r.nameHi else r.nameEn, style = r.style, offset = r.offset, minutes = r.minutes,
+            onDismiss = { editing = null },
+            onSave = { st, o, min ->
+                editing = null
+                AlertGate.ensure(ctx, alarm = st == AlertStyle.REMIND) {
+                    scope.launch { a.reminders.replace(r, r.copy(style = st, dayOffset = o, atMinutes = min, enabled = true)); ReminderScheduler.reschedule(ctx) }
+                }
+            },
+            onRemove = {
+                editing = null
+                scope.launch { a.reminders.remove(r); ReminderScheduler.reschedule(ctx) }
+            },
+        )
+    }
+    adding?.let { q ->
+        val base = Reminder.new(q.id, q.en, q.hi, AlertStyle.NOTIFY)
+        AlertEditDialog(
+            title = f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), style = base.style, offset = base.offset, minutes = base.minutes,
+            onDismiss = { adding = null },
+            onSave = { st, o, min ->
+                adding = null
+                AlertGate.ensure(ctx, alarm = st == AlertStyle.REMIND) {
+                    scope.launch { a.reminders.upsert(base.copy(style = st, dayOffset = o, atMinutes = min)); ReminderScheduler.reschedule(ctx) }
+                }
+            },
+        )
+    }
+    val c = cycle
+    if (editingCycle && c != null) {
+        AlertEditDialog(
+            title = f.str.cycleAlertName, style = c.remindStyle, offset = -c.remindDaysBefore, minutes = c.remindMinutes,
+            onDismiss = { editingCycle = false },
+            onSave = { st, o, min ->
+                editingCycle = false
+                AlertGate.ensure(ctx, alarm = st == AlertStyle.REMIND) {
+                    scope.launch { a.cycle.setReminder(true, st, -o, min); CycleReminder.reschedule(ctx) }
+                }
+            },
+            onRemove = if (!c.remind) null else ({
+                editingCycle = false
+                scope.launch { a.cycle.setReminder(false, c.remindStyle, c.remindDaysBefore, c.remindMinutes); CycleReminder.reschedule(ctx) }
+            }),
+            allowAfter = false, maxDays = 7,
+        )
+    }
+}
+
+/** Colours of the two kinds of tile: reminders light, alarms bolder. */
+private object TileColors {
+    val ReminderBg = Color.White
+    val ReminderBorder = Color(0xFFE4E9F2)
+    val AlarmBg = Color(0xFFE6EEFF)
+    val AlarmBorder = Color(0xFFB9CDFB)
+}
+
+/**
+ * One upcoming alert: the day it goes off on the left, what it is for and when, and a tag that says
+ * Reminder (bell, light) or Alarm (alarm clock, filled blue).
+ */
+@Composable
+private fun AlertTile(e: Entry, zone: TimeZone, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val f = LocalFormat.current
+    val alarm = e.style == AlertStyle.REMIND
+    val day = e.at.toLocalDateTime(zone).date
+    val shape = RoundedCornerShape(16.dp)
+    val bg = if (e.cycle) CycleColors.RoseBg else if (alarm) TileColors.AlarmBg else TileColors.ReminderBg
+    val border = if (e.cycle) Color(0xFFFBCFDA) else if (alarm) TileColors.AlarmBorder else TileColors.ReminderBorder
+    Row(
+        modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(bg).border(1.dp, border, shape)
+            .clickable(onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The day the alert comes.
+        Column(
+            Modifier.width(46.dp).clip(RoundedCornerShape(12.dp))
+                .background(if (alarm && !e.cycle) Sanatan.Blue700 else Color.White)
+                .border(1.dp, if (alarm && !e.cycle) Sanatan.Blue700 else border, RoundedCornerShape(12.dp))
+                .padding(vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val c = if (alarm && !e.cycle) Color.White else Sanatan.Blue900
+            Text(f.num(day.day), style = MaterialTheme.typography.titleMedium, color = c, fontWeight = FontWeight.Bold)
+            Text(f.str.weekdaysShort[day.dayOfWeek.isoDayNumber % 7], style = MaterialTheme.typography.labelSmall,
+                color = if (alarm && !e.cycle) Sanatan.Blue100 else Sanatan.Muted, maxLines = 1, softWrap = false)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (e.event != null) { Icon(Icons.Outlined.Event, null, tint = Sanatan.Muted, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
+                if (e.cycle) { Icon(Icons.Outlined.WaterDrop, null, tint = CycleColors.Rose, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
+                Text(e.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (alarm) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(alertWhenLabel(e.offset, e.minutes, f), style = MaterialTheme.typography.bodySmall,
+                color = if (alarm) Sanatan.Blue700 else Sanatan.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (e.offset != 0 && !e.cycle) Text(f.str.forDate(f.shortDate(e.occasion)), style = MaterialTheme.typography.bodySmall,
+                color = Sanatan.Muted, maxLines = 1)
+        }
+        Spacer(Modifier.width(8.dp))
+        KindTag(e.style)
+    }
+}
+
+/** Small tag: "Reminder" with a bell (light) or "Alarm" with an alarm clock (filled). */
+@Composable
+private fun KindTag(style: AlertStyle) {
+    val f = LocalFormat.current
+    val alarm = style == AlertStyle.REMIND
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        Modifier.clip(shape).background(if (alarm) Sanatan.Blue700 else Sanatan.Blue50).padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val c = if (alarm) Color.White else Sanatan.Blue700
+        Icon(alertIcon(style), null, tint = c, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(if (alarm) f.str.alarmLabel else f.str.reminderLabel, style = MaterialTheme.typography.labelSmall, color = c, maxLines = 1)
+    }
+}
+
+/** A festival or vrat alert that was turned off: dimmed, tap to set it again. */
+@Composable
+private fun OffTile(r: Reminder, onClick: () -> Unit) {
+    val f = LocalFormat.current
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White).border(1.dp, Sanatan.Border, shape)
+            .clickable(onClick = onClick).padding(12.dp).alpha(0.7f),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        org.sanatan.app.ui.components.IconBadge(alertIcon(r.style), Sanatan.Muted, Sanatan.Border, 34.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(if (f.lang == Lang.HI) r.nameHi else r.nameEn, style = MaterialTheme.typography.titleSmall)
+            Text(alertWhenLabel(r.offset, r.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+        }
+        Text(f.str.turnOn, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700)
+    }
+}
+
+/**
+ * Everything that can stop a reminder from ringing, checked each time the screen comes back:
+ * notifications off, exact alarms not allowed, full-screen alarms not allowed (Android 14+), and the
+ * battery saver. Each shows one line and a button to the right system screen; only shown when the user
+ * has reminders, and the battery note can be dismissed.
+ */
+@Composable
+private fun AlarmHealth(hasAlarms: Boolean, notificationsOnly: Boolean = false) {
+    if (!hasAlarms) return
+    val ctx = LocalContext.current
+    val str = LocalFormat.current.str
+    val resumed = org.sanatan.app.ui.rememberResumeTick()
+    val prefs = remember { ctx.getSharedPreferences("alarm_health", android.content.Context.MODE_PRIVATE) }
+    var batteryDismissed by remember { mutableStateOf(prefs.getBoolean("battery_dismissed", false)) }
+    val notifOk = remember(resumed) { notificationsAllowed(ctx) }
+    val exactOk = remember(resumed) { canExactAlarm(ctx) }
+    val fullOk = remember(resumed) { canFullScreenAlarm(ctx) }
+    val batteryOk = remember(resumed) { ignoresBatteryOptimizations(ctx) }
+    @Composable
+    fun Note(text: String, button: String, onClick: () -> Unit, onDismiss: (() -> Unit)? = null) {
+        Spacer(Modifier.height(10.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFF7ED)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(Icons.Outlined.AlarmOff, null, tint = Sanatan.Warn, modifier = Modifier.padding(top = 2.dp).size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(text, style = MaterialTheme.typography.bodySmall, color = Sanatan.Warn)
+            }
+            Row {
+                TextButton(onClick = onClick) { Text(button) }
+                if (onDismiss != null) TextButton(onClick = onDismiss) { Text(str.notNow, color = Sanatan.Muted) }
+            }
+        }
+    }
+    if (!notifOk) Note(str.alarmNeedsNotifications, str.openSettings, {
+        AlertGate.ensure(ctx) {}
+    })
+    if (notificationsOnly) return
+    if (!exactOk) Note(str.exactAlarmNote, str.openSettings, { openExactAlarmSettings(ctx) })
+    if (!fullOk) Note(str.alarmNeedsFullScreen, str.openSettings, { openFullScreenSettings(ctx) })
+    if (!batteryOk && !batteryDismissed) Note(str.alarmBatteryNote, str.openSettings, { openBatterySettings(ctx) }, onDismiss = {
+        batteryDismissed = true
+        prefs.edit().putBoolean("battery_dismissed", true).apply()
+    })
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calendar Uday icon (lu's design): white calendar with binder rings, a sunrise with rays inside. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="1.15" android:scaleY="1.15">
+        <path android:fillColor="#FFFFFF" android:pathData="M36,34h36a6,6 0 0,1 6,6v34a6,6 0 0,1 -6,6h-36a6,6 0 0,1 -6,-6v-34a6,6 0 0,1 6,-6z" />
+        <path android:fillColor="#2563EB" android:pathData="M37,45h34a2.5,2.5 0 0,1 2.5,2.5v25a2.5,2.5 0 0,1 -2.5,2.5h-34a2.5,2.5 0 0,1 -2.5,-2.5v-25a2.5,2.5 0 0,1 2.5,-2.5z" />
+        <path android:fillColor="#2563EB" android:pathData="M39,28.5a3,3 0 0,1 6,0v10a3,3 0 0,1 -6,0z M63,28.5a3,3 0 0,1 6,0v10a3,3 0 0,1 -6,0z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M40.6,28.8a1.4,1.4 0 0,1 2.8,0v9.4a1.4,1.4 0 0,1 -2.8,0z M64.6,28.8a1.4,1.4 0 0,1 2.8,0v9.4a1.4,1.4 0 0,1 -2.8,0z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round"
+            android:pathData="M54,55.5L54,51.5M59.5,57L61.5,53.6M63.5,61L67,59M48.5,57L46.5,53.6M44.5,61L41,59" />
+        <path android:fillColor="#FFFFFF" android:pathData="M46,67.5A8,8 0 0,1 62,67.5Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M38,72Q54,60.5 70,72Q54,67.5 38,72Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:pathData="M36.5,72h3M68.5,72h3" />
+    </group>
+</vector>

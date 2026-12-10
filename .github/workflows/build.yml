@@ -1,0 +1,62 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Panchang engine tests (checked against Swiss Ephemeris and Drik Panchang dates)
+        run: ./gradlew :core:jvmTest --stacktrace
+
+      - name: Build APKs
+        run: ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sanatan-apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: core/build/reports/tests/
+          if-no-files-found: ignore
+
+      # Public download (approved by lu 2026-12-08): the latest app-v1 APK as a pre-release.
+      - name: Publish latest APK
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/app-v1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/*.apk dist/sanatan.apk
+          TAG=app-v1-latest
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/sanatan.apk --clobber
+            gh release edit "$TAG" --notes "Latest test build from app-v1, commit ${GITHUB_SHA}. Download sanatan.apk on your phone and open it to install."
+          else
+            gh release create "$TAG" dist/sanatan.apk --prerelease --target "$GITHUB_SHA" \
+              --title "Sanatan test build (app-v1, latest)" \
+              --notes "Latest test build from app-v1, commit ${GITHUB_SHA}. Download sanatan.apk on your phone and open it to install."
+          fi
