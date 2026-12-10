@@ -123,7 +123,8 @@ fun CalendarScreen(nav: NavController) {
     val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
     val selEvents = remember(events, sel) { events.filter { it.occursOn(sel) } }
     // Expected period days (estimates, only when the user turned cycle tracking on). Never leaves the phone.
-    val cycle by a.cycle.settings.collectAsStateWithLifecycle(initialValue = null)
+    val cycleState by a.cycle.settings.collectAsStateWithLifecycle(initialValue = null)
+    val cycle = cycleState?.takeIf { s.cycleAllowed }
     val selCycle = remember(cycle, sel) { cycle?.periods(sel, sel)?.firstOrNull() }
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     var direction by remember { mutableIntStateOf(1) }
@@ -141,6 +142,8 @@ fun CalendarScreen(nav: NavController) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(f.str.calendar, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                CityChip { nav.go(Routes.CITY) }
+                Spacer(Modifier.width(8.dp))
                 PrimaryButton(f.str.year, onClick = { nav.go(Routes.annual(year)) }, icon = Icons.Outlined.GridView, light = true)
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -208,50 +211,20 @@ fun CalendarScreen(nav: NavController) {
             }
             Spacer(Modifier.height(14.dp))
             val d = selData
+            // The selected day: big date and the Moon, tags for tithi, month and festivals, sun times, then actions.
             HeroCard(Modifier.animateContentSize(Motion.medium(reduced))) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${f.num(sel.day)} ${f.str.monthsGregorian[sel.month.number - 1]}${if (sel == today) " · ${f.str.today}" else ""}",
-                        style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(8.dp))
-                    Text(f.weekday(sel), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100, maxLines = 1, softWrap = false)
+                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty())
+                if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
+                    HeroTags(d.day, d.observances)
                 }
-                if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 16.dp, Color.White.copy(alpha = 0.25f)) else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(f.tithiLine(d.day), style = MaterialTheme.typography.bodyLarge, color = Color.White, modifier = Modifier.weight(1f))
-                        org.sanatan.app.ui.components.FestivalArt.forDay(d.observances)?.let { org.sanatan.app.ui.components.FestivalMotif(it, 48.dp) }
-                    }
-                    for (o in d.observances.filter { it.recurring?.name != "PANCHAK" }) {
-                        Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall, color = Color(0xFFE0ECFF))
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        d.day.sunrise?.let { Text("${f.str.sunrise} ${f.time(it)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFDBE6FF)) }
-                        d.day.sunset?.let { Text("${f.str.sunset} ${f.time(it)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFDBE6FF)) }
-                    }
-                }
-                if (selCycle != null) {
-                    Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.WaterDrop, null, tint = Color(0xFFFFD1DC), modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(f.str.cycleCalendarLine, style = MaterialTheme.typography.titleSmall, color = Color(0xFFFFE4EA))
-                    }
-                }
+                if (selCycle != null) HeroTag(f.str.cycleCalendarLine, Icons.Outlined.WaterDrop)
                 for (e in selEvents) {
-                    Row(Modifier.clickable { nav.go(Routes.editEvent(e.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Event, null, tint = Color(0xFFE0ECFF), modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), style = MaterialTheme.typography.titleSmall, color = Color(0xFFE0ECFF))
-                    }
-                    if (e.notes.isNotBlank()) Text(e.notes.trim(), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100, maxLines = 2,
-                        modifier = Modifier.padding(start = 24.dp))
+                    HeroTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, onClick = { nav.go(Routes.editEvent(e.id)) })
                 }
-                // Side by side when they fit; "+ Add Event" drops below Open full Panchang when space is tight.
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    PrimaryButton(f.str.openPanchang, onClick = { nav.go(Routes.day(sel)) }, light = true)
-                    // Plain white text on the blue card, not a button.
-                    Text(f.str.addEvent, style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.SemiBold,
-                        maxLines = 1, softWrap = false,
-                        modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).clickable { nav.go(Routes.addEvent(sel)) }
-                            .padding(horizontal = 14.dp).wrapContentHeight(Alignment.CenterVertically))
+                Box(Modifier.fillMaxWidth().padding(vertical = 2.dp).height(1.dp).background(Color.White.copy(alpha = 0.18f)))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { if (d != null) HeroSunTimes(d.day) }
+                    PrimaryButton(f.str.fullPanchang, onClick = { nav.go(Routes.day(sel)) }, light = true)
                 }
             }
         }

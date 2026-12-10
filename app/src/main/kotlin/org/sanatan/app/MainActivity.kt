@@ -7,7 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import kotlinx.coroutines.runBlocking
-import kotlinx.datetime.toInstant
 import org.sanatan.app.data.Lead
 import org.sanatan.app.data.Reminder
 import org.sanatan.app.ui.Root
@@ -58,13 +57,11 @@ class MainActivity : ComponentActivity() {
             }
         }
         when (intent.getStringExtra("demo_notify")) {
-            // Posts sample automatic notifications: this morning's, and the evening before 20 Dec 2026.
+            // Posts this morning's App Notification.
             "daily" -> runBlocking {
                 val now = kotlin.time.Clock.System.now()
-                val (mt, mb) = org.sanatan.app.notify.DailyNotifier.morning(a, now)
-                org.sanatan.app.notify.DailyNotifier.post(a, 7001, mt, mb, null)
-                val eve = kotlinx.datetime.LocalDateTime(2026, 12, 19, 18, 0).toInstant(kotlinx.datetime.TimeZone.of(a.settings.current().place.timeZone))
-                org.sanatan.app.notify.DailyNotifier.evening(a, eve)?.let { (t, b) -> org.sanatan.app.notify.DailyNotifier.post(a, 7002, t, b, null) }
+                val (mt, mb, route) = org.sanatan.app.notify.DailyNotifier.morning(a, now)
+                org.sanatan.app.notify.DailyNotifier.post(a, 7001, mt, mb, route)
             }
             // Shows the full-screen reminder alarm.
             "alarm" -> {

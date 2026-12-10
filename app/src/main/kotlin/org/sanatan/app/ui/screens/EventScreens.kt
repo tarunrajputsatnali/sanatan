@@ -8,6 +8,8 @@ import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,7 +93,16 @@ val LocalDateSaver = androidx.compose.runtime.saveable.Saver<LocalDate, String>(
 private fun LocalDate.toPickerMillis() = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 private fun pickerDate(ms: Long) = kotlin.time.Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date
 
-/** Create ([eventId] null, starting on [startDate]) or edit a personal event. */
+/** Saves an event alert across rotation: "offset,minutes", or "" for none. */
+private val AlertSaver = androidx.compose.runtime.saveable.Saver<org.sanatan.app.data.EventAlert?, String>(
+    { it?.let { a -> "${a.offset},${a.minutes}" } ?: "" },
+    { v -> v.split(',').takeIf { it.size == 2 }?.let { org.sanatan.app.data.EventAlert(it[0].toInt(), it[1].toInt()) } },
+)
+
+/**
+ * Add Event (from the + button, or a day on the Calendar) or edit one: Event name *, Date *, Repeat, notes, then
+ * "Reminder & Alarm": Set Reminder and Set Alarm, both collapsed and empty until chosen. At least one is required.
+ */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?) {
@@ -107,18 +118,19 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
     var name by rememberSaveable { mutableStateOf("") }
     var nameError by rememberSaveable { mutableStateOf(false) }
     var date by rememberSaveable(stateSaver = LocalDateSaver) { mutableStateOf(fallback) }
-    var allDay by rememberSaveable { mutableStateOf(true) }
-    var minutes by rememberSaveable { mutableIntStateOf(9 * 60) }
     var repeat by rememberSaveable { mutableStateOf(Repeat.NEVER) }
     var notes by rememberSaveable { mutableStateOf("") }
-    // Alert: off (null), Notify me (notification) or Remind me (alarm); day offset negative = before the event.
-    var alertStyle by rememberSaveable { mutableStateOf<AlertStyle?>(AlertStyle.REMIND) }
-    var alertOffset by rememberSaveable { mutableIntStateOf(0) }
-    var alertMin by rememberSaveable { mutableIntStateOf(8 * 60) }
+    // Reminder (a notification) and alarm (rings): empty until the user picks Before / On the day / After.
+    var reminder by rememberSaveable(stateSaver = AlertSaver) { mutableStateOf<org.sanatan.app.data.EventAlert?>(null) }
+    var alarm by rememberSaveable(stateSaver = AlertSaver) { mutableStateOf<org.sanatan.app.data.EventAlert?>(null) }
+    var reminderOpen by rememberSaveable { mutableStateOf(false) }
+    var alarmOpen by rememberSaveable { mutableStateOf(false) }
+    var alertError by rememberSaveable { mutableStateOf(false) }
     // A new event keeps one id from the first Save, so a double tap cannot add it twice.
     val eventKey = rememberSaveable { eventId ?: UUID.randomUUID().toString() }
     var existing by remember { mutableStateOf<PersonalEvent?>(null) }
     var saving by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState()
 
     LaunchedEffect(eventId) {
         if (eventId == null) return@LaunchedEffect
@@ -126,50 +138,57 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
         if (e != null) {
             existing = e
             if (!loaded) {
-                name = e.name; date = e.start; allDay = e.allDay; minutes = e.minutes; repeat = e.repeat; notes = e.notes
-                alertStyle = if (e.remind) e.style else null
-                alertOffset = (-e.remindOffsetDays).coerceIn(org.sanatan.core.events.AlertTime.OFFSETS)
-                alertMin = e.remindMinutes
+                // Older events had one alert (a notification or an alarm); it opens as the matching field.
+                name = e.name; date = e.start; repeat = e.repeat; notes = e.notes
+                reminder = e.alertOf(AlertStyle.NOTIFY)?.let { it.copy(offset = it.offset.coerceIn(org.sanatan.core.events.AlertTime.OFFSETS)) }
+                alarm = e.alertOf(AlertStyle.REMIND)?.let { it.copy(offset = it.offset.coerceIn(org.sanatan.core.events.AlertTime.OFFSETS)) }
             }
         }
         loaded = true
     }
 
-    // 0 event date, 1 event time
-    var picking by remember { mutableStateOf<Int?>(null) }
+    var picking by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     fun save() {
         if (saving) return
-        if (name.isBlank()) { nameError = true; return }
-        val remind = alertStyle != null
+        if (name.isBlank()) { nameError = true; scope.launch { scroll.animateScrollTo(0) }; return }
+        if (reminder == null && alarm == null) {
+            alertError = true; reminderOpen = true
+            scope.launch { scroll.animateScrollTo(scroll.maxValue) }
+            return
+        }
+        val first = alarm ?: reminder!!
         val e = PersonalEvent(
             id = existing?.id ?: eventKey, name = name.trim(), date = date.toString(),
-            allDay = allDay, minutes = minutes, repeat = repeat, notes = notes.trim(), remind = remind,
-            lead = when { alertOffset == 0 -> EventLead.ON_DAY; alertOffset == -1 -> EventLead.DAY_BEFORE; else -> EventLead.SPECIFIC },
-            remindMinutes = alertMin, remindOffsetDays = -alertOffset, style = alertStyle ?: AlertStyle.REMIND,
+            // The time of day was dropped from the form: older events keep theirs, new ones are all day.
+            allDay = existing?.allDay ?: true, minutes = existing?.minutes ?: 0,
+            repeat = repeat, notes = notes.trim(), remind = true,
+            lead = when { first.offset == 0 -> EventLead.ON_DAY; first.offset == -1 -> EventLead.DAY_BEFORE; else -> EventLead.SPECIFIC },
+            remindMinutes = first.minutes, remindOffsetDays = -first.offset,
+            style = if (alarm != null) AlertStyle.REMIND else AlertStyle.NOTIFY,
+            reminder = reminder, alarm = alarm, alertsV2 = true,
         )
         saving = true
-        fun store(ev: PersonalEvent) = scope.launch {
-            a.events.upsert(ev)
+        fun store() = scope.launch {
+            a.events.upsert(e)
             ReminderScheduler.reschedule(ctx)
             nav.popBackStack()
         }
-        // With notifications off on the phone, ask first; declined saves the event with its alert off.
-        if (e.remind) AlertGate.ensure(ctx, alarm = e.style == AlertStyle.REMIND, onDeclined = { alertStyle = null; store(e.copy(remind = false)) }) { store(e) }
-        else store(e)
+        // With notifications off on the phone, ask first. Declined still saves: the Reminders tab then shows what to turn on.
+        AlertGate.ensure(ctx, alarm = alarm != null, onDeclined = { store() }) { store() }
     }
 
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(if (eventId == null) str.newEvent else str.editEvent, onBack = { nav.back() }) {
+            TopBar(if (eventId == null) str.addEventShort else str.editEvent, onBack = { nav.back() }) {
                 if (existing != null) IconButton(onClick = { confirmDelete = true }) {
                     androidx.compose.material3.Icon(Icons.Outlined.Delete, str.delete, tint = Sanatan.Sunday)
                 }
             }
             if (!loaded) return@Column
             // imePadding keeps the field being typed in above the keyboard.
-            Column(Modifier.weight(1f).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Column(Modifier.weight(1f).imePadding().verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 OutlinedTextField(
                     value = name, onValueChange = { name = it; nameError = false }, singleLine = true,
                     label = { Text(str.eventName) }, placeholder = { Text(str.eventNameHint) },
@@ -180,13 +199,9 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
 
-                SectionTitle(str.eventDate)
+                Spacer(Modifier.height(12.dp))
                 SCard {
-                    ValueRow(str.eventDate, "${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}") { picking = 0 }
-                    Divider()
-                    ChoiceRow(str.wholeDay, allDay) { allDay = true }
-                    ChoiceRow(str.specificTime, !allDay, trailing = if (!allDay) clock(minutes, f) else null,
-                        onTrailing = { picking = 1 }) { allDay = false; picking = 1 }
+                    ValueRow(str.eventDate, "${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}") { picking = true }
                 }
 
                 SectionTitle(str.whenToRepeat)
@@ -197,52 +212,42 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                     ChoiceRow(str.repeatYearly("${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]}"), repeat == Repeat.YEARLY) { repeat = Repeat.YEARLY }
                 }
 
+                SectionTitle(str.eventAlert + " *")
+                SCard(padding = 0.dp) {
+                    AlertField(AlertStyle.NOTIFY, str.setReminder, reminder, reminderOpen, { reminderOpen = !reminderOpen },
+                        onChange = { reminder = it; alertError = false }, defaultMinutes = 9 * 60)
+                    Divider()
+                    AlertField(AlertStyle.REMIND, str.setAlarm, alarm, alarmOpen, { alarmOpen = !alarmOpen },
+                        onChange = { alarm = it; alertError = false }, defaultMinutes = 8 * 60)
+                }
+                if (alertError) Text(str.pleaseSetAlert, style = MaterialTheme.typography.bodySmall, color = Sanatan.Sunday,
+                    modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+
                 OutlinedTextField(
-                    value = notes, onValueChange = { notes = it.take(500) }, minLines = 3, maxLines = 6,
+                    value = notes, onValueChange = { notes = it.take(500) }, minLines = 2, maxLines = 6,
                     label = { Text(str.eventNotes) },
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
                         unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 )
-
-                SectionTitle(str.eventAlert)
-                SCard {
-                    AlertStyleChoice(alertStyle, { alertStyle = it })
-                    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
-                    androidx.compose.animation.AnimatedVisibility(alertStyle != null,
-                        enter = org.sanatan.app.ui.components.expandSection(reduced), exit = org.sanatan.app.ui.components.collapseSection(reduced)) {
-                        Column {
-                            Spacer(Modifier.height(14.dp))
-                            AlertWhenPicker(alertOffset, alertMin, { o, m -> alertOffset = o; alertMin = m })
-                        }
-                    }
-                }
                 Spacer(Modifier.height(20.dp))
                 PrimaryButton(str.save, onClick = { save() }, modifier = Modifier.fillMaxWidth())
             }
         }
     }
 
-    when (picking) {
-        0 -> {
-            val state = rememberDatePickerState(initialSelectedDateMillis = date.toPickerMillis())
-            DatePickerDialog(
-                onDismissRequest = { picking = null },
-                confirmButton = { TextButton(onClick = {
-                    state.selectedDateMillis?.let { ms -> date = pickerDate(ms) }
-                    picking = null
-                }) { Text(str.ok) } },
-                dismissButton = { TextButton(onClick = { picking = null }) { Text(str.cancel) } },
-                colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Color.White),
-            ) { DatePicker(state = state) }
-        }
-        1 -> {
-            TimeDialog(minutes, f.settings.use24h, onDismiss = { picking = null }) { m ->
-                minutes = m
-                picking = null
-            }
-        }
+    if (picking) {
+        val state = rememberDatePickerState(initialSelectedDateMillis = date.toPickerMillis())
+        DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = { TextButton(onClick = {
+                state.selectedDateMillis?.let { ms -> date = pickerDate(ms) }
+                picking = false
+            }) { Text(str.ok) } },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(str.cancel) } },
+            colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Color.White),
+        ) { DatePicker(state = state) }
     }
 
     if (confirmDelete) AlertDialog(
@@ -259,6 +264,43 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(str.cancel) } },
         containerColor = Color.White,
     )
+}
+
+/**
+ * One collapsible field of "Reminder & Alarm": a header (icon, "Set Reminder" or "Set Alarm", what is set) that opens
+ * Before / On the day / After, the number of days and the time. Empty until a choice is made; Clear empties it again.
+ */
+@Composable
+private fun AlertField(
+    style: AlertStyle, title: String, value: org.sanatan.app.data.EventAlert?, open: Boolean, onToggle: () -> Unit,
+    onChange: (org.sanatan.app.data.EventAlert?) -> Unit, defaultMinutes: Int,
+) {
+    val f = LocalFormat.current
+    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
+    val angle by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, org.sanatan.app.ui.Motion.medium(reduced), label = "alertChevron")
+    val alarm = style == AlertStyle.REMIND
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        org.sanatan.app.ui.components.IconBadge(alertIcon(style), if (alarm) Color.White else Sanatan.Blue700,
+            if (alarm) Sanatan.Blue700 else Sanatan.Blue50, 34.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            if (value != null) Text(alertWhenLabel(value.offset, value.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700)
+        }
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.ExpandMore, null, tint = Sanatan.Blue600,
+            modifier = Modifier.graphicsLayer { rotationZ = angle })
+    }
+    androidx.compose.animation.AnimatedVisibility(open, enter = org.sanatan.app.ui.components.expandSection(reduced), exit = org.sanatan.app.ui.components.collapseSection(reduced)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
+            Text(if (alarm) f.str.remindMeNote else f.str.notifyMeNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+            Spacer(Modifier.height(10.dp))
+            AlertWhenPicker(value?.offset, value?.minutes ?: defaultMinutes, { o, m -> onChange(org.sanatan.app.data.EventAlert(o, m)) }, showLabel = false)
+            if (value != null) TextButton(onClick = { onChange(null) }, modifier = Modifier.padding(top = 4.dp)) { Text(f.str.clear, color = Sanatan.Sunday) }
+        }
+    }
 }
 
 @Composable
@@ -299,7 +341,7 @@ fun PersonalEventList(nav: NavController, events: List<PersonalEvent>) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(e.name, style = MaterialTheme.typography.titleSmall)
-                    Text(if (e.allDay) f.str.wholeDay else clock(e.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                    if (!e.allDay) Text(clock(e.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                     if (e.notes.isNotBlank()) Text(e.notes.trim(), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 2,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
@@ -369,11 +411,11 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
                     Column(Modifier.weight(1f)) {
                         Text(e.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         val sub = listOfNotNull(
-                            if (e.allDay) str.wholeDay else clock(e.minutes, f),
+                            if (e.allDay) null else clock(e.minutes, f),
                             str.repeatShort(e.repeat).ifEmpty { null },
                             e.notes.trim().lineSequence().firstOrNull()?.ifEmpty { null },
                         ).joinToString(" · ")
-                        Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 2,
+                        if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 2,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                 }

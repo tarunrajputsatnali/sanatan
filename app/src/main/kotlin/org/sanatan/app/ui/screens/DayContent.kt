@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
 import org.sanatan.app.ui.Format
 import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.LocalSettings
@@ -131,24 +132,9 @@ private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday:
     val p = data.day
     Spacer(Modifier.height(12.dp))
     HeroCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(f.longDate(date), style = MaterialTheme.typography.titleLarge, color = Color.White)
-                Text("${f.hinduMonth(p)} · ${f.tithiLine(p)}", style = MaterialTheme.typography.bodyLarge, color = Color.White, fontWeight = FontWeight.Medium)
-                Text("${f.samvat(p)} · ${str.shakaSamvat} ${f.num(p.shakaSamvat)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
-            }
-            Spacer(Modifier.width(12.dp))
-            val motif = org.sanatan.app.ui.components.FestivalArt.forDay(data.observances.filter { !it.minor })
-            if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 64.dp)
-            else MoonPhase(p.tithis.first().value.number, 52.dp)
-        }
-        for (o in data.observances.filter { it.recurring?.name != "PANCHAK" && !it.minor }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(DetailIcons.category(o.category.name), null, tint = Color(0xFFE0ECFF), modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall, color = Color(0xFFE0ECFF))
-            }
-        }
+        DateHeadline(date, isToday, p.tithis.first().value.number, data.observances)
+        HeroTags(p, data.observances)
+        Text("${f.samvat(p)} · ${str.shakaSamvat} ${f.num(p.shakaSamvat)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
     }
 
     SunMoonCard(p, f)
@@ -348,3 +334,73 @@ fun observanceWindow(o: Observance, f: Format): String? {
 }
 
 fun Modifier.clickableRow(onClick: () -> Unit): Modifier = this.then(Modifier.clickable(onClick = onClick))
+
+/**
+ * Top of a day's blue card: the date large, weekday and month beside it, and on the right the Moon of the day
+ * (or the festival's art). Shared by the Calendar panel and the day screen.
+ */
+@Composable
+fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: List<Observance>) {
+    val f = LocalFormat.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(f.num(date.day), color = Color.White, fontSize = 46.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(f.weekday(date), style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text("${f.str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}", style = MaterialTheme.typography.bodyMedium,
+                color = Sanatan.Blue100, maxLines = 1)
+            if (isToday) {
+                Spacer(Modifier.height(4.dp))
+                HeroTag(f.str.today, strong = true)
+            }
+        }
+        val motif = org.sanatan.app.ui.components.FestivalArt.forDay(observances.filter { !it.minor })
+        if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 60.dp)
+        else if (tithi != null) MoonPhase(tithi, 60.dp)
+    }
+}
+
+/** A small rounded tag on the blue card, for one piece of text (tithi, month, festival). */
+@Composable
+fun HeroTag(text: String, icon: ImageVector? = null, strong: Boolean = false, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = if (strong) 0.95f else 0.16f))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val c = if (strong) Sanatan.Blue700 else Color.White
+        if (icon != null) { Icon(icon, null, tint = c, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(5.dp)) }
+        Text(text, style = MaterialTheme.typography.labelMedium, color = c, fontWeight = FontWeight.Medium, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}
+
+/** Sunrise and sunset on the blue card: icon and time only, side by side. */
+@Composable
+fun HeroSunTimes(p: DayPanchang) {
+    val f = LocalFormat.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        p.sunrise?.let {
+            SkyEventIcon(SkyEvent.SUNRISE, Color(0xFFFCD34D), Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+            Text(f.time(it), style = MaterialTheme.typography.bodyMedium, color = Color.White)
+            Spacer(Modifier.width(18.dp))
+        }
+        p.sunset?.let {
+            SkyEventIcon(SkyEvent.SUNSET, Color(0xFFFDBA74), Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+            Text(f.time(it), style = MaterialTheme.typography.bodyMedium, color = Color.White)
+        }
+    }
+}
+
+/** The day's tithi and Hindu month, then its festivals, as tags. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun HeroTags(p: DayPanchang, observances: List<Observance>) {
+    val f = LocalFormat.current
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        HeroTag("${Names.paksha(p.paksha, f.lang)} ${Names.tithi(p.tithis.first().value, f.lang)}", DetailIcons.tithi)
+        HeroTag(f.hinduMonth(p), DetailIcons.month)
+        for (o in observances.filter { it.recurring?.name != "PANCHAK" && !it.minor }) HeroTag(o.title(f.lang), DetailIcons.category(o.category.name), strong = true)
+    }
+}

@@ -21,7 +21,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 val now = Clock.System.now()
                 // Everything due since the last ring, not older than 6 hours (phone was off), not past when last edited.
                 val (due, dueEvents) = ReminderScheduler.dueNow(context, now)
-                // "Notify me" posts a normal notification, "Remind me" rings like an alarm.
+                // A reminder posts a normal notification, an alarm rings.
                 for (d in due) {
                     val (title, body) = ReminderScheduler.message(context, d)
                     val id = "${d.observance.key}#${d.reminder.style}".hashCode()
@@ -30,8 +30,8 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
                 for (d in dueEvents) {
                     val (title, body) = ReminderScheduler.eventMessage(context, d)
-                    val id = "${d.event.id}@${d.date}".hashCode()
-                    if (d.event.style == AlertStyle.NOTIFY) ReminderScheduler.notify(context, id, title, body, "event/edit/${android.net.Uri.encode(d.event.id)}")
+                    val id = "${d.event.id}@${d.date}#${d.style}".hashCode()
+                    if (d.style == AlertStyle.NOTIFY) ReminderScheduler.notify(context, id, title, body, "event/edit/${android.net.Uri.encode(d.event.id)}")
                     else ReminderScheduler.post(context, id, title, body)
                 }
                 // Up to the end of the window just posted, so an alarm a few seconds ahead does not ring twice.

@@ -64,6 +64,8 @@ object CycleReminder {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
         val pi = intent(context)
         am.cancel(pi)
+        // The cycle feature is never used for men, whatever was saved before.
+        if (!(context.applicationContext as SanatanApp).settings.current().cycleAllowed) return
         val next = upcoming(context, Clock.System.now()).firstOrNull() ?: return
         val t = next.first.toEpochMilliseconds()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {

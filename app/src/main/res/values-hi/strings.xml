@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">कैलेंडर उदय</string>
-    <string name="channel_reminders">त्योहार और व्रत अनुस्मारक</string>
-    <string name="channel_daily">दैनिक पंचांग और त्योहार सूचनाएँ</string>
-    <string name="channel_alarms">अनुस्मारक अलार्म</string>
+    <string name="channel_reminders">रिमाइंडर</string>
+    <string name="channel_daily">ऐप सूचनाएँ</string>
+    <string name="channel_alarms">अलार्म</string>
     <string name="widget_name">आज का पंचांग</string>
     <string name="widget_description">आज की तारीख़, तिथि, त्योहार और अगला मुहूर्त</string>
     <string name="widget_sample_date">बुधवार, 9 दिसंबर</string>
