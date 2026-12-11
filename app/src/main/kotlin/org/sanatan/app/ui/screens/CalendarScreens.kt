@@ -28,6 +28,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -186,6 +189,7 @@ fun CalendarScreen(nav: NavController) {
             }
             Spacer(Modifier.height(16.dp))
             Column(Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(24.dp)).padding(8.dp)) {
+                Box(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { shift(-1) }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousMonth, tint = Sanatan.Blue700) }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -193,15 +197,27 @@ fun CalendarScreen(nav: NavController) {
                         selData?.let {
                             Text("${f.hinduMonth(it.day)} · ${f.samvat(it.day)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue600, fontWeight = FontWeight.Medium)
                         }
-                        // Away from today: one tap brings the month and the selected day back.
-                        androidx.compose.animation.AnimatedVisibility(visible = selected != today.toString() || year != today.year || month != today.month.number) {
-                            Chip(f.str.goToday, false, {
-                                direction = if (year * 100 + month > today.year * 100 + today.month.number) -1 else 1
-                                year = today.year; month = today.month.number; selected = today.toString()
-                            }, modifier = Modifier.padding(top = 6.dp))
                         }
-                    }
                     IconButton(onClick = { shift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextMonth, tint = Sanatan.Blue700) }
+                }
+                    // Away from today: a small round badge with today's date, left of the next arrow. One tap brings the month and day back.
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = selected != today.toString() || year != today.year || month != today.month.number,
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 48.dp),
+                        enter = androidx.compose.animation.scaleIn(Motion.bouncy(reduced)) + androidx.compose.animation.fadeIn(),
+                        exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut(),
+                    ) {
+                        Box(
+                            Modifier.size(36.dp).clip(CircleShape).background(Sanatan.Blue50.copy(alpha = 0.9f))
+                                .border(1.5.dp, Sanatan.Blue500, CircleShape)
+                                .semantics { contentDescription = f.str.goToday }
+                                .clickable {
+                                    direction = if (year * 100 + month > today.year * 100 + today.month.number) -1 else 1
+                                    year = today.year; month = today.month.number; selected = today.toString()
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) { Text(f.num(today.day), style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold) }
+                    }
                 }
 
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp)) {
