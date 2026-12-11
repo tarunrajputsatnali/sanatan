@@ -127,7 +127,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     val textColor by animateColorAsState(if (selected) Color.White else if (rose) RoseChip.Text else Sanatan.Blue700, Motion.medium(reduced), label = "chipText")
     Box(
         modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = 44.dp)
             .pressScale(press, 0.95f)
             .clip(shape)
             .background(if (rose) RoseChip.Bg else Sanatan.Card)

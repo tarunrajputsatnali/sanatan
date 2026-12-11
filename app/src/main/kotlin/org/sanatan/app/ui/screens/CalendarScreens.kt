@@ -163,12 +163,38 @@ fun CalendarScreen(nav: NavController) {
                 CityChip { nav.go(Routes.CITY) }
                 PrimaryButton(f.str.year, onClick = { nav.go(Routes.annual(year)) }, icon = Icons.Outlined.GridView, light = true, onHero = false)
             }
+            Spacer(Modifier.height(12.dp))
+            val d = selData
+            // The selected day: big date and the Moon, tags for tithi, month and festivals, sun times, then actions.
+            HeroCard(Modifier.animateContentSize(Motion.medium(reduced))) {
+                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty())
+                if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
+                    HeroTags(d.day, d.observances)
+                }
+                if (selCycle != null) HeroTag(f.str.cycleCalendarLine, Icons.Outlined.WaterDrop)
+                for (e in selEvents) {
+                    HeroTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, onClick = { nav.go(Routes.editEvent(e.id)) })
+                }
+                Box(Modifier.fillMaxWidth().padding(vertical = 2.dp).height(1.dp).background(Color.White.copy(alpha = 0.18f)))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { if (d != null) HeroSunTimes(d.day) }
+                    PrimaryButton(f.str.fullPanchang, onClick = { nav.go(Routes.day(sel)) }, light = true)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { shift(-1) }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousMonth, tint = Sanatan.Blue700) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(f.monthTitle(year, month), style = MaterialTheme.typography.headlineMedium)
                     selData?.let {
                         Text("${f.hinduMonth(it.day)} · ${f.samvat(it.day)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue600, fontWeight = FontWeight.Medium)
+                    }
+                    // Away from today: one tap brings the month and the selected day back.
+                    androidx.compose.animation.AnimatedVisibility(visible = selected != today.toString() || year != today.year || month != today.month.number) {
+                        Chip(f.str.goToday, false, {
+                            direction = if (year * 100 + month > today.year * 100 + today.month.number) -1 else 1
+                            year = today.year; month = today.month.number; selected = today.toString()
+                        }, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
                 IconButton(onClick = { shift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextMonth, tint = Sanatan.Blue700) }
@@ -235,24 +261,6 @@ fun CalendarScreen(nav: NavController) {
                     Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            val d = selData
-            // The selected day: big date and the Moon, tags for tithi, month and festivals, sun times, then actions.
-            HeroCard(Modifier.animateContentSize(Motion.medium(reduced))) {
-                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty())
-                if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
-                    HeroTags(d.day, d.observances)
-                }
-                if (selCycle != null) HeroTag(f.str.cycleCalendarLine, Icons.Outlined.WaterDrop)
-                for (e in selEvents) {
-                    HeroTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, onClick = { nav.go(Routes.editEvent(e.id)) })
-                }
-                Box(Modifier.fillMaxWidth().padding(vertical = 2.dp).height(1.dp).background(Color.White.copy(alpha = 0.18f)))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { if (d != null) HeroSunTimes(d.day) }
-                    PrimaryButton(f.str.fullPanchang, onClick = { nav.go(Routes.day(sel)) }, light = true)
-                }
-            }
         }
     }
 }
@@ -309,7 +317,7 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                             Modifier.fillMaxSize().pressScale(press, 0.94f).clip(shape)
                                 .then(if (isToday) Modifier.background(Sanatan.Blue50)
                                     else if (c.date in cycleDays) Modifier.background(CycleColors.RoseDay)
-                                    else marks[c.date]?.let { Modifier.background(it.copy(alpha = 0.16f)) } ?: Modifier)
+                                    else marks[c.date]?.let { Modifier.background(it.copy(alpha = 0.12f)) } ?: Modifier)
                                 .drawBehind {
                                     if (selA > 0f) {
                                         val k = 0.85f + 0.15f * selA

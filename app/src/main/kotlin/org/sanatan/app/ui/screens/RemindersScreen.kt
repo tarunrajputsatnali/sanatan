@@ -245,9 +245,14 @@ fun RemindersScreen(nav: NavController) {
             }
             else {
                 val zone = TimeZone.of(s.place.timeZone)
-                for ((ym, group) in shown.groupBy { e -> e.at.toLocalDateTime(zone).date.let { it.year * 100 + it.month.number } }) {
+                // Today and the next 7 days first, then the rest by month, so what is close stands out.
+                val todayD = today
+                val weekEnd = todayD.plus(kotlinx.datetime.DatePeriod(days = 7))
+                fun groupOf(e: Entry): Int { val d = e.at.toLocalDateTime(zone).date
+                    return if (d == todayD) -2 else if (d <= weekEnd) -1 else d.year * 100 + d.month.number }
+                for ((ym, group) in shown.groupBy { groupOf(it) }) {
                     item(key = "m$ym") {
-                        Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
+                        Text(if (ym == -2) f.str.today else if (ym == -1) f.str.thisWeek else f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
                             modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
                     }
                     items(group, key = { it.key }) { e ->
