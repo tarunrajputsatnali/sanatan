@@ -201,7 +201,7 @@ fun RemindersScreen(nav: NavController) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             item(key = "title") {
                 Column {
-                    Text(f.str.reminders, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,
+                    Text(f.str.alertsTab, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(top = 12.dp))
                     Text(f.str.remindersTabIntro, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
                 }

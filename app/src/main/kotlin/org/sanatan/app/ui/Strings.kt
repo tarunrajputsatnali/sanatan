@@ -15,6 +15,7 @@ class Strings(val lang: Lang) {
     val calendar get() = s("Calendar", "पंचांग")
     val festivals get() = s("Festivals", "त्योहार")
     val reminders get() = s("Reminders", "रिमाइंडर")
+    val alertsTab get() = s("Alerts", "अलर्ट") // the tab and its screen title: holds both reminders and alarms
     val settings get() = s("Settings", "सेटिंग्स")
     val year get() = s("Year", "वर्ष")
     val sunrise get() = s("Sunrise", "सूर्योदय")

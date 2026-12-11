@@ -141,7 +141,7 @@ private val tabRoutes = setOf(Routes.CALENDAR, Routes.FESTIVALS, Routes.REMINDER
 private val tabs = listOf(
     Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth) { it.calendar },
     Tab(Routes.FESTIVALS, org.sanatan.app.ui.components.OccasionsIcon) { it.occasions },
-    Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone) { it.reminders },
+    Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone) { it.alertsTab },
     Tab(Routes.SETTINGS, Icons.Outlined.Settings) { it.settings },
 )
 
