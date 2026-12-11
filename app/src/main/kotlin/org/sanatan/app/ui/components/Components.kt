@@ -1,6 +1,7 @@
 package org.sanatan.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -50,8 +51,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,8 +89,45 @@ fun SCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding:
 
 @Composable
 fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val reduced = LocalReducedMotion.current
+    val shape = RoundedCornerShape(24.dp)
+    // A gentle spring-in the first time the card appears.
+    val enter = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (!reduced) enter.animateTo(1f, Motion.bouncy(false)) }
     Column(
-        modifier.fillMaxWidth().clip(CardShape).background(Sanatan.hero).padding(horizontal = 18.dp, vertical = 16.dp),
+        modifier.fillMaxWidth()
+            // Soft blue glow around the card, painted only outside its edge.
+            .drawBehind {
+                val r = 24.dp.toPx()
+                val outline = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(r))) }
+                clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
+                    for (i in 1..10) {
+                        val grow = i * 2.4.dp.toPx()
+                        drawRoundRect(
+                            Color(0xFF3B82F6).copy(alpha = (if (Sanatan.dark) 0.30f else 0.26f) * (1f - i / 11f) * 0.55f),
+                            topLeft = androidx.compose.ui.geometry.Offset(-grow, -grow + 6.dp.toPx()),
+                            size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),
+                        )
+                    }
+                }
+            }
+            .graphicsLayer { val k = 0.94f + 0.06f * enter.value; scaleX = k; scaleY = k; alpha = enter.value.coerceIn(0f, 1f) }
+            // Size changes animate inside the glow: a clip around the whole card would cut the glow into a square.
+            .animateContentSize(Motion.medium(reduced))
+            .clip(shape)
+            .background(Sanatan.hero)
+            .drawBehind {
+                // richer depth: an indigo bloom bottom-right, a bright sheen top-left, a warm sun glow low left
+                drawRect(Brush.radialGradient(listOf(Color(0xFF6366F1).copy(alpha = 0.45f), Color.Transparent),
+                    center = androidx.compose.ui.geometry.Offset(size.width, size.height), radius = size.width * 0.8f))
+                drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.24f), Color.Transparent),
+                    center = androidx.compose.ui.geometry.Offset(size.width * 0.12f, 0f), radius = size.width * 0.7f))
+                drawRect(Brush.radialGradient(listOf(Color(0xFFFBBF24).copy(alpha = 0.16f), Color.Transparent),
+                    center = androidx.compose.ui.geometry.Offset(0f, size.height), radius = size.width * 0.55f))
+            }
+            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.25f))), shape)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )

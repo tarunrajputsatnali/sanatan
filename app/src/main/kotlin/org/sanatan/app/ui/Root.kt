@@ -286,9 +286,9 @@ private fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
                 .drawBehind {
                     // A soft blue halo that fades smoothly to nothing: strongest at the button's edge, gone 16dp out.
                     val inner = size.minDimension / 2f
-                    val outer = inner + 16.dp.toPx()
+                    val outer = inner + 8.dp.toPx()
                     val tint = if (Sanatan.dark) Color(0xFF5B9BFF) else Color(0xFF2563EB)
-                    val k = if (Sanatan.dark) 1f else 1.6f // a touch stronger on the light page, where blue on white needs it to show
+                    val k = if (Sanatan.dark) 0.5f else 0.8f // a touch stronger on the light page, where blue on white needs it to show
                     drawCircle(
                         androidx.compose.ui.graphics.Brush.radialGradient(
                             0f to Color.Transparent, (inner * 0.9f / outer) to tint.copy(alpha = 0.34f * k),

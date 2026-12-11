@@ -171,7 +171,7 @@ fun CalendarScreen(nav: NavController) {
             Spacer(Modifier.height(12.dp))
             val d = selData
             // The selected day: big date and the Moon, tags for tithi, month and festivals, sun times, then actions.
-            HeroCard(Modifier.animateContentSize(Motion.medium(reduced))) {
+            HeroCard {
                 DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty())
                 if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
                     HeroTags(d.day, d.observances)
