@@ -65,7 +65,7 @@ val CardShape = RoundedCornerShape(18.dp)
 @Composable
 fun Page(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     // Background first, then the caller's insets padding, so the gradient runs under the status bar.
-    Box(Modifier.fillMaxSize().background(Sanatan.page).then(modifier)) { content() }
+    Box(Modifier.fillMaxSize().background(Sanatan.page).drawBehind { drawAurora() }.then(modifier)) { content() }
 }
 
 @Composable
@@ -232,4 +232,32 @@ private object RoseChip {
     val Bg = Color(0xFFFFF1F4)
     val Border = Color(0xFFFBCFDA)
     val Fill = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFF472B6), Color(0xFFE11D48)))
+}
+
+
+/**
+ * A soft "aurora" over the page gradient: blurred blue, indigo and violet light from the corners, with a faint cyan
+ * glow low on the page. Very low opacity, so cards and text keep their contrast, and smooth radial fades avoid banding.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAurora() {
+    val dark = Sanatan.dark
+    fun glow(color: Color, alpha: Float, cx: Float, cy: Float, r: Float) = drawCircle(
+        androidx.compose.ui.graphics.Brush.radialGradient(
+            0f to color.copy(alpha = alpha), 0.45f to color.copy(alpha = alpha * 0.45f), 0.8f to color.copy(alpha = alpha * 0.10f), 1f to Color.Transparent,
+            center = androidx.compose.ui.geometry.Offset(cx, cy), radius = r,
+        ),
+        radius = r, center = androidx.compose.ui.geometry.Offset(cx, cy),
+    )
+    val w = size.width; val h = size.height
+    if (dark) {
+        glow(Color(0xFF4F46E5), 0.34f, w * 0.95f, h * 0.02f, w * 0.95f)   // indigo, top right
+        glow(Color(0xFF2563EB), 0.26f, w * 0.0f, h * 0.18f, w * 0.85f)    // blue, left
+        glow(Color(0xFF7C3AED), 0.20f, w * 0.85f, h * 0.62f, w * 0.9f)    // violet, lower right
+        glow(Color(0xFF06B6D4), 0.10f, w * 0.05f, h * 0.98f, w * 0.9f)    // cyan, bottom left
+    } else {
+        glow(Color(0xFFA78BFA), 0.38f, w * 0.95f, h * 0.0f, w * 0.95f)    // violet, top right
+        glow(Color(0xFF60A5FA), 0.34f, w * 0.0f, h * 0.16f, w * 0.85f)    // blue, left
+        glow(Color(0xFF818CF8), 0.22f, w * 0.85f, h * 0.64f, w * 0.9f)    // indigo, lower right
+        glow(Color(0xFF67E8F9), 0.20f, w * 0.05f, h * 0.98f, w * 0.9f)    // cyan, bottom left
+    }
 }
