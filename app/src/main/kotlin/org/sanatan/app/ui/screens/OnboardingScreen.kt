@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +70,10 @@ fun OnboardingScreen() {
 
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     Page(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(Modifier.fillMaxSize()) {
+        // Three short steps: profile, city, alerts. The cycle pages after that are a separate, optional extra.
+        StepDots(current = minOf(step, 2), total = 3)
+        Box(Modifier.weight(1f)) {
         // Steps slide forward and back like pages, with a short fade.
         androidx.compose.animation.AnimatedContent(
             targetState = step,
@@ -128,6 +133,21 @@ fun OnboardingScreen() {
                 }, onSkip = { finish() })
             }
         }
+        }
+        }
+        }
+    }
+}
+
+/** Progress dots: the current step is a longer pill that springs into place. */
+@Composable
+private fun StepDots(current: Int, total: Int) {
+    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        for (i in 0 until total) {
+            val w by androidx.compose.animation.core.animateDpAsState(if (i == current) 26.dp else 8.dp, org.sanatan.app.ui.Motion.bouncy(reduced), label = "dot")
+            Box(Modifier.padding(horizontal = 3.dp).height(8.dp).width(w).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                .background(if (i <= current) Sanatan.Blue600 else Sanatan.BorderStrong))
         }
     }
 }

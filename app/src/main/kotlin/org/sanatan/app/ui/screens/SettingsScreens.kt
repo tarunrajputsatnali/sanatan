@@ -121,30 +121,33 @@ fun SettingsScreen(nav: NavController) {
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
                 }
             }
-            SectionTitle(f.str.language)
+            // One grouped list, like system settings: each row has an icon, a label and its control.
+            SectionTitle(f.str.display)
             SCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconBadge(Icons.Outlined.Translate)
                     Spacer(Modifier.width(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip("English", s.lang == Lang.EN, { scope.launch { a.settings.setLang(Lang.EN) } })
-                        Chip("हिन्दी", s.lang == Lang.HI, { scope.launch { a.settings.setLang(Lang.HI) } })
+                    Column(Modifier.weight(1f)) {
+                        Text(f.str.language, style = MaterialTheme.typography.titleSmall)
+                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Chip("English", s.lang == Lang.EN, { scope.launch { a.settings.setLang(Lang.EN) } })
+                            Chip("हिन्दी", s.lang == Lang.HI, { scope.launch { a.settings.setLang(Lang.HI) } })
+                        }
                     }
                 }
-            }
-            SectionTitle(f.str.monthSystem)
-            SCard {
+                Spacer(Modifier.height(12.dp)); Divider(); Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.Top) {
                     IconBadge(DetailIcons.month, IconTint.Moon, IconTint.MoonBg)
                     Spacer(Modifier.width(12.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip(f.str.purnimanta, s.monthSystem == MonthSystem.PURNIMANTA, { scope.launch { a.settings.setMonthSystem(MonthSystem.PURNIMANTA) } })
-                        Chip(f.str.amanta, s.monthSystem == MonthSystem.AMANTA, { scope.launch { a.settings.setMonthSystem(MonthSystem.AMANTA) } })
+                    Column(Modifier.weight(1f)) {
+                        Text(f.str.monthSystem, style = MaterialTheme.typography.titleSmall)
+                        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Chip(f.str.purnimanta, s.monthSystem == MonthSystem.PURNIMANTA, { scope.launch { a.settings.setMonthSystem(MonthSystem.PURNIMANTA) } })
+                            Chip(f.str.amanta, s.monthSystem == MonthSystem.AMANTA, { scope.launch { a.settings.setMonthSystem(MonthSystem.AMANTA) } })
+                        }
                     }
                 }
-            }
-            SectionTitle(f.str.display)
-            SCard {
+                Spacer(Modifier.height(12.dp)); Divider(); Spacer(Modifier.height(12.dp))
                 ToggleRow(Icons.Outlined.Schedule, f.str.timeFormat, s.use24h) { scope.launch { a.settings.setUse24h(it) } }
                 if (s.lang == Lang.HI) {
                     Divider()
