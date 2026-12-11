@@ -207,7 +207,7 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Sanatan.Card)
+            .background(Sanatan.GlassFill.copy(alpha = if (Sanatan.dark) 0.80f else 0.78f))
             // The bar's top line stops short of the raised + button, so it does not cross its white ring.
             .drawBehind {
                 val gap = 36.dp.toPx(); val mid = size.width / 2; val w = 1.dp.toPx()
@@ -246,10 +246,10 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
             ) {
                 // Selected tab: a soft blue pill grows behind the icon; colours ease between states.
                 val c by androidx.compose.animation.animateColorAsState(if (selected) Sanatan.Blue700 else Sanatan.Muted, Motion.medium(reduced), label = "tabColor")
-                val pill by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, Motion.medium(reduced), label = "tabPill")
+                val pill by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, Motion.bouncy(reduced), label = "tabPill")
                 Box(Modifier.pressScale(press, 0.92f).size(width = 56.dp, height = 30.dp), contentAlignment = Alignment.Center) {
                     Box(
-                        Modifier.matchParentSize().graphicsLayer { alpha = pill; scaleX = 0.6f + 0.4f * pill }
+                        Modifier.matchParentSize().graphicsLayer { alpha = pill.coerceIn(0f, 1f); scaleX = 0.6f + 0.4f * pill; scaleY = 0.85f + 0.15f * pill }
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(15.dp)).background(Sanatan.Blue50),
                     )
                     Icon(t.icon, null, tint = c, modifier = Modifier.size(22.dp))

@@ -84,6 +84,7 @@ import org.sanatan.app.ui.components.SectionTitle
 import org.sanatan.app.ui.components.Page
 import org.sanatan.app.ui.go
 import org.sanatan.app.ui.theme.Sanatan
+import org.sanatan.app.ui.theme.glass
 import org.sanatan.core.i18n.Lang
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -287,7 +288,7 @@ fun RemindersScreen(nav: NavController) {
     }
     // Quick add: a sheet of series, each with its own reminder and alarm (either, or both).
     if (quickSheet) androidx.compose.material3.ModalBottomSheet(
-        onDismissRequest = { quickSheet = false }, containerColor = Sanatan.Card,
+        onDismissRequest = { quickSheet = false }, containerColor = Sanatan.GlassSheet,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -443,7 +444,7 @@ private fun OffTile(r: Reminder, onClick: () -> Unit) {
     val f = LocalFormat.current
     val shape = RoundedCornerShape(16.dp)
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Sanatan.Card).border(1.dp, Sanatan.Border, shape)
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).glass(shape)
             .clickable(onClick = onClick).padding(12.dp).alpha(0.7f),
         verticalAlignment = Alignment.CenterVertically,
     ) {

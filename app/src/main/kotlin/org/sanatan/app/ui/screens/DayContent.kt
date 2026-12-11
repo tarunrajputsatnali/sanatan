@@ -75,6 +75,7 @@ import org.sanatan.core.i18n.Names
 import org.sanatan.core.panchang.DayPanchang
 import org.sanatan.core.panchang.Span
 import org.sanatan.app.ui.theme.Sanatan
+import org.sanatan.app.ui.theme.glass
 import kotlin.time.Clock
 
 class DayData(val day: DayPanchang, val observances: List<Observance>, val upcoming: List<Observance>, val festivalsLoading: Boolean = false)
@@ -208,7 +209,7 @@ private fun SunMoonCard(p: DayPanchang, f: Format) {
     // One slim bar of four when there is room; two rows of two on narrow screens or with larger text.
     val compact = LocalDensity.current.fontScale > 1.1f || LocalConfiguration.current.screenWidthDp < 360
     val shape = RoundedCornerShape(16.dp)
-    val card = Modifier.fillMaxWidth().clip(shape).background(Sanatan.Card).border(1.dp, Sanatan.Border, shape).padding(horizontal = 6.dp, vertical = 10.dp)
+    val card = Modifier.fillMaxWidth().clip(shape).glass(shape).padding(horizontal = 6.dp, vertical = 10.dp)
     val sunrise = p.sunrise?.let { f.timeShort(it) }; val sunset = p.sunset?.let { f.timeShort(it) }
     val moonrise = p.moonrise?.let { f.timeShort(it) }; val moonset = p.moonset?.let { f.timeShort(it) }
     if (compact) {

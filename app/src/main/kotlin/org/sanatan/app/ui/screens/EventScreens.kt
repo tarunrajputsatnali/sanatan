@@ -255,7 +255,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
     }
 
     if (repeatOpen) androidx.compose.material3.ModalBottomSheet(
-        onDismissRequest = { repeatOpen = false }, containerColor = Sanatan.Card,
+        onDismissRequest = { repeatOpen = false }, containerColor = Sanatan.GlassSheet,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Text(str.whenToRepeat, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))

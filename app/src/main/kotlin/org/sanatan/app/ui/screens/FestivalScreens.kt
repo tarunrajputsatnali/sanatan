@@ -92,6 +92,7 @@ import org.sanatan.app.ui.components.SCard
 import org.sanatan.app.ui.components.SectionTitle
 import org.sanatan.app.ui.components.TopBar
 import org.sanatan.app.ui.theme.Sanatan
+import org.sanatan.app.ui.theme.glass
 import org.sanatan.core.festival.Category
 import org.sanatan.core.festival.Observance
 import org.sanatan.core.i18n.Lang
@@ -179,7 +180,7 @@ private fun FestivalRow(o: Observance, hasReminder: Boolean, modifier: Modifier 
     val f = LocalFormat.current
     val shape = RoundedCornerShape(14.dp)
     Row(
-        modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Sanatan.Card).border(1.dp, Sanatan.Border, shape)
+        modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).glass(shape)
             .clickable(onClick = onClick).then(if (o.minor) Modifier.alpha(0.6f).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier.padding(12.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {

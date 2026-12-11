@@ -81,6 +81,7 @@ import org.sanatan.app.ui.components.PrimaryButton
 import org.sanatan.app.ui.components.SCard
 import org.sanatan.app.ui.components.TopBar
 import org.sanatan.app.ui.theme.Sanatan
+import org.sanatan.app.ui.theme.glass
 import org.sanatan.core.cycle.Cycle
 import org.sanatan.core.cycle.CycleRange
 
@@ -461,7 +462,7 @@ internal fun CycleRow(r: CycleRange, today: LocalDate, first: Boolean) {
     val str = f.str
     val shape = RoundedCornerShape(14.dp)
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Sanatan.Card).border(1.dp, Sanatan.Border, shape).padding(12.dp),
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).glass(shape).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(

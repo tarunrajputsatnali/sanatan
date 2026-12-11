@@ -5,6 +5,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -53,6 +54,8 @@ object Motion {
 
     fun <T> fast(reduced: Boolean): FiniteAnimationSpec<T> = if (reduced) snap() else tween(FAST, easing = Standard)
     fun <T> medium(reduced: Boolean): FiniteAnimationSpec<T> = if (reduced) snap() else tween(MEDIUM, easing = Standard)
+    /** A springy settle with a small overshoot: taps, tab pills and chips feel alive. */
+    fun <T> bouncy(reduced: Boolean): FiniteAnimationSpec<T> = if (reduced) snap() else spring(dampingRatio = 0.5f, stiffness = 380f)
 }
 
 /** True when the phone asks for no animations (Accessibility > Remove animations, or animator scale 0). */
@@ -75,7 +78,7 @@ fun Modifier.pressScale(source: InteractionSource, scale: Float = 0.97f): Modifi
 private fun PressScaleElement(source: InteractionSource, scale: Float): Modifier = Modifier.composed {
     val pressed by source.collectIsPressedAsState()
     val reduced = LocalReducedMotion.current
-    val s by animateFloatAsState(if (pressed && !reduced) scale else 1f, tween(if (pressed) 100 else Motion.FAST, easing = Motion.Standard), label = "press")
+    val s by animateFloatAsState(if (pressed && !reduced) scale else 1f, if (pressed) tween(90, easing = Motion.Standard) else Motion.bouncy(reduced), label = "press")
     Modifier.graphicsLayer { scaleX = s; scaleY = s }
 }
 

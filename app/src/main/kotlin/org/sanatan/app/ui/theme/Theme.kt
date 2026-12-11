@@ -12,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -21,6 +23,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import org.sanatan.app.R
 
 /**
@@ -51,6 +54,17 @@ object Sanatan {
     val Good get() = c(0xFF047857, 0xFF4ADE9C)
     /** Soft text on the blue hero card (the hero stays blue in both modes). */
     val OnHeroSoft = Color(0xFFDBEAFE)
+    /** Frosted-glass fill: the card colour, but see-through enough for the aurora to glow behind it. */
+    val GlassFill get() = if (dark) Color(0xFF18233B).copy(alpha = 0.66f) else Color.White.copy(alpha = 0.66f)
+    /** A thin light edge, brighter at the top left, like light catching the rim of glass. */
+    val GlassEdge get() = Brush.linearGradient(
+        0f to (if (dark) Color.White.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.95f)),
+        0.5f to (if (dark) Color.White.copy(alpha = 0.07f) else Color(0xFFCBD5E1).copy(alpha = 0.45f)),
+        1f to (if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.80f)),
+        start = Offset(0f, 0f), end = Offset(600f, 600f),
+    )
+    /** Bottom sheets and dialogs: nearly solid, so text stays easy to read. */
+    val GlassSheet get() = if (dark) Color(0xFF151F33).copy(alpha = 0.94f) else Color.White.copy(alpha = 0.94f)
     /** Neutral tile background. */
     val Neutral get() = c(0xFFF1F5F9, 0xFF212D44)
     /** Soft amber note background. */
@@ -124,3 +138,8 @@ fun SanatanTheme(content: @Composable () -> Unit) {
 }
 
 const val MAX_FONT_SCALE = 1.25f
+
+
+/** Frosted-glass surface: translucent fill with a light rim. Use instead of background + border on cards. */
+fun androidx.compose.ui.Modifier.glass(shape: androidx.compose.ui.graphics.Shape): androidx.compose.ui.Modifier =
+    this.background(Sanatan.GlassFill, shape).border(1.dp, Sanatan.GlassEdge, shape)

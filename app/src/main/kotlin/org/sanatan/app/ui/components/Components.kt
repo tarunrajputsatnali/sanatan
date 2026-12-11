@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Canvas
 import org.sanatan.app.ui.theme.Sanatan
+import org.sanatan.app.ui.theme.glass
 
 val CardShape = RoundedCornerShape(18.dp)
 
@@ -76,8 +77,7 @@ fun SCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding:
             .fillMaxWidth()
             .let { if (onClick != null) it.pressScale(press, 0.985f) else it }
             .clip(CardShape)
-            .background(Sanatan.Card)
-            .border(1.dp, Sanatan.Border, CardShape)
+            .glass(CardShape)
             .let { if (onClick != null) it.clickable(interactionSource = press, indication = LocalIndication.current, onClick = onClick) else it }
             .padding(padding),
         content = content,
@@ -122,7 +122,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     val reduced = LocalReducedMotion.current
     val press = remember { MutableInteractionSource() }
     // The blue fill fades in and out instead of switching, and the label colour follows.
-    val fill by animateFloatAsState(if (selected) 1f else 0f, Motion.medium(reduced), label = "chipFill")
+    val fill by animateFloatAsState(if (selected) 1f else 0f, Motion.bouncy(reduced), label = "chipFill")
     // [rose]: the soft pink used only for the cycle feature.
     val textColor by animateColorAsState(if (selected) Color.White else if (rose) RoseChip.Text else Sanatan.Blue700, Motion.medium(reduced), label = "chipText")
     Box(
@@ -131,8 +131,8 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
             .pressScale(press, 0.95f)
             .clip(shape)
             .background(if (rose) RoseChip.Bg else Sanatan.Card)
-            .border(1.dp, (if (rose) RoseChip.Border else Sanatan.BorderStrong).copy(alpha = 1f - fill), shape)
-            .drawBehind { if (fill > 0f) drawRect(if (rose) RoseChip.Fill else Sanatan.hero, alpha = fill) }
+            .border(1.dp, (if (rose) RoseChip.Border else Sanatan.BorderStrong).copy(alpha = (1f - fill).coerceIn(0f, 1f)), shape)
+            .drawBehind { if (fill > 0f) drawRect(if (rose) RoseChip.Fill else Sanatan.hero, alpha = fill.coerceIn(0f, 1f)) }
             .clickable(interactionSource = press, indication = LocalIndication.current, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = 14.dp, vertical = 8.dp),
