@@ -313,26 +313,29 @@ fun RemindersScreen(nav: NavController) {
                 }
             }
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                for (q in QUICK) {
-                    val rem = list.firstOrNull { it.targetId == q.id && it.style == AlertStyle.NOTIFY }
-                    val alm = list.firstOrNull { it.targetId == q.id && it.style == AlertStyle.REMIND }
-                    val on = q.id in qSel
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
-                            .background(if (on) Sanatan.Blue50 else Sanatan.Card)
-                            .border(1.dp, if (on) Sanatan.Blue600 else Sanatan.Border, RoundedCornerShape(14.dp))
-                            .clickable { qSel = if (on) qSel - q.id else qSel + q.id }.padding(start = 4.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        androidx.compose.material3.Checkbox(checked = on, onCheckedChange = { qSel = if (on) qSel - q.id else qSel + q.id },
-                            colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = Sanatan.Blue600))
-                        Column(Modifier.weight(1f)) {
-                            Text(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), style = MaterialTheme.typography.titleSmall)
-                            val parts = listOfNotNull(
-                                rem?.let { f.str.reminderLabel + " " + alertWhenLabel(it.offset, it.minutes, f) },
-                                alm?.let { f.str.alarmLabel + " " + alertWhenLabel(it.offset, it.minutes, f) })
-                            Text(if (parts.isEmpty()) f.str.off else parts.joinToString("\n"), style = MaterialTheme.typography.bodySmall,
-                                color = if (parts.isEmpty()) Sanatan.Muted else Sanatan.Blue700, maxLines = 2)
+                // One grouped list: name and current state on the left, a switch on the right to include the series.
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Sanatan.Card).border(1.dp, Sanatan.Border, RoundedCornerShape(16.dp))) {
+                    QUICK.forEachIndexed { i, q ->
+                        val rem = list.firstOrNull { it.targetId == q.id && it.style == AlertStyle.NOTIFY }
+                        val alm = list.firstOrNull { it.targetId == q.id && it.style == AlertStyle.REMIND }
+                        val on = q.id in qSel
+                        if (i > 0) Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(1.dp).background(Sanatan.Border))
+                        Row(
+                            Modifier.fillMaxWidth().clickable { qSel = if (on) qSel - q.id else qSel + q.id }.padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), style = MaterialTheme.typography.titleSmall)
+                                val parts = listOfNotNull(
+                                    rem?.let { f.str.reminderLabel + " " + alertWhenLabel(it.offset, it.minutes, f) },
+                                    alm?.let { f.str.alarmLabel + " " + alertWhenLabel(it.offset, it.minutes, f) })
+                                Text(if (parts.isEmpty()) f.str.off else parts.joinToString("\n"), style = MaterialTheme.typography.bodySmall,
+                                    color = Sanatan.Muted, maxLines = 2)
+                            }
+                            androidx.compose.material3.Switch(
+                                checked = on, onCheckedChange = { qSel = if (on) qSel - q.id else qSel + q.id },
+                                colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600, checkedThumbColor = androidx.compose.ui.graphics.Color.White),
+                            )
                         }
                     }
                 }
