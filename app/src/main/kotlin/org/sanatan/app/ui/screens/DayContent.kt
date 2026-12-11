@@ -350,19 +350,20 @@ fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: Li
         // keeps the same height and alignment as on any other day.
         Column(Modifier.weight(1f)) {
             Text("${f.str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}", style = MaterialTheme.typography.titleMedium,
-                color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Row(verticalAlignment = Alignment.CenterVertically) {
+                color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(f.weekday(date), style = MaterialTheme.typography.bodyMedium, color = Sanatan.OnHeroSoft,
                     fontWeight = FontWeight.Normal, maxLines = 1)
-                if (isToday) {
-                    Spacer(Modifier.width(8.dp))
-                    HeroTag(f.str.today, strong = true, compact = true)
-                }
+                if (isToday) HeroTag(f.str.today, strong = true, compact = true)
             }
         }
         val motif = org.sanatan.app.ui.components.FestivalArt.forDay(observances.filter { !it.minor })
-        if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 60.dp)
-        else if (tithi != null) MoonPhase(tithi, 60.dp)
+        // With very large text the month name needs the room more than the picture does.
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f) {
+            if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 60.dp)
+            else if (tithi != null) MoonPhase(tithi, 60.dp)
+        }
     }
 }
 
@@ -385,17 +386,18 @@ fun HeroTag(text: String, icon: ImageVector? = null, strong: Boolean = false, co
 
 /** Sunrise and sunset on the blue card: icon and time only, side by side. */
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun HeroSunTimes(p: DayPanchang) {
     val f = LocalFormat.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    androidx.compose.foundation.layout.FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         p.sunrise?.let {
             SkyEventIcon(SkyEvent.SUNRISE, Color(0xFFFCD34D), Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-            Text(f.time(it), style = MaterialTheme.typography.bodyMedium, color = Color.White)
+            Text(f.time(it), style = MaterialTheme.typography.bodyMedium, color = Color.White, maxLines = 1)
             Spacer(Modifier.width(18.dp))
         }
         p.sunset?.let {
             SkyEventIcon(SkyEvent.SUNSET, Color(0xFFFDBA74), Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-            Text(f.time(it), style = MaterialTheme.typography.bodyMedium, color = Color.White)
+            Text(f.time(it), style = MaterialTheme.typography.bodyMedium, color = Color.White, maxLines = 1)
         }
     }
 }
