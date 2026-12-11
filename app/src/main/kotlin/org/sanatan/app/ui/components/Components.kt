@@ -104,7 +104,7 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
                     for (i in 1..10) {
                         val grow = i * 2.4.dp.toPx()
                         drawRoundRect(
-                            Color(0xFF3B82F6).copy(alpha = (if (Sanatan.dark) 0.30f else 0.26f) * (1f - i / 11f) * 0.55f),
+                            Color(0xFF3B82F6).copy(alpha = (if (Sanatan.dark) 0.15f else 0.13f) * (1f - i / 11f) * 0.55f),
                             topLeft = androidx.compose.ui.geometry.Offset(-grow, -grow + 6.dp.toPx()),
                             size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
                             cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),
@@ -121,7 +121,7 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
                 // richer depth: an indigo bloom bottom-right, a bright sheen top-left, a warm sun glow low left
                 drawRect(Brush.radialGradient(listOf(Color(0xFF6366F1).copy(alpha = 0.45f), Color.Transparent),
                     center = androidx.compose.ui.geometry.Offset(size.width, size.height), radius = size.width * 0.8f))
-                drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.24f), Color.Transparent),
+                drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.14f), Color.Transparent),
                     center = androidx.compose.ui.geometry.Offset(size.width * 0.12f, 0f), radius = size.width * 0.7f))
                 drawRect(Brush.radialGradient(listOf(Color(0xFFFBBF24).copy(alpha = 0.16f), Color.Transparent),
                     center = androidx.compose.ui.geometry.Offset(0f, size.height), radius = size.width * 0.55f))

@@ -162,7 +162,7 @@ fun androidx.compose.ui.Modifier.glassPanel(shape: androidx.compose.foundation.s
             addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(r)))
         }
         clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
-            val base = if (Sanatan.dark) 0.30f else 0.16f
+            val base = if (Sanatan.dark) 0.15f else 0.08f
             for (i in 1..9) {
                 val grow = i * 2.2.dp.toPx()
                 drawRoundRect(
