@@ -33,7 +33,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.Female
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.EditCalendar
+import androidx.compose.material.icons.outlined.QuestionAnswer
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -242,7 +247,7 @@ fun CycleLogScreen(nav: NavController) {
             TopBar(str.cycleLogTitle, onBack = { nav.back() })
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(24.dp))
-                IconBadge(Icons.Outlined.WaterDrop, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 64.dp)
+                IconBadge(Icons.Outlined.Female, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 64.dp)
                 Spacer(Modifier.height(16.dp))
                 if (done) {
                     Text(str.cycleLogged, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
@@ -344,7 +349,7 @@ fun CycleSettingsCard(nav: NavController) {
     var confirmOff by remember { mutableStateOf(false) }
     SCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Outlined.WaterDrop, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 32.dp)
+            IconBadge(Icons.Outlined.Female, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 32.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(str.cycleTitle, style = MaterialTheme.typography.titleSmall)
@@ -407,7 +412,7 @@ fun CycleList(nav: NavController, today: LocalDate) {
     }
     if (!s.active) {
         Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            IconBadge(Icons.Outlined.WaterDrop, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 56.dp)
+            IconBadge(Icons.Outlined.Female, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 56.dp)
             Spacer(Modifier.height(14.dp))
             Text(str.cycleNotSet, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, textAlign = TextAlign.Center)
             Spacer(Modifier.height(18.dp))
@@ -492,6 +497,8 @@ internal fun CycleRow(r: CycleRange, today: LocalDate, first: Boolean) {
 fun CycleFeatureCard() {
     val str = LocalFormat.current.str
     val shape = RoundedCornerShape(24.dp)
+    val icons = listOf(Icons.Outlined.CalendarMonth, Icons.Outlined.NotificationsNone, Icons.Outlined.QuestionAnswer,
+        Icons.Outlined.EditCalendar, Icons.Outlined.Insights, Icons.Outlined.Lock)
     Column(
         Modifier.fillMaxWidth().clip(shape)
             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(CycleColors.RoseBg, CycleColors.RoseDay, Sanatan.Card)))
@@ -504,22 +511,29 @@ fun CycleFeatureCard() {
         ) {
             Icon(Icons.Outlined.AutoAwesome, null, tint = CycleColors.Rose, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(str.forWomen, style = MaterialTheme.typography.labelLarge, color = CycleColors.RoseText)
+            Text(str.cycleExclusive, style = MaterialTheme.typography.labelLarge, color = CycleColors.RoseText)
         }
         Spacer(Modifier.height(16.dp))
-        IconBadge(Icons.Outlined.WaterDrop, tint = CycleColors.Rose, bg = Sanatan.Card, size = 60.dp)
+        IconBadge(Icons.Outlined.Female, tint = CycleColors.Rose, bg = Sanatan.Card, size = 72.dp)
         Spacer(Modifier.height(14.dp))
         Text(str.cycleFeatureTitle, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Text(str.cycleFeatureBody, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(14.dp))
-        Column(Modifier.fillMaxWidth()) {
-            for (p in str.cycleFeaturePoints) Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.CheckCircle, null, tint = CycleColors.Rose, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(p, style = MaterialTheme.typography.bodyMedium, color = CycleColors.RoseText)
+        Spacer(Modifier.height(16.dp))
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            str.cycleFeatures.forEachIndexed { i, (title, line) ->
+                Row(verticalAlignment = Alignment.Top) {
+                    IconBadge(icons[i], tint = CycleColors.Rose, bg = Sanatan.Card, size = 38.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.titleSmall, color = CycleColors.RoseText)
+                        Text(line, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                    }
+                }
             }
         }
+        Spacer(Modifier.height(14.dp))
+        Text(str.cycleEstimateNote, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, textAlign = TextAlign.Center)
     }
 }
 

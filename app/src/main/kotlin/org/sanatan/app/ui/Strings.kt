@@ -286,6 +286,31 @@ class Strings(val lang: Lang) {
     val notifWhy get() = s("Get a good morning note each day, and the reminders and alarms you set for festivals and your events.", "हर सुबह एक शुभ संदेश पाएँ, और त्योहारों व अपने इवेंट के लिए लगाए रिमाइंडर और अलार्म।")
     val allow get() = s("Allow", "अनुमति दें")
     val skip get() = s("Skip", "छोड़ें")
+    // Permission step in onboarding and the alarm permissions card in Settings.
+    val permTitle get() = s("Never miss a sacred day", "कोई पावन दिन न छूटे")
+    val permBody get() = s("Allow notifications so your reminders and alarms reach you on time.", "सूचनाओं की अनुमति दें ताकि आपके रिमाइंडर और अलार्म समय पर आप तक पहुँचें।")
+    val sampleNow get() = s("Calendar Uday · now", "कैलेंडर उदय · अभी")
+    val sample1Title get() = s("Reminder", "रिमाइंडर")
+    val sample1Body get() = s("Amavasya tomorrow!", "कल अमावस्या है!")
+    val sample2Title get() = s("Alarm", "अलार्म")
+    val sample2Body get() = s("Ekadashi vrat today · fast begins at sunrise", "आज एकादशी व्रत · सूर्योदय से व्रत आरंभ")
+    val sample3Title get() = s("Your event", "आपका इवेंट")
+    val sample3Body get() = s("Meera's birthday · 6:00 PM", "मीरा का जन्मदिन · शाम 6:00")
+    val permDeniedTitle get() = s("Notifications stay off", "सूचनाएँ बंद रहेंगी")
+    val permDeniedBody get() = s("No problem. You can turn them on any time in Settings, under Advanced settings.", "कोई बात नहीं। आप कभी भी सेटिंग्स में उन्नत सेटिंग्स से इन्हें चालू कर सकते हैं।")
+    val openPhoneSettings get() = s("Open phone settings", "फ़ोन की सेटिंग्स खोलें")
+    val alarmReadyTitle get() = s("Make alarms ring on time", "अलार्म समय पर बजें")
+    val alarmReadyBody get() = s("Some phones delay alarms to save battery. Switch these on so your alarms ring exactly when they should.", "कुछ फ़ोन बैटरी बचाने के लिए अलार्म देर से बजाते हैं। इन्हें चालू करें ताकि अलार्म ठीक समय पर बजे।")
+    val alarmReadyLater get() = s("You can change these later in Settings.", "आप इन्हें बाद में सेटिंग्स में बदल सकते हैं।")
+    val permExactTitle get() = s("Exact alarms", "सटीक अलार्म")
+    val permExactSub get() = s("Ring at the exact minute you chose", "चुने हुए मिनट पर ही बजें")
+    val permFullTitle get() = s("Alarm over the lock screen", "लॉक स्क्रीन पर अलार्म")
+    val permFullSub get() = s("Shows the alarm screen when the phone is locked", "फ़ोन लॉक होने पर भी अलार्म स्क्रीन दिखे")
+    val permBatteryTitle get() = s("Don't restrict battery", "बैटरी पर रोक न लगाएँ")
+    val permBatterySub get() = s("Needed on Xiaomi, Oppo, Vivo and Realme phones", "शाओमी, ओप्पो, वीवो और रियलमी फ़ोन पर ज़रूरी")
+    val permOn get() = s("On", "चालू")
+    val permTurnOn get() = s("Turn on", "चालू करें")
+    val alarmPermissionsTitle get() = s("Alarm permissions", "अलार्म अनुमतियाँ")
     val continueLabel get() = s("Continue", "आगे बढ़ें")
     val start get() = s("Start", "शुरू करें")
     val disputedNote get() = s(
@@ -358,12 +383,26 @@ class Strings(val lang: Lang) {
 
     // Cycle feature for women (onboarding, setup, dashboard).
     val forWomen get() = s("For women", "महिलाओं के लिए")
-    val cycleFeatureTitle get() = s("A special feature for women", "महिलाओं के लिए एक खास सुविधा")
-    val cycleFeatureBody get() = s(
-        "Calendar Uday can also keep a private period calendar: expected dates on your calendar, a gentle reminder before, and over time a dashboard that shows whether your cycle is regular.",
-        "कैलेंडर उदय एक निजी मासिक कैलेंडर भी रख सकता है: कैलेंडर पर अपेक्षित तिथियाँ, पहले से एक हल्का रिमाइंडर, और समय के साथ एक डैशबोर्ड जो बताए कि आपका चक्र नियमित है या नहीं।")
-    val cycleFeaturePoints get() = if (lang == Lang.HI) listOf("सिर्फ़ इस फ़ोन पर, कभी साझा नहीं", "सूचनाएँ निजी शब्दों में", "कभी भी बंद करें")
-        else listOf("Stays on this phone, never shared", "Discreet notification wording", "Turn it off anytime")
+    val cycleExclusive get() = s("Exclusive for women", "सिर्फ़ महिलाओं के लिए")
+    val cycleFeatureTitle get() = s("Your private cycle companion", "आपकी निजी चक्र साथी")
+    val cycleFeatureBody get() = s("Made only for women. Everything stays on this phone.", "सिर्फ़ महिलाओं के लिए बना। सब कुछ इसी फ़ोन पर रहता है।")
+    /** Title and one line each, in the order of the icons in the feature card. */
+    val cycleFeatures: List<Pair<String, String>> get() = if (lang == Lang.HI) listOf(
+        "कैलेंडर पर अपेक्षित तिथियाँ" to "अगला मासिक धर्म कब अपेक्षित है, गुलाबी दिनों में दिखता है।",
+        "पहले से हल्का रिमाइंडर" to "कुछ दिन पहले एक निजी सूचना, चुने हुए समय पर।",
+        "छोटा चेक-इन" to "शुरू हुआ या नहीं, सूचना में एक टैप से बताएँ।",
+        "हर शुरुआत दर्ज करें" to "तारीख़ें सहेजें, अनुमान और सटीक होते जाते हैं।",
+        "चक्र डैशबोर्ड" to "औसत, सबसे छोटा और सबसे लंबा चक्र, नियमित या बदलता, और हाल के चक्र।",
+        "निजी और आपके हाथ में" to "सिर्फ़ इस फ़ोन पर, कभी साझा नहीं। निजी शब्दों में सूचनाएँ। कभी भी बंद करें।",
+    ) else listOf(
+        "Expected dates on your calendar" to "Pink days show when your next period is expected.",
+        "A gentle reminder before" to "A discreet heads-up a few days earlier, at the time you choose.",
+        "Quick check-in" to "Tell us if it started with one tap on the notification.",
+        "Log every start" to "Save the dates and the estimates keep getting better.",
+        "Cycle dashboard" to "Average, shortest and longest cycle, regular or varying, and recent cycles.",
+        "Private and in your hands" to "Only on this phone, never shared. Discreet wording. Turn it off any time.",
+    )
+    val cycleEstimateNote get() = s("Dates are estimates, not medical advice.", "तिथियाँ अनुमान हैं, चिकित्सकीय सलाह नहीं।")
     val cycleSetUpForMe get() = s("Set it up for me", "मेरे लिए सेट करें")
     val notForMe get() = s("Not for me", "मेरे लिए नहीं")
     val cycleLaterNote get() = s("You can turn it on later in Settings.", "आप इसे बाद में सेटिंग्स में चालू कर सकती हैं।")

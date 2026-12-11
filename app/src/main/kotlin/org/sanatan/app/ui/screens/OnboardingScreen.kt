@@ -64,7 +64,7 @@ fun OnboardingScreen() {
     var step by rememberSaveable { mutableIntStateOf(0) }
     fun finish() = scope.launch { a.settings.setOnboarded() }
     // System back goes to the previous step instead of leaving the app half set up.
-    androidx.activity.compose.BackHandler(enabled = step > 0) { step = if (step == 4) 3 else step - 1 }
+    androidx.activity.compose.BackHandler(enabled = step > 0) { step = when (step) { 4 -> 3; 3 -> 5; 5 -> 2; else -> step - 1 } }
     // Men never see the cycle feature: onboarding ends after notifications.
     fun afterNotifications() { if (s.cycleAllowed) step = 3 else finish() }
 
@@ -101,14 +101,8 @@ fun OnboardingScreen() {
                     Text("${f.str.skip} (${placeName(s.place, f.lang)})")
                 }
             }
-            2 -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(f.str.allowNotifications, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                Text(f.str.notifWhy, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(32.dp))
-                PrimaryButton(f.str.allow, onClick = { requestNotificationPermission(ctx); afterNotifications() }, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = { afterNotifications() }) { Text(f.str.skip) }
-            }
+            2 -> NotificationStep(onNext = { step = 5 })
+            5 -> AlarmReadyStep(onNext = { afterNotifications() })
             // Presented as a special feature for women, never as a question to everyone; "Not for me" skips it.
             3 -> Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),

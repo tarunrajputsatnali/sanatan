@@ -164,6 +164,8 @@ Column(Modifier.riseIn(2)) {
 Column(Modifier.riseIn(3)) {
             SectionTitle(f.str.advancedSettings)
             AppNotificationsCard()
+            Spacer(Modifier.height(10.dp))
+            AlarmPermissionsCard()
             if (s.cycleAllowed) {
                 Spacer(Modifier.height(10.dp))
                 CycleSettingsCard(nav)
@@ -412,7 +414,7 @@ fun CityPickerScreen(onDone: () -> Unit, showTopBar: Boolean = true) {
         if (granted) locate() else status = f.str.locationDenied
     }
 
-    Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+    val pickerBody: @Composable () -> Unit = {
         Column(Modifier.fillMaxSize()) {
             if (showTopBar) TopBar(f.str.city, onBack = onDone)
             OutlinedTextField(
@@ -442,6 +444,8 @@ fun CityPickerScreen(onDone: () -> Unit, showTopBar: Boolean = true) {
             }
         }
     }
+    // Inside onboarding the page background is already there: a second one made a visible band under the title.
+    if (showTopBar) Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) { pickerBody() } else Box(Modifier.fillMaxSize()) { pickerBody() }
 }
 
 @Composable

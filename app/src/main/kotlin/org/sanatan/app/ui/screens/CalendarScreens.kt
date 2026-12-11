@@ -46,7 +46,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.Female
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.datetime.minus
 import androidx.compose.foundation.layout.statusBars
@@ -176,7 +176,7 @@ fun CalendarScreen(nav: NavController) {
                 if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
                     HeroTags(d.day, d.observances)
                 }
-                if (selCycle != null) HeroTag(f.str.cycleCalendarLine, Icons.Outlined.WaterDrop)
+                if (selCycle != null) HeroTag(f.str.cycleCalendarLine, Icons.Outlined.Female)
                 for (e in selEvents) {
                     HeroTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, onClick = { nav.go(Routes.editEvent(e.id)) })
                 }
