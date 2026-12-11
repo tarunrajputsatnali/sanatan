@@ -282,7 +282,21 @@ private fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
                 .offset(y = (-14).dp)
                 .pressScale(press, 0.92f)
                 .size(56.dp)
-                .shadow(5.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+                .drawBehind {
+                    // A soft blue halo that fades smoothly to nothing: strongest at the button's edge, gone 16dp out.
+                    val inner = size.minDimension / 2f
+                    val outer = inner + 16.dp.toPx()
+                    val tint = if (Sanatan.dark) Color(0xFF5B9BFF) else Color(0xFF2563EB)
+                    drawCircle(
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            0f to Color.Transparent, (inner * 0.9f / outer) to tint.copy(alpha = 0.34f),
+                            (inner + (outer - inner) * 0.35f) / outer to tint.copy(alpha = 0.16f),
+                            (inner + (outer - inner) * 0.7f) / outer to tint.copy(alpha = 0.05f), 1f to Color.Transparent,
+                            center = center, radius = outer,
+                        ),
+                        radius = outer,
+                    )
+                }
                 .clip(androidx.compose.foundation.shape.CircleShape)
                 .background(Sanatan.hero)
                 .border(3.dp, Sanatan.Card, androidx.compose.foundation.shape.CircleShape)
