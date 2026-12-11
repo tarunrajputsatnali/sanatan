@@ -134,7 +134,7 @@ private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday:
     HeroCard {
         DateHeadline(date, isToday, p.tithis.first().value.number, data.observances)
         HeroTags(p, data.observances)
-        Text("${f.samvat(p)} · ${str.shakaSamvat} ${f.num(p.shakaSamvat)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
+        Text("${f.samvat(p)} · ${str.shakaSamvat} ${f.num(p.shakaSamvat)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.OnHeroSoft)
     }
 
     SunMoonCard(p, f)
@@ -208,7 +208,7 @@ private fun SunMoonCard(p: DayPanchang, f: Format) {
     // One slim bar of four when there is room; two rows of two on narrow screens or with larger text.
     val compact = LocalDensity.current.fontScale > 1.1f || LocalConfiguration.current.screenWidthDp < 360
     val shape = RoundedCornerShape(16.dp)
-    val card = Modifier.fillMaxWidth().clip(shape).background(Color.White).border(1.dp, Sanatan.Border, shape).padding(horizontal = 6.dp, vertical = 10.dp)
+    val card = Modifier.fillMaxWidth().clip(shape).background(Sanatan.Card).border(1.dp, Sanatan.Border, shape).padding(horizontal = 6.dp, vertical = 10.dp)
     val sunrise = p.sunrise?.let { f.timeShort(it) }; val sunset = p.sunset?.let { f.timeShort(it) }
     val moonrise = p.moonrise?.let { f.timeShort(it) }; val moonset = p.moonset?.let { f.timeShort(it) }
     if (compact) {
@@ -351,7 +351,7 @@ fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: Li
             Text("${f.str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}", style = MaterialTheme.typography.titleMedium,
                 color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(f.weekday(date), style = MaterialTheme.typography.bodyMedium, color = Sanatan.Blue100,
+                Text(f.weekday(date), style = MaterialTheme.typography.bodyMedium, color = Sanatan.OnHeroSoft,
                     fontWeight = FontWeight.Normal, maxLines = 1)
                 if (isToday) {
                     Spacer(Modifier.width(8.dp))
@@ -374,7 +374,7 @@ fun HeroTag(text: String, icon: ImageVector? = null, strong: Boolean = false, co
             .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = if (compact) 1.dp else 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val c = if (strong) Sanatan.Blue700 else Color.White
+        val c = if (strong) Color(0xFF1D4ED8) else Color.White
         if (icon != null) { Icon(icon, null, tint = c, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(5.dp)) }
         Text(text, style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium, color = c,
             fontWeight = FontWeight.Medium, maxLines = 1,

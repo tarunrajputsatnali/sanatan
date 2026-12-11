@@ -210,7 +210,7 @@ fun RemindersScreen(nav: NavController) {
                 // One field showing how many series are on; it opens a sheet with each series' reminder and alarm.
                 val active = QUICK.count { q -> list.any { it.targetId == q.id && it.enabled } }
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Sanatan.Card)
                         .border(1.dp, Sanatan.Border, RoundedCornerShape(14.dp))
                         .clickable { quickSheet = true }.padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -287,7 +287,7 @@ fun RemindersScreen(nav: NavController) {
     }
     // Quick add: a sheet of series, each with its own reminder and alarm (either, or both).
     if (quickSheet) androidx.compose.material3.ModalBottomSheet(
-        onDismissRequest = { quickSheet = false }, containerColor = Color.White,
+        onDismissRequest = { quickSheet = false }, containerColor = Sanatan.Card,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -299,7 +299,7 @@ fun RemindersScreen(nav: NavController) {
                     for (style in listOf(AlertStyle.NOTIFY, AlertStyle.REMIND)) {
                         val ex = list.firstOrNull { it.targetId == q.id && it.style == style }
                         Row(
-                            Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (ex != null) Sanatan.Blue50 else Color.White)
+                            Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (ex != null) Sanatan.Blue50 else Sanatan.Card)
                                 .border(1.dp, if (ex != null) Sanatan.Blue50 else Sanatan.Border, RoundedCornerShape(14.dp))
                                 .clickable { quickEdit = q to style }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -364,10 +364,10 @@ fun RemindersScreen(nav: NavController) {
 
 /** Colours of the two kinds of tile: reminders light, alarms bolder. */
 private object TileColors {
-    val ReminderBg = Color.White
-    val ReminderBorder = Color(0xFFE4E9F2)
-    val AlarmBg = Color(0xFFE6EEFF)
-    val AlarmBorder = Color(0xFFB9CDFB)
+    val ReminderBg get() = Sanatan.Card
+    val ReminderBorder get() = Sanatan.Border
+    val AlarmBg get() = if (Sanatan.dark) Color(0xFF1B2C52) else Color(0xFFE6EEFF)
+    val AlarmBorder get() = if (Sanatan.dark) Color(0xFF34508F) else Color(0xFFB9CDFB)
 }
 
 /**
@@ -390,7 +390,7 @@ private fun AlertTile(e: Entry, zone: TimeZone, modifier: Modifier = Modifier, o
         // The day the alert comes.
         Column(
             Modifier.width(46.dp).clip(RoundedCornerShape(12.dp))
-                .background(if (alarm && !e.cycle) Sanatan.Blue700 else Color.White)
+                .background(if (alarm && !e.cycle) Color(0xFF1D4ED8) else Sanatan.Card)
                 .border(1.dp, if (alarm && !e.cycle) Sanatan.Blue700 else border, RoundedCornerShape(12.dp))
                 .padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -398,7 +398,7 @@ private fun AlertTile(e: Entry, zone: TimeZone, modifier: Modifier = Modifier, o
             val c = if (alarm && !e.cycle) Color.White else Sanatan.Blue900
             Text(f.num(day.day), style = MaterialTheme.typography.titleMedium, color = c, fontWeight = FontWeight.Bold)
             Text(f.str.weekdaysShort[day.dayOfWeek.isoDayNumber % 7], style = MaterialTheme.typography.labelSmall,
-                color = if (alarm && !e.cycle) Sanatan.Blue100 else Sanatan.Muted, maxLines = 1, softWrap = false)
+                color = if (alarm && !e.cycle) Color(0xFFDBEAFE) else Sanatan.Muted, maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -427,7 +427,7 @@ private fun KindTag(style: AlertStyle) {
     val alarm = style == AlertStyle.REMIND
     val shape = RoundedCornerShape(10.dp)
     Row(
-        Modifier.clip(shape).background(if (alarm) Sanatan.Blue700 else Sanatan.Blue50).padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier.clip(shape).background(if (alarm) Color(0xFF1D4ED8) else Sanatan.Blue50).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val c = if (alarm) Color.White else Sanatan.Blue700
@@ -443,7 +443,7 @@ private fun OffTile(r: Reminder, onClick: () -> Unit) {
     val f = LocalFormat.current
     val shape = RoundedCornerShape(16.dp)
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White).border(1.dp, Sanatan.Border, shape)
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Sanatan.Card).border(1.dp, Sanatan.Border, shape)
             .clickable(onClick = onClick).padding(12.dp).alpha(0.7f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -478,7 +478,7 @@ private fun AlarmHealth(hasAlarms: Boolean, notificationsOnly: Boolean = false) 
     @Composable
     fun Note(text: String, button: String, onClick: () -> Unit, onDismiss: (() -> Unit)? = null) {
         Spacer(Modifier.height(10.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFF7ED)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Sanatan.NoteBg).padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Icon(Icons.Outlined.AlarmOff, null, tint = Sanatan.Warn, modifier = Modifier.padding(top = 2.dp).size(18.dp))
                 Spacer(Modifier.width(10.dp))

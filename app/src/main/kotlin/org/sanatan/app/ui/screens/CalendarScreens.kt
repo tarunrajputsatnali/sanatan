@@ -155,7 +155,7 @@ fun CalendarScreen(nav: NavController) {
                 Text(f.str.calendar, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 CityChip { nav.go(Routes.CITY) }
                 Spacer(Modifier.width(8.dp))
-                PrimaryButton(f.str.year, onClick = { nav.go(Routes.annual(year)) }, icon = Icons.Outlined.GridView, light = true)
+                PrimaryButton(f.str.year, onClick = { nav.go(Routes.annual(year)) }, icon = Icons.Outlined.GridView, light = true, onHero = false)
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { shift(-1) }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousMonth, tint = Sanatan.Blue700) }
@@ -324,7 +324,7 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                                 else -> "${Names.pakshaShort(t.paksha, f.lang)} ${f.num(t.inPaksha)}"
                             }
                             Text(label, fontSize = 10.sp, maxLines = 1,
-                                color = if (isSel) Sanatan.Blue100 else if (t?.inPaksha == 15) Sanatan.Blue600 else Sanatan.Muted,
+                                color = if (isSel) Sanatan.OnHeroSoft else if (t?.inPaksha == 15) Sanatan.Blue600 else Sanatan.Muted,
                                 fontWeight = if (t?.inPaksha == 15) FontWeight.SemiBold else FontWeight.Normal, style = MaterialTheme.typography.labelSmall)
                             Spacer(Modifier.height(2.dp))
                             val mark = marks[c.date]

@@ -125,7 +125,7 @@ fun AlertGateHost() {
             text = { androidx.compose.material3.Text(str.notifOffBody) },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { openNotificationSettings(ctx) }) { androidx.compose.material3.Text(str.openSettings) } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { done(false) }) { androidx.compose.material3.Text(str.notNow) } },
-            containerColor = androidx.compose.ui.graphics.Color.White,
+            containerColor = org.sanatan.app.ui.theme.Sanatan.Card,
         )
         // The reminder is saved either way (it still rings, maybe a little late); this only explains how to make it exact.
         3 -> androidx.compose.material3.AlertDialog(
@@ -137,7 +137,7 @@ fun AlertGateHost() {
                 done(true)
             }) { androidx.compose.material3.Text(str.openSettings) } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { done(true) }) { androidx.compose.material3.Text(str.notNow) } },
-            containerColor = androidx.compose.ui.graphics.Color.White,
+            containerColor = org.sanatan.app.ui.theme.Sanatan.Card,
         )
     }
 }

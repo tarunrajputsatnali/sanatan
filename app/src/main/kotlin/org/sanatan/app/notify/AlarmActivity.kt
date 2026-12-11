@@ -54,7 +54,7 @@ class AlarmActivity : ComponentActivity() {
                     Spacer(Modifier.height(20.dp))
                     Text(title, style = MaterialTheme.typography.headlineMedium, color = Color.White, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(10.dp))
-                    Text(body, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Blue100, textAlign = TextAlign.Center)
+                    Text(body, style = MaterialTheme.typography.bodyLarge, color = Sanatan.OnHeroSoft, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(36.dp))
                     PrimaryButton(if (hi) "बंद करें" else "Dismiss", onClick = { AlarmActionReceiver.dismiss(this@AlarmActivity, id); finish() },
                         light = true, modifier = Modifier.fillMaxWidth())

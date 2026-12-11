@@ -130,7 +130,7 @@ fun FestivalsScreen(nav: NavController) {
                 placeholder = { Text(f.str.search) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null, tint = Sanatan.Muted) },
                 shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Sanatan.Card, unfocusedContainerColor = Sanatan.Card,
                     unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             )
@@ -179,12 +179,12 @@ private fun FestivalRow(o: Observance, hasReminder: Boolean, modifier: Modifier 
     val f = LocalFormat.current
     val shape = RoundedCornerShape(14.dp)
     Row(
-        modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White).border(1.dp, Sanatan.Border, shape)
+        modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Sanatan.Card).border(1.dp, Sanatan.Border, shape)
             .clickable(onClick = onClick).then(if (o.minor) Modifier.alpha(0.6f).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier.padding(12.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            Modifier.width(48.dp).clip(RoundedCornerShape(10.dp)).background(when (o.category) { Category.VRAT -> Sanatan.Blue50; Category.GREGORIAN -> androidx.compose.ui.graphics.Color(0xFFF1F5F9); else -> Sanatan.Blue100 }).padding(vertical = 6.dp),
+            Modifier.width(48.dp).clip(RoundedCornerShape(10.dp)).background(when (o.category) { Category.VRAT -> Sanatan.Blue50; Category.GREGORIAN -> Sanatan.Neutral; else -> Sanatan.Blue100 }).padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(f.num(o.date.day), style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue900)
@@ -261,7 +261,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                         }
                     }
                     HeroTag(f.longDate(obs.date) + (obs.endDate?.let { " – ${f.longDate(it)}" } ?: ""), Icons.Outlined.CalendarMonth)
-                    Text(if (f.lang == Lang.HI) obs.aboutHi else obs.aboutEn, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Blue100)
+                    Text(if (f.lang == Lang.HI) obs.aboutHi else obs.aboutEn, style = MaterialTheme.typography.bodyMedium, color = Sanatan.OnHeroSoft)
                     // Two choices for every festival and vrat: a notification, an alarm, or both.
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (style in listOf(AlertStyle.NOTIFY, AlertStyle.REMIND)) {
@@ -275,11 +275,11 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                                 PrimaryButton(label, icon = if (on) Icons.Outlined.CheckCircle else alertIcon(style), light = true,
                                     modifier = Modifier.fillMaxWidth(), onClick = { editingAlert = style })
                                 if (existing != null) Text(alertWhenLabel(existing.offset, existing.minutes, f), style = MaterialTheme.typography.bodySmall,
-                                    color = Sanatan.Blue100, maxLines = 1, modifier = Modifier.padding(top = 4.dp, start = 6.dp))
+                                    color = Sanatan.OnHeroSoft, maxLines = 1, modifier = Modifier.padding(top = 4.dp, start = 6.dp))
                             }
                         }
                     }
-                    if (obs.recurring != null) Text(f.str.everyLabel(genericName(obs, f.lang)), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
+                    if (obs.recurring != null) Text(f.str.everyLabel(genericName(obs, f.lang)), style = MaterialTheme.typography.bodySmall, color = Sanatan.OnHeroSoft)
                 }
                 SectionTitle(f.str.panchang)
                 SCard(padding = 12.dp) {
@@ -301,7 +301,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                 }
                 if (obs.id in DISPUTED) {
                     Spacer(Modifier.height(12.dp))
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFF7ED)).padding(14.dp)) {
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Sanatan.NoteBg).padding(14.dp)) {
                         Text(f.str.disputedNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Warn)
                     }
                 }
@@ -351,7 +351,7 @@ private fun CustomViewDialog(picked: Set<Int>, cycleOn: Boolean, onDismiss: () -
             }
         },
         confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(f.str.done) } },
-        containerColor = Color.White,
+        containerColor = Sanatan.Card,
     )
 }
 

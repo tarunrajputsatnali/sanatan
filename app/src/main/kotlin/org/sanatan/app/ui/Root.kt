@@ -207,7 +207,7 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Color.White)
+            .background(Sanatan.Card)
             // The bar's top line stops short of the raised + button, so it does not cross its white ring.
             .drawBehind {
                 val gap = 36.dp.toPx(); val mid = size.width / 2; val w = 1.dp.toPx()
@@ -285,7 +285,7 @@ private fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
                 .shadow(10.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Sanatan.Blue600, spotColor = Sanatan.Blue600)
                 .clip(androidx.compose.foundation.shape.CircleShape)
                 .background(Sanatan.hero)
-                .border(3.dp, Color.White, androidx.compose.foundation.shape.CircleShape)
+                .border(3.dp, Sanatan.Card, androidx.compose.foundation.shape.CircleShape)
                 .clickable(interactionSource = press, indication = androidx.compose.foundation.LocalIndication.current,
                     role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
                 .semantics { contentDescription = str.addEventShort },
@@ -315,6 +315,6 @@ private fun UpdateRequiredScreen(u: org.sanatan.app.data.UpdateState) {
                 runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u.url))) }
             }) { Text(f.str.updateButton) }
         },
-        containerColor = Color.White,
+        containerColor = Sanatan.Card,
     )
 }

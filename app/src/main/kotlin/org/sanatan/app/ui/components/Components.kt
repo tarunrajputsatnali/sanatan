@@ -143,7 +143,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
 }
 
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, light: Boolean = false) {
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, light: Boolean = false, onHero: Boolean = true) {
     val shape = RoundedCornerShape(22.dp)
     val press = remember { MutableInteractionSource() }
     Row(
@@ -151,13 +151,13 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
             .heightIn(min = 44.dp)
             .pressScale(press, 0.96f)
             .clip(shape)
-            .then(if (light) Modifier.background(Color.White) else Modifier.background(Sanatan.hero))
+            .then(if (light) Modifier.background(if (onHero) Color.White else Sanatan.Card) else Modifier.background(Sanatan.hero))
             .clickable(interactionSource = press, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        val c = if (light) Sanatan.Blue700 else Color.White
+        val c = if (light) (if (onHero) Color(0xFF1D4ED8) else Sanatan.Blue700) else Color.White
         if (icon != null) { Icon(icon, null, tint = c, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
         Text(text, style = MaterialTheme.typography.labelLarge, color = c, maxLines = 1, softWrap = false,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)

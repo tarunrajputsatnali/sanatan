@@ -132,7 +132,7 @@ fun AlertWhenPicker(offset: Int?, minutes: Int, onChange: (offset: Int, minutes:
 @Composable
 private fun SmallRound(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(40.dp).clip(CircleShape).background(if (enabled) Sanatan.Blue50 else Color.White)
+        Modifier.size(40.dp).clip(CircleShape).background(if (enabled) Sanatan.Blue50 else Sanatan.Card)
             .border(1.dp, if (enabled) Sanatan.Blue50 else Sanatan.Border, CircleShape)
             .clickable(enabled = enabled, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -175,6 +175,6 @@ fun AlertEditDialog(
                 TextButton(onClick = onDismiss) { Text(str.cancel) }
             }
         },
-        containerColor = Color.White,
+        containerColor = Sanatan.Card,
     )
 }

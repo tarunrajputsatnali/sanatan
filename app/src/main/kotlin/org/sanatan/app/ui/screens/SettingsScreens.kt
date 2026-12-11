@@ -253,7 +253,7 @@ fun ProfileCard() {
                 scope.launch { a.settings.setProfile(text, s.gender) }
             }) { Text(f.str.save) } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { editingName = false }) { Text(f.str.cancel) } },
-            containerColor = Color.White,
+            containerColor = Sanatan.Card,
         )
     }
 }
@@ -324,7 +324,7 @@ internal fun TimeDialog(min: Int, is24: Boolean, onDismiss: () -> Unit, onSet: (
         confirmButton = { androidx.compose.material3.TextButton(onClick = { onSet(state.hour * 60 + state.minute) }) { Text(f.str.ok) } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(f.str.cancel) } },
         text = { androidx.compose.material3.TimePicker(state = state) },
-        containerColor = Color.White,
+        containerColor = Sanatan.Card,
     )
 }
 
@@ -408,7 +408,7 @@ fun CityPickerScreen(onDone: () -> Unit, showTopBar: Boolean = true) {
                 placeholder = { Text(f.str.searchCity) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null, tint = Sanatan.Muted) },
                 shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Sanatan.Card, unfocusedContainerColor = Sanatan.Card,
                     unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )

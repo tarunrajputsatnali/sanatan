@@ -199,7 +199,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                     label = { Text(str.eventName) }, placeholder = { Text(str.eventNameHint) },
                     isError = nameError, supportingText = if (nameError) ({ Text(str.eventNameMissing) }) else null,
                     shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Sanatan.Card, unfocusedContainerColor = Sanatan.Card,
                         unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
@@ -224,7 +224,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                 Spacer(Modifier.height(16.dp))
                 // One tappable field showing the choice; it opens a sheet listing every option.
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Sanatan.Card)
                         .border(1.dp, Sanatan.Border, RoundedCornerShape(14.dp))
                         .clickable { repeatOpen = true }.padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -242,20 +242,20 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                     value = notes, onValueChange = { notes = it.take(500) }, minLines = 1, maxLines = 4,
                     label = { Text(str.eventNotes) },
                     shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Sanatan.Card, unfocusedContainerColor = Sanatan.Card,
                         unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 )
             }
             // Save stays at the bottom, always in view.
-            Box(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.9f)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Box(Modifier.fillMaxWidth().background(Sanatan.Card.copy(alpha = 0.9f)).padding(horizontal = 16.dp, vertical = 10.dp)) {
                 PrimaryButton(str.save, onClick = { save() }, modifier = Modifier.fillMaxWidth())
             }
         }
     }
 
     if (repeatOpen) androidx.compose.material3.ModalBottomSheet(
-        onDismissRequest = { repeatOpen = false }, containerColor = Color.White,
+        onDismissRequest = { repeatOpen = false }, containerColor = Sanatan.Card,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Text(str.whenToRepeat, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
@@ -282,7 +282,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                 picking = false
             }) { Text(str.ok) } },
             dismissButton = { TextButton(onClick = { picking = false }) { Text(str.cancel) } },
-            colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Color.White),
+            colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Sanatan.Card),
         ) { DatePicker(state = state) }
     }
 
@@ -298,7 +298,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
             scope.launch { a.events.remove(id); ReminderScheduler.reschedule(ctx); nav.popBackStack() }
         }) { Text(str.delete, color = Sanatan.Sunday) } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(str.cancel) } },
-        containerColor = Color.White,
+        containerColor = Sanatan.Card,
     )
 }
 
@@ -320,7 +320,7 @@ private fun AlertField(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         org.sanatan.app.ui.components.IconBadge(alertIcon(style), if (alarm) Color.White else Sanatan.Blue700,
-            if (alarm) Sanatan.Blue700 else Sanatan.Blue50, 34.dp)
+            if (alarm) Color(0xFF1D4ED8) else Sanatan.Blue50, 34.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
@@ -439,7 +439,7 @@ internal fun EventRow(nav: NavController, e: PersonalEvent, d: LocalDate, today:
     val str = f.str
                 val shape = RoundedCornerShape(14.dp)
                 Row(
-                    modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White)
+                    modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Sanatan.Card)
                         .border(1.dp, Sanatan.Border, shape)
                         .clickable { nav.go(org.sanatan.app.ui.Routes.editEvent(e.id)) }
                         .padding(12.dp).then(if (d < today) Modifier.alpha(0.6f) else Modifier),

@@ -171,7 +171,7 @@ fun ProfileForm(button: String, showWelcome: Boolean, onDone: () -> Unit) {
                 value = name, onValueChange = { name = it.take(40) }, singleLine = true,
                 placeholder = { Text(f.str.yourNameHint) },
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Sanatan.Card, unfocusedContainerColor = Sanatan.Card,
                     unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words),
                 modifier = Modifier.fillMaxWidth(),

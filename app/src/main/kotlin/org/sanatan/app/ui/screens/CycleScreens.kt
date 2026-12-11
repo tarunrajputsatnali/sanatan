@@ -87,9 +87,9 @@ import org.sanatan.core.cycle.CycleRange
 /** Soft rose used only for cycle days, so they read apart from the blue festival marks. */
 object CycleColors {
     val Rose = Color(0xFFE11D48)
-    val RoseText = Color(0xFFBE123C)
-    val RoseBg = Color(0xFFFFE4EA)
-    val RoseDay = Color(0xFFFFEEF2)
+    val RoseText get() = if (Sanatan.dark) Color(0xFFFF8FA8) else Color(0xFFBE123C)
+    val RoseBg get() = if (Sanatan.dark) Color(0xFF3A1B2A) else Color(0xFFFFE4EA)
+    val RoseDay get() = if (Sanatan.dark) Color(0xFF2C1623) else Color(0xFFFFEEF2)
 }
 
 const val CYCLE_SETUP_ROUTE = "cycle/setup"
@@ -216,7 +216,7 @@ private fun PastDatePicker(initial: LocalDate, max: LocalDate, onDismiss: () -> 
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { onPick(pickerDate(it)) } ?: onDismiss() }) { Text(str.ok) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(str.cancel) } },
-        colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Color.White),
+        colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Sanatan.Card),
     ) { DatePicker(state = state) }
 }
 
@@ -297,7 +297,7 @@ private fun StepperRow(label: String?, value: String, canDec: Boolean, canInc: B
 private fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean, onClick: () -> Unit) {
     val c = if (enabled) Sanatan.Blue700 else Sanatan.Border
     androidx.compose.foundation.layout.Box(
-        Modifier.size(44.dp).clip(CircleShape).background(if (enabled) Sanatan.Blue50 else Color.White)
+        Modifier.size(44.dp).clip(CircleShape).background(if (enabled) Sanatan.Blue50 else Sanatan.Card)
             .border(1.dp, if (enabled) Sanatan.Blue50 else Sanatan.Border, CircleShape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -371,7 +371,7 @@ fun CycleSettingsCard(nav: NavController) {
             confirmOff = false
             scope.launch { a.cycle.turnOff(deleteData = false); CycleReminder.reschedule(ctx) }
         }) { Text(str.cycleOffKeep) } },
-        containerColor = Color.White,
+        containerColor = Sanatan.Card,
     )
 }
 
@@ -401,7 +401,7 @@ fun CycleList(nav: NavController, today: LocalDate) {
                 scope.launch { a.cycle.removeStart(d); CycleReminder.reschedule(ctx) }
             }) { Text(str.remove, color = Sanatan.Sunday) } },
             dismissButton = { TextButton(onClick = { removing = null }) { Text(str.cancel) } },
-            containerColor = Color.White,
+            containerColor = Sanatan.Card,
         )
     }
     if (!s.active) {
@@ -461,7 +461,7 @@ internal fun CycleRow(r: CycleRange, today: LocalDate, first: Boolean) {
     val str = f.str
     val shape = RoundedCornerShape(14.dp)
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Color.White).border(1.dp, Sanatan.Border, shape).padding(12.dp),
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Sanatan.Card).border(1.dp, Sanatan.Border, shape).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
@@ -493,12 +493,12 @@ fun CycleFeatureCard() {
     val shape = RoundedCornerShape(24.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(CycleColors.RoseBg, CycleColors.RoseDay, Color.White)))
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(CycleColors.RoseBg, CycleColors.RoseDay, Sanatan.Card)))
             .border(1.dp, CycleColors.RoseBg, shape).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
-            Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White).padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.clip(RoundedCornerShape(20.dp)).background(Sanatan.Card).padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Outlined.AutoAwesome, null, tint = CycleColors.Rose, modifier = Modifier.size(16.dp))
@@ -506,7 +506,7 @@ fun CycleFeatureCard() {
             Text(str.forWomen, style = MaterialTheme.typography.labelLarge, color = CycleColors.RoseText)
         }
         Spacer(Modifier.height(16.dp))
-        IconBadge(Icons.Outlined.WaterDrop, tint = CycleColors.Rose, bg = Color.White, size = 60.dp)
+        IconBadge(Icons.Outlined.WaterDrop, tint = CycleColors.Rose, bg = Sanatan.Card, size = 60.dp)
         Spacer(Modifier.height(14.dp))
         Text(str.cycleFeatureTitle, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
