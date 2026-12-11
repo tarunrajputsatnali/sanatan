@@ -181,26 +181,26 @@ fun CalendarScreen(nav: NavController) {
                     PrimaryButton(f.str.fullPanchang, onClick = { nav.go(Routes.day(sel)) }, light = true)
                 }
             }
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { shift(-1) }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousMonth, tint = Sanatan.Blue700) }
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(f.monthTitle(year, month), style = MaterialTheme.typography.headlineMedium)
-                    selData?.let {
-                        Text("${f.hinduMonth(it.day)} · ${f.samvat(it.day)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue600, fontWeight = FontWeight.Medium)
-                    }
-                    // Away from today: one tap brings the month and the selected day back.
-                    androidx.compose.animation.AnimatedVisibility(visible = selected != today.toString() || year != today.year || month != today.month.number) {
-                        Chip(f.str.goToday, false, {
-                            direction = if (year * 100 + month > today.year * 100 + today.month.number) -1 else 1
-                            year = today.year; month = today.month.number; selected = today.toString()
-                        }, modifier = Modifier.padding(top = 6.dp))
-                    }
-                }
-                IconButton(onClick = { shift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextMonth, tint = Sanatan.Blue700) }
-            }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(16.dp))
             SCard(padding = 8.dp) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { shift(-1) }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousMonth, tint = Sanatan.Blue700) }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(f.monthTitle(year, month), style = MaterialTheme.typography.headlineMedium)
+                        selData?.let {
+                            Text("${f.hinduMonth(it.day)} · ${f.samvat(it.day)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue600, fontWeight = FontWeight.Medium)
+                        }
+                        // Away from today: one tap brings the month and the selected day back.
+                        androidx.compose.animation.AnimatedVisibility(visible = selected != today.toString() || year != today.year || month != today.month.number) {
+                            Chip(f.str.goToday, false, {
+                                direction = if (year * 100 + month > today.year * 100 + today.month.number) -1 else 1
+                                year = today.year; month = today.month.number; selected = today.toString()
+                            }, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
+                    IconButton(onClick = { shift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextMonth, tint = Sanatan.Blue700) }
+                }
+
                 Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
                     f.str.weekdaysShort.forEachIndexed { i, w ->
                         Text(w, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
