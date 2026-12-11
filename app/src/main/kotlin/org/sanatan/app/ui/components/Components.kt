@@ -272,10 +272,11 @@ fun SkeletonCards(cards: Int = 3, lines: Int = 2) {
 
 /** Colours of the pink Cycle chip. */
 private object RoseChip {
-    val Text = Color(0xFFBE123C)
-    val Bg = Color(0xFFFFF1F4)
-    val Border = Color(0xFFFBCFDA)
-    val Fill = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFF472B6), Color(0xFFE11D48)))
+    // Orchid, matching the cycle pages.
+    val Text get() = if (Sanatan.dark) Color(0xFFDCC8FF) else Color(0xFF51308F)
+    val Bg get() = if (Sanatan.dark) Color(0xFF221B42) else Color(0xFFF4EEFC)
+    val Border get() = if (Sanatan.dark) Color(0xFF4B3A8A) else Color(0xFFD9C8F2)
+    val Fill = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF4C2A9A), Color(0xFF7C4DCB)))
 }
 
 

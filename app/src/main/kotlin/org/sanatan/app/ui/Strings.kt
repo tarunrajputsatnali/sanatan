@@ -402,6 +402,17 @@ class Strings(val lang: Lang) {
         "Cycle dashboard" to "Average, shortest and longest cycle, regular or varying, and recent cycles.",
         "Private and in your hands" to "Only on this phone, never shared. Discreet wording. Turn it off any time.",
     )
+    fun cycleStepOf(n: String, total: String) = s("Step $n of $total", "चरण $n / $total")
+    val cycleYesterday get() = s("Yesterday", "कल")
+    val cycleWeekAgo get() = s("A week ago", "एक हफ़्ता पहले")
+    val cycleLastStartHint get() = s("Roughly is fine. Tap a quick choice or pick a date.", "मोटा अंदाज़ा भी ठीक है। एक विकल्प चुनें या तारीख़ चुनें।")
+    val cycleLengthsTitle get() = s("Your usual cycle", "आपका सामान्य चक्र")
+    val cycleLengthsHint get() = s("We start with common values. Change them if yours differ.", "हम आम मान से शुरू करते हैं। अलग हों तो बदलें।")
+    val daysUnit get() = s("days", "दिन")
+    val cycleRemindHint get() = s("A discreet heads-up before it is expected.", "अपेक्षित दिन से पहले एक निजी सूचना।")
+    fun cycleDaysBeforeUnit(n: Int) = if (n == 0) s("on the expected day", "अपेक्षित दिन पर") else s("days before", "दिन पहले")
+    val cycleSummaryTitle get() = s("All set?", "सब ठीक है?")
+    val cycleSummaryHint get() = s("Tap any line to change it.", "बदलने के लिए किसी भी पंक्ति पर टैप करें।")
     val cycleEstimateNote get() = s("Dates are estimates, not medical advice.", "तिथियाँ अनुमान हैं, चिकित्सकीय सलाह नहीं।")
     val cycleSetUpForMe get() = s("Set it up for me", "मेरे लिए सेट करें")
     val notForMe get() = s("Not for me", "मेरे लिए नहीं")
