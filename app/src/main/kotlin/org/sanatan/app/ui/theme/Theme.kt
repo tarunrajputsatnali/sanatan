@@ -24,6 +24,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import org.sanatan.app.R
 
 /**
@@ -143,3 +146,31 @@ const val MAX_FONT_SCALE = 1.25f
 /** Frosted-glass surface: translucent fill with a light rim. Use instead of background + border on cards. */
 fun androidx.compose.ui.Modifier.glass(shape: androidx.compose.ui.graphics.Shape): androidx.compose.ui.Modifier =
     this.background(Sanatan.GlassFill, shape).border(1.dp, Sanatan.GlassEdge, shape)
+
+
+/**
+ * A stronger glass for the main Calendar card: a soft vertical sheen, a bright rim at the top left,
+ * a pool of light in the top-left corner and a layered, blue-tinted shadow underneath for depth.
+ * Light enough that the date numbers stay crisp.
+ */
+fun androidx.compose.ui.Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): androidx.compose.ui.Modifier = this
+    .shadow(
+        20.dp, shape, clip = false,
+        ambientColor = Color(0xFF3B5BDB).copy(alpha = if (Sanatan.dark) 0.35f else 0.18f),
+        spotColor = Color(0xFF1E3A8A).copy(alpha = if (Sanatan.dark) 0.55f else 0.30f),
+    )
+    .background(
+        Brush.verticalGradient(
+            if (Sanatan.dark) listOf(Color(0xFF26355A).copy(alpha = 0.78f), Color(0xFF16213C).copy(alpha = 0.66f), Color(0xFF1A2745).copy(alpha = 0.72f))
+            else listOf(Color.White.copy(alpha = 0.74f), Color(0xFFF3F6FF).copy(alpha = 0.40f), Color(0xFFDCE7FF).copy(alpha = 0.52f))
+        ), shape)
+    .clip(shape)
+    .drawBehind {
+        drawRect(
+            Brush.radialGradient(
+                listOf(Color.White.copy(alpha = if (Sanatan.dark) 0.12f else 0.55f), Color.Transparent),
+                center = Offset(size.width * 0.18f, 0f), radius = size.width * 0.75f,
+            ),
+        )
+    }
+    .border(1.2.dp, Sanatan.GlassEdge, shape)

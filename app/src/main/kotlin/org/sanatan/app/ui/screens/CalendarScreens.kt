@@ -94,6 +94,8 @@ import org.sanatan.app.ui.components.PrimaryButton
 import org.sanatan.app.ui.components.SCard
 import org.sanatan.app.ui.components.TopBar
 import org.sanatan.app.ui.theme.Sanatan
+import org.sanatan.app.ui.theme.glassPanel
+import androidx.compose.ui.graphics.Brush
 import org.sanatan.core.festival.Category
 import org.sanatan.core.festival.Observance
 import org.sanatan.core.i18n.Names
@@ -183,7 +185,7 @@ fun CalendarScreen(nav: NavController) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            SCard(padding = 8.dp) {
+            Column(Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(24.dp)).padding(8.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { shift(-1) }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousMonth, tint = Sanatan.Blue700) }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -223,7 +225,7 @@ fun CalendarScreen(nav: NavController) {
                         if (reduced) (androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None)
                         else {
                             val d = direction
-                            (slideInHorizontally(tween(Motion.SLOW, easing = Motion.Decelerate)) { w -> d * w / 3 } + fadeIn(tween(Motion.MEDIUM, 60)))
+                            (slideInHorizontally(androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(0.78f, 320f)) { w -> d * w / 3 } + fadeIn(tween(Motion.MEDIUM, 60)))
                                 .togetherWith(slideOutHorizontally(tween(Motion.SLOW, easing = Motion.Decelerate)) { w -> -d * w / 3 } + fadeOut(tween(Motion.FAST)))
                                 .using(SizeTransform(clip = true))
                         }
@@ -318,20 +320,25 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                         val isToday = c.date == today
                         val shape = RoundedCornerShape(12.dp)
                         // The blue selection fades and grows into place, and fades from the day left behind.
-                        val selA by animateFloatAsState(if (isSel) 1f else 0f, Motion.medium(reduced), label = "sel")
+                        val selK by animateFloatAsState(if (isSel) 1f else 0f, if (reduced) androidx.compose.animation.core.snap() else Motion.bouncy(false), label = "sel")
+                        val selA = selK.coerceIn(0f, 1f)
                         val sunday = c.date.dayOfWeek.isoDayNumber == 7
                         val base = if (sunday) Sanatan.Sunday else Sanatan.Text
                         val numColor by animateColorAsState(if (isSel) Color.White else base, Motion.medium(reduced), label = "selText")
                         val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         Column(
                             Modifier.fillMaxSize().pressScale(press, 0.94f).clip(shape)
-                                .then(if (isToday) Modifier.background(Sanatan.Blue50)
+                                .then(if (isToday) Modifier.background(Sanatan.Blue50.copy(alpha = 0.75f))
                                     else if (c.date in cycleDays) Modifier.background(CycleColors.RoseDay)
                                     else marks[c.date]?.let { Modifier.background(it.copy(alpha = 0.12f)) } ?: Modifier)
                                 .drawBehind {
                                     if (selA > 0f) {
-                                        val k = 0.85f + 0.15f * selA
-                                        scale(k) { drawRoundRect(Sanatan.hero, cornerRadius = CornerRadius(12.dp.toPx()), alpha = selA) }
+                                        val k = 0.80f + 0.20f * selK
+                                        scale(k) {
+                                            drawRoundRect(Sanatan.hero, cornerRadius = CornerRadius(12.dp.toPx()), alpha = selA)
+                                            // a faint gloss on the upper half, so the chosen day reads like a glass bead
+                                            drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f * selA), Color.Transparent), endY = size.height * 0.6f), cornerRadius = CornerRadius(12.dp.toPx()))
+                                        }
                                     }
                                 }
                                 .clickable(interactionSource = press, indication = androidx.compose.foundation.LocalIndication.current) { onPick(c.date) }
