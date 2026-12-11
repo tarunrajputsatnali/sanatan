@@ -32,6 +32,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AlarmOff
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.WaterDrop
@@ -332,10 +333,16 @@ fun RemindersScreen(nav: NavController) {
                                 Text(if (parts.isEmpty()) f.str.off else parts.joinToString("\n"), style = MaterialTheme.typography.bodySmall,
                                     color = Sanatan.Muted, maxLines = 2)
                             }
-                            androidx.compose.material3.Switch(
-                                checked = on, onCheckedChange = { qSel = if (on) qSel - q.id else qSel + q.id },
-                                colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600, checkedThumbColor = androidx.compose.ui.graphics.Color.White),
-                            )
+                            Box(
+                                Modifier.padding(start = 12.dp).size(26.dp).clip(CircleShape)
+                                    .background(if (on) Sanatan.Blue600 else androidx.compose.ui.graphics.Color.Transparent)
+                                    .border(1.5.dp, if (on) Sanatan.Blue600 else Sanatan.Muted.copy(alpha = 0.55f), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                androidx.compose.animation.AnimatedVisibility(on, enter = androidx.compose.animation.scaleIn(Motion.bouncy(LocalReducedMotion.current)) + androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
+                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Check, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp))
+                                }
+                            }
                         }
                     }
                 }
