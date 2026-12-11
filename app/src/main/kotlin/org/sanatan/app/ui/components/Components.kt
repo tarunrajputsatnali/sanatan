@@ -123,11 +123,6 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
                     center = androidx.compose.ui.geometry.Offset(size.width, size.height), radius = size.width * 0.8f))
                 drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.14f), Color.Transparent),
                     center = androidx.compose.ui.geometry.Offset(size.width * 0.12f, 0f), radius = size.width * 0.7f))
-                // soft diagonal glass reflection
-                drawRect(Brush.linearGradient(
-                    0.15f to Color.Transparent, 0.28f to Color.White.copy(alpha = 0.16f), 0.40f to Color.Transparent,
-                    0.64f to Color.Transparent, 0.72f to Color.White.copy(alpha = 0.07f), 0.80f to Color.Transparent,
-                    start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(size.width, size.height * 0.9f)))
                 drawRect(Brush.radialGradient(listOf(Color(0xFFFBBF24).copy(alpha = 0.16f), Color.Transparent),
                     center = androidx.compose.ui.geometry.Offset(0f, size.height), radius = size.width * 0.55f))
             }

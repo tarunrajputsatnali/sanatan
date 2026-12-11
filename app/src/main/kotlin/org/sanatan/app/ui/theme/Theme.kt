@@ -186,13 +186,5 @@ fun androidx.compose.ui.Modifier.glassPanel(shape: androidx.compose.foundation.s
                 center = Offset(size.width * 0.18f, 0f), radius = size.width * 0.75f,
             ),
         )
-        // a soft diagonal reflection, like light sliding across glass
-        drawRect(
-            Brush.linearGradient(
-                0.18f to Color.Transparent, 0.30f to Color.White.copy(alpha = if (Sanatan.dark) 0.06f else 0.22f),
-                0.42f to Color.Transparent, 0.62f to Color.Transparent, 0.70f to Color.White.copy(alpha = if (Sanatan.dark) 0.03f else 0.10f), 0.78f to Color.Transparent,
-                start = Offset(0f, 0f), end = Offset(size.width, size.height * 0.9f),
-            ),
-        )
     }
     .border(1.2.dp, Sanatan.GlassEdge, shape)
