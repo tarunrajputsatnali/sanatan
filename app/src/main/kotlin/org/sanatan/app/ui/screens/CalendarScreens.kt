@@ -246,7 +246,7 @@ fun CalendarScreen(nav: NavController) {
                         if (reduced) (androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None)
                         else {
                             val d = direction
-                            (slideInHorizontally(androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(0.78f, 320f)) { w -> d * w / 3 } + fadeIn(tween(Motion.MEDIUM, 60)))
+                            (slideInHorizontally(androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(0.9f, 380f)) { w -> d * w / 3 } + fadeIn(tween(Motion.MEDIUM, 60)))
                                 .togetherWith(slideOutHorizontally(tween(Motion.SLOW, easing = Motion.Decelerate)) { w -> -d * w / 3 } + fadeOut(tween(Motion.FAST)))
                                 .using(SizeTransform(clip = true))
                         }

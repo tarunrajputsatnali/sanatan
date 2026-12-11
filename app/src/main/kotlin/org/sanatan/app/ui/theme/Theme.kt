@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawscope.clipPath
 import org.sanatan.app.R
 
@@ -156,20 +157,24 @@ fun androidx.compose.ui.Modifier.glass(shape: androidx.compose.ui.graphics.Shape
 fun androidx.compose.ui.Modifier.glassPanel(shape: androidx.compose.foundation.shape.RoundedCornerShape): androidx.compose.ui.Modifier = this
     // The shadow is painted only OUTSIDE the card. A normal elevation shadow also shows through the
     // see-through fill, which looked like a second box inside the card.
-    .drawBehind {
+    .drawWithCache {
         val r = shape.topStart.toPx(size, this)
         val outline = androidx.compose.ui.graphics.Path().apply {
             addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(r)))
         }
-        clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
-            val base = if (Sanatan.dark) 0.04f else 0.08f
-            for (i in 1..9) {
-                val grow = i * 2.2.dp.toPx()
-                drawRoundRect(
-                    Color(0xFF1E3A8A).copy(alpha = base * (1f - i / 10f) * 0.5f),
-                    topLeft = Offset(-grow, -grow + 8.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),
-                )
+        val base = if (Sanatan.dark) 0.04f else 0.08f
+        val step = 4.4.dp.toPx(); val lift = 8.dp.toPx()
+        onDrawBehind {
+            // Five soft rings instead of nine: same look, far less to repaint while the card resizes or slides.
+            clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
+                for (i in 1..5) {
+                    val grow = i * step
+                    drawRoundRect(
+                        Color(0xFF1E3A8A).copy(alpha = base * (1f - i / 6f) * 0.9f),
+                        topLeft = Offset(-grow, -grow + lift), size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),
+                    )
+                }
             }
         }
     }

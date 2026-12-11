@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import org.sanatan.app.ui.riseIn
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.imePadding
 import org.sanatan.app.ui.go
@@ -168,7 +170,7 @@ fun FestivalsScreen(nav: NavController) {
                             modifier = Modifier.animateItem().padding(top = 10.dp, bottom = 6.dp))
                     }
                     // Rows fade and slide into place when the filter or search changes.
-                    items(items, key = { it.key }) { o -> FestivalRow(o, o.id in reminderIds, Modifier.animateItem()) { nav.go(Routes.festival(o.key)) } }
+                    itemsIndexed(items, key = { _, o -> o.key }) { i, o -> FestivalRow(o, o.id in reminderIds, Modifier.animateItem().riseIn(i)) { nav.go(Routes.festival(o.key)) } }
                 }
             }
         }

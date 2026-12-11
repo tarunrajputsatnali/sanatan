@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
+import org.sanatan.app.ui.riseIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.History
@@ -107,8 +108,11 @@ fun SettingsScreen(nav: NavController) {
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text(f.str.settings, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+Column(Modifier.riseIn(0)) {
             SectionTitle(f.str.profile)
             ProfileCard()
+}
+Column(Modifier.riseIn(1)) {
             SectionTitle(f.str.city)
             SCard(onClick = { nav.go(Routes.CITY) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -121,7 +125,9 @@ fun SettingsScreen(nav: NavController) {
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
                 }
             }
+}
             // One grouped list, like system settings: each row has an icon, a label and its control.
+Column(Modifier.riseIn(2)) {
             SectionTitle(f.str.display)
             SCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -154,12 +160,15 @@ fun SettingsScreen(nav: NavController) {
                     ToggleRow(Icons.Outlined.Pin, f.str.devanagariDigits, s.devanagariDigits) { scope.launch { a.settings.setDevanagariDigits(it) } }
                 }
             }
+}
+Column(Modifier.riseIn(3)) {
             SectionTitle(f.str.advancedSettings)
             AppNotificationsCard()
             if (s.cycleAllowed) {
                 Spacer(Modifier.height(10.dp))
                 CycleSettingsCard(nav)
             }
+}
             Spacer(Modifier.height(10.dp))
             ExpandableCard(title = f.str.about, icon = Icons.Outlined.Info, subtitle = (if (f.lang == Lang.HI) "संस्करण " else "Version ") + versionName(ctx)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

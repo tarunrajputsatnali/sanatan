@@ -13,6 +13,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -96,23 +97,26 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
     androidx.compose.runtime.LaunchedEffect(Unit) { if (!reduced) enter.animateTo(1f, Motion.bouncy(false)) }
     Column(
         modifier.fillMaxWidth()
-            // Soft blue glow around the card, painted only outside its edge.
-            .drawBehind {
+            // Soft blue glow around the card, painted only outside its edge (five cached rings).
+            .drawWithCache {
                 val r = 24.dp.toPx()
                 val outline = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(r))) }
-                clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
-                    for (i in 1..10) {
-                        val grow = i * 2.4.dp.toPx()
-                        drawRoundRect(
-                            Color(0xFF3B82F6).copy(alpha = (if (Sanatan.dark) 0.04f else 0.13f) * (1f - i / 11f) * 0.55f),
-                            topLeft = androidx.compose.ui.geometry.Offset(-grow, -grow + 6.dp.toPx()),
-                            size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),
-                        )
+                val a0 = if (Sanatan.dark) 0.04f else 0.13f
+                val step = 5.dp.toPx(); val lift = 6.dp.toPx()
+                onDrawBehind {
+                    clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
+                        for (i in 1..5) {
+                            val grow = i * step
+                            drawRoundRect(
+                                Color(0xFF3B82F6).copy(alpha = a0 * (1f - i / 6f) * 1.1f),
+                                topLeft = androidx.compose.ui.geometry.Offset(-grow, -grow + lift),
+                                size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),
+                            )
+                        }
                     }
                 }
             }
-            .graphicsLayer { val k = 0.94f + 0.06f * enter.value; scaleX = k; scaleY = k; alpha = enter.value.coerceIn(0f, 1f) }
             // Size changes animate inside the glow: a clip around the whole card would cut the glow into a square.
             .animateContentSize(Motion.medium(reduced))
             .clip(shape)

@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.riseIn
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.ColumnScope
 import org.sanatan.app.ui.go
@@ -119,7 +120,7 @@ fun DayBody(nav: NavController, date: LocalDate, isToday: Boolean, header: @Comp
                     SkeletonBar(0.45f, 12.dp, Color.White.copy(alpha = 0.18f))
                 }
                 SkeletonCards(3, 2)
-            } else Column(Modifier.animateContentSize(org.sanatan.app.ui.Motion.medium(reduced))) {
+            } else Column(Modifier.animateContentSize(org.sanatan.app.ui.Motion.medium(reduced)).riseIn(0)) {
                 DayDetails(nav, date, isToday, loaded)
             }
         }

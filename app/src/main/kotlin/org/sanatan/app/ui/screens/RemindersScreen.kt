@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import org.sanatan.app.ui.riseIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -265,8 +267,8 @@ fun RemindersScreen(nav: NavController) {
                         Text(if (ym == -2) f.str.today else if (ym == -1) f.str.thisWeek else f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
                             modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
                     }
-                    items(group, key = { it.key }) { e ->
-                        AlertTile(e, zone, Modifier.animateItem()) {
+                    itemsIndexed(group, key = { _, e -> e.key }) { i, e ->
+                        AlertTile(e, zone, Modifier.animateItem().riseIn(i)) {
                             when {
                                 e.reminder != null -> editing = e.reminder
                                 e.event != null -> nav.go(Routes.editEvent(e.event.id))
