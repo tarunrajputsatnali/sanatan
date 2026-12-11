@@ -64,7 +64,7 @@ object Sanatan {
         start = Offset(0f, 0f), end = Offset(600f, 600f),
     )
     /** Bottom sheets and dialogs: nearly solid, so text stays easy to read. */
-    val GlassSheet get() = if (dark) Color(0xFF151F33).copy(alpha = 0.94f) else Color.White.copy(alpha = 0.94f)
+    val GlassSheet get() = if (dark) Color(0xFF151F33).copy(alpha = 0.985f) else Color.White.copy(alpha = 0.985f)
     /** Neutral tile background. */
     val Neutral get() = c(0xFFF1F5F9, 0xFF212D44)
     /** Soft amber note background. */

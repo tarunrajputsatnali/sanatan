@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.shape.CircleShape
+import org.sanatan.app.ui.LocalReducedMotion
+import org.sanatan.app.ui.Motion
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -35,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import org.sanatan.app.ui.components.PrimaryButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -144,6 +149,10 @@ fun RemindersScreen(nav: NavController) {
     var filter by rememberSaveable { mutableIntStateOf(0) } // 0 all, 1 reminders, 2 alarms
     var editing by remember { mutableStateOf<Reminder?>(null) }
     var quickSheet by remember { mutableStateOf(false) }
+    var qSel by remember { mutableStateOf(setOf<String>()) }
+    var qRem by remember { mutableStateOf<QChoice>(QChoice.Keep) }
+    var qAlm by remember { mutableStateOf<QChoice>(QChoice.Keep) }
+    var qDlg by remember { mutableStateOf<AlertStyle?>(null) }
     var quickEdit by remember { mutableStateOf<Pair<Quick, AlertStyle>?>(null) }
     var editingCycle by remember { mutableStateOf(false) }
     val today = todayIn(s.place.timeZone)
@@ -291,61 +300,108 @@ fun RemindersScreen(nav: NavController) {
             },
         )
     }
-    // Quick add: a sheet of series, each with its own reminder and alarm (either, or both).
+    // Quick add: tick any series, pick one shared reminder and/or alarm, press Apply once.
     if (quickSheet) androidx.compose.material3.ModalBottomSheet(
-        onDismissRequest = { quickSheet = false }, containerColor = Sanatan.GlassSheet,
+        onDismissRequest = { quickSheet = false; qSel = emptySet(); qRem = QChoice.Keep; qAlm = QChoice.Keep }, containerColor = Sanatan.GlassSheet,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            Text(f.str.quickAdd, style = MaterialTheme.typography.titleMedium)
-            Text(f.str.quickAddNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
-            for (q in QUICK) {
-                Text(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(f.str.quickAdd, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { qSel = if (qSel.size == QUICK.size) emptySet() else QUICK.map { it.id }.toSet() }) {
+                    Text(if (qSel.size == QUICK.size) f.str.clearAll else f.str.selectAll)
+                }
+            }
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                for (q in QUICK) {
+                    val rem = list.firstOrNull { it.targetId == q.id && it.style == AlertStyle.NOTIFY }
+                    val alm = list.firstOrNull { it.targetId == q.id && it.style == AlertStyle.REMIND }
+                    val on = q.id in qSel
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
+                            .background(if (on) Sanatan.Blue50 else Sanatan.Card)
+                            .border(1.dp, if (on) Sanatan.Blue600 else Sanatan.Border, RoundedCornerShape(14.dp))
+                            .clickable { qSel = if (on) qSel - q.id else qSel + q.id }.padding(start = 4.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Checkbox(checked = on, onCheckedChange = { qSel = if (on) qSel - q.id else qSel + q.id },
+                            colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = Sanatan.Blue600))
+                        Column(Modifier.weight(1f)) {
+                            Text(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), style = MaterialTheme.typography.titleSmall)
+                            val parts = listOfNotNull(
+                                rem?.let { f.str.reminderLabel + " " + alertWhenLabel(it.offset, it.minutes, f) },
+                                alm?.let { f.str.alarmLabel + " " + alertWhenLabel(it.offset, it.minutes, f) })
+                            Text(if (parts.isEmpty()) f.str.off else parts.joinToString("\n"), style = MaterialTheme.typography.bodySmall,
+                                color = if (parts.isEmpty()) Sanatan.Muted else Sanatan.Blue700, maxLines = 2)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(if (qSel.isEmpty()) f.str.quickPickHint else f.str.quickForSelected(f.num(qSel.size)),
+                    style = MaterialTheme.typography.labelLarge, color = Sanatan.Muted)
+                Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (style in listOf(AlertStyle.NOTIFY, AlertStyle.REMIND)) {
-                        val ex = list.firstOrNull { it.targetId == q.id && it.style == style }
+                        val ch = if (style == AlertStyle.NOTIFY) qRem else qAlm
+                        val set = ch is QChoice.On
                         Row(
-                            Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (ex != null) Sanatan.Blue50 else Sanatan.Card)
-                                .border(1.dp, if (ex != null) Sanatan.Blue50 else Sanatan.Border, RoundedCornerShape(14.dp))
-                                .clickable { quickEdit = q to style }.padding(10.dp),
+                            Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (set) Sanatan.Blue100 else Sanatan.Card)
+                                .border(1.dp, if (set) Sanatan.Blue100 else Sanatan.Border, RoundedCornerShape(14.dp))
+                                .clickable(enabled = qSel.isNotEmpty()) { qDlg = style }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(alertIcon(style), null, tint = Sanatan.Blue700, modifier = Modifier.size(20.dp))
+                            Icon(alertIcon(style), null, tint = if (qSel.isEmpty()) Sanatan.Muted else Sanatan.Blue700, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(if (style == AlertStyle.NOTIFY) f.str.reminderLabel else f.str.alarmLabel, style = MaterialTheme.typography.labelLarge)
-                                Text(if (ex != null) alertWhenLabel(ex.offset, ex.minutes, f) else f.str.off,
-                                    style = MaterialTheme.typography.bodySmall, color = if (ex != null) Sanatan.Blue700 else Sanatan.Muted)
+                                Text(when (ch) { is QChoice.On -> alertWhenLabel(ch.offset, ch.minutes, f); QChoice.Off -> f.str.off; QChoice.Keep -> f.str.noChange },
+                                    style = MaterialTheme.typography.bodySmall, color = if (set) Sanatan.Blue700 else Sanatan.Muted)
                             }
                         }
                     }
                 }
+                // A cycle reminder switched off can be turned on again from here.
+                val cy = cycle
+                if (cy != null && cy.active && !cy.remind) {
+                    Spacer(Modifier.height(12.dp))
+                    Chip(f.str.cycleAlertName, false, { quickSheet = false; editingCycle = true }, rose = true)
+                }
             }
-            // A cycle reminder switched off can be turned on again from here.
-            val cy = cycle
-            if (cy != null && cy.active && !cy.remind) {
-                Spacer(Modifier.height(12.dp))
-                Chip(f.str.cycleAlertName, false, { quickSheet = false; editingCycle = true }, rose = true)
-            }
-            Spacer(Modifier.height(28.dp))
+            val canApply = qSel.isNotEmpty() && (qRem != QChoice.Keep || qAlm != QChoice.Keep)
+            PrimaryButton(if (qSel.isEmpty()) f.str.apply else f.str.applyTo(f.num(qSel.size)), onClick = {
+                if (!canApply) return@PrimaryButton
+                val sel = QUICK.filter { it.id in qSel }
+                val choices = listOf(AlertStyle.NOTIFY to qRem, AlertStyle.REMIND to qAlm)
+                AlertGate.ensure(ctx, alarm = qAlm is QChoice.On) {
+                    scope.launch {
+                        for (q in sel) for ((style, ch) in choices) {
+                            val ex = list.firstOrNull { it.targetId == q.id && it.style == style }
+                            when (ch) {
+                                QChoice.Keep -> {}
+                                QChoice.Off -> if (ex != null) a.reminders.remove(ex)
+                                is QChoice.On -> { val base = ex ?: Reminder.new(q.id, q.en, q.hi, style)
+                                    a.reminders.replace(base, base.copy(style = style, dayOffset = ch.offset, atMinutes = ch.minutes, enabled = true)) }
+                            }
+                        }
+                        ReminderScheduler.reschedule(ctx)
+                    }
+                }
+                qSel = emptySet(); qRem = QChoice.Keep; qAlm = QChoice.Keep
+            }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 20.dp).alpha(if (canApply) 1f else 0.45f))
         }
     }
-    quickEdit?.let { (q, style) ->
-        val existing = list.firstOrNull { it.targetId == q.id && it.style == style }
-        val base = existing ?: Reminder.new(q.id, q.en, q.hi, style)
+    qDlg?.let { style ->
+        val cur = (if (style == AlertStyle.NOTIFY) qRem else qAlm) as? QChoice.On
+        val dflt = Reminder.new("x", "", "", style)
         AlertEditDialog(
-            title = f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), style = style, offset = base.offset, minutes = base.minutes,
-            onDismiss = { quickEdit = null },
+            title = f.str.quickForSelected(f.num(qSel.size)), style = style, offset = cur?.offset ?: dflt.offset, minutes = cur?.minutes ?: dflt.minutes,
+            onDismiss = { qDlg = null },
             onSave = { st, o, min ->
-                quickEdit = null
-                AlertGate.ensure(ctx, alarm = st == AlertStyle.REMIND) {
-                    scope.launch { a.reminders.replace(base, base.copy(style = st, dayOffset = o, atMinutes = min, enabled = true)); ReminderScheduler.reschedule(ctx) }
-                }
+                qDlg = null
+                val c = QChoice.On(o, min)
+                if (st == AlertStyle.NOTIFY) qRem = c else qAlm = c
             },
-            onRemove = if (existing == null) null else ({
-                quickEdit = null
-                scope.launch { a.reminders.remove(existing); ReminderScheduler.reschedule(ctx) }
-            }),
+            onRemove = { qDlg = null; if (style == AlertStyle.NOTIFY) qRem = QChoice.Off else qAlm = QChoice.Off },
         )
     }
     val c = cycle
@@ -506,4 +562,12 @@ private fun AlarmHealth(hasAlarms: Boolean, notificationsOnly: Boolean = false) 
         batteryDismissed = true
         prefs.edit().putBoolean("battery_dismissed", true).apply()
     })
+}
+
+
+/** What the quick sheet will do to the ticked series for one kind of alert: leave it, switch it off, or set it. */
+private sealed interface QChoice {
+    data object Keep : QChoice
+    data object Off : QChoice
+    data class On(val offset: Int, val minutes: Int) : QChoice
 }
