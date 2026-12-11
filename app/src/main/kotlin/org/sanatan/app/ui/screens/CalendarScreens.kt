@@ -202,7 +202,7 @@ fun CalendarScreen(nav: NavController) {
                     IconButton(onClick = { shift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextMonth, tint = Sanatan.Blue700) }
                 }
 
-                Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp)) {
                     f.str.weekdaysShort.forEachIndexed { i, w ->
                         Text(w, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
                             color = if (i == 0) Sanatan.Sunday else Sanatan.Muted)
@@ -255,11 +255,13 @@ fun CalendarScreen(nav: NavController) {
                         if (cycleDays.isNotEmpty() || marks.isNotEmpty()) CalendarLegend(cycleDays.isNotEmpty(), marks)
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Dot(Sanatan.Blue400); Spacer(Modifier.width(5.dp))
-                    Text(f.str.festivalOrVrat, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
-                    Spacer(Modifier.width(14.dp))
-                    Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+                Box(Modifier.fillMaxWidth().padding(top = 8.dp, start = 8.dp, end = 8.dp).height(1.dp).background(Sanatan.Border))
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        Dot(Sanatan.Blue400); Spacer(Modifier.width(6.dp))
+                        Text(f.str.festivalOrVrat, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+                    }
+                    Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, textAlign = TextAlign.End)
                 }
             }
         }
@@ -276,19 +278,26 @@ private fun plainMonth(year: Int, month: Int): List<MonthCell> =
 @Composable
 private fun CalendarLegend(cycle: Boolean, marks: List<Mark>) {
     val f = LocalFormat.current
-    FlowRow(
-        Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        if (cycle) Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(CycleColors.RoseDay))
-            Spacer(Modifier.width(5.dp))
-            Text(f.str.cycleChip, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
-        }
-        for (m in marks) Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(m.color))
-            Spacer(Modifier.width(5.dp))
-            Text(m.label, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, maxLines = 1)
+    // A tidy grid: equal columns, dot then label, left-aligned. Two columns when text is large.
+    val cols = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 2 else 3
+    val items = buildList {
+        if (cycle) add(CycleColors.RoseDay to f.str.cycleChip)
+        for (m in marks) add(m.color to m.label)
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp, start = 8.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (row in items.chunked(cols)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                for (i in 0 until cols) {
+                    val it = row.getOrNull(i)
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        if (it != null) {
+                            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(it.first))
+                            Spacer(Modifier.width(6.dp))
+                            Text(it.second, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, maxLines = 2)
+                        }
+                    }
+                }
+            }
         }
     }
 }
