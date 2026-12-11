@@ -200,23 +200,28 @@ fun CalendarScreen(nav: NavController) {
                         }
                     IconButton(onClick = { shift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextMonth, tint = Sanatan.Blue700) }
                 }
-                    // Away from today: a small round badge with today's date, left of the next arrow. One tap brings the month and day back.
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = selected != today.toString() || year != today.year || month != today.month.number,
-                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 48.dp),
-                        enter = androidx.compose.animation.scaleIn(Motion.bouncy(reduced)) + androidx.compose.animation.fadeIn(),
-                        exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut(),
-                    ) {
-                        Box(
-                            Modifier.size(36.dp).clip(CircleShape).background(Sanatan.Blue50.copy(alpha = 0.9f))
-                                .border(1.5.dp, Sanatan.Blue500, CircleShape)
-                                .semantics { contentDescription = f.str.goToday }
-                                .clickable {
-                                    direction = if (year * 100 + month > today.year * 100 + today.month.number) -1 else 1
-                                    year = today.year; month = today.month.number; selected = today.toString()
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) { Text(f.num(today.day), style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold) }
+                    // Away from today: a small round badge with today's date, beside the arrow that leads back to it
+                    // (right arrow when looking at the past, left arrow when looking at the future). One tap returns.
+                    val away = selected != today.toString() || year != today.year || month != today.month.number
+                    val future = year * 100 + month > today.year * 100 + today.month.number
+                    for (side in listOf(false, true)) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = away && future == side,
+                            modifier = Modifier.align(if (side) Alignment.CenterStart else Alignment.CenterEnd).padding(start = 48.dp, end = 48.dp),
+                            enter = androidx.compose.animation.scaleIn(Motion.bouncy(reduced)) + androidx.compose.animation.fadeIn(),
+                            exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut(),
+                        ) {
+                            Box(
+                                Modifier.size(36.dp).clip(CircleShape).background(Sanatan.Blue50.copy(alpha = 0.9f))
+                                    .border(1.5.dp, Sanatan.Blue500, CircleShape)
+                                    .semantics { contentDescription = f.str.goToday }
+                                    .clickable {
+                                        direction = if (future) -1 else 1
+                                        year = today.year; month = today.month.number; selected = today.toString()
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) { Text(f.num(today.day), style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold) }
+                        }
                     }
                 }
 
