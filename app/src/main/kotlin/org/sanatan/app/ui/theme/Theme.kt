@@ -175,8 +175,8 @@ fun androidx.compose.ui.Modifier.glassPanel(shape: androidx.compose.foundation.s
     }
     .background(
         Brush.verticalGradient(
-            if (Sanatan.dark) listOf(Color(0xFF26355A).copy(alpha = 0.78f), Color(0xFF16213C).copy(alpha = 0.66f), Color(0xFF1A2745).copy(alpha = 0.72f))
-            else listOf(Color.White.copy(alpha = 0.74f), Color(0xFFF3F6FF).copy(alpha = 0.40f), Color(0xFFDCE7FF).copy(alpha = 0.52f))
+            if (Sanatan.dark) listOf(Color(0xFF26355A).copy(alpha = 0.66f), Color(0xFF16213C).copy(alpha = 0.54f), Color(0xFF1A2745).copy(alpha = 0.60f))
+            else listOf(Color.White.copy(alpha = 0.62f), Color(0xFFF3F6FF).copy(alpha = 0.30f), Color(0xFFDCE7FF).copy(alpha = 0.42f))
         ), shape)
     .clip(shape)
     .drawBehind {
@@ -184,6 +184,14 @@ fun androidx.compose.ui.Modifier.glassPanel(shape: androidx.compose.foundation.s
             Brush.radialGradient(
                 listOf(Color.White.copy(alpha = if (Sanatan.dark) 0.12f else 0.55f), Color.Transparent),
                 center = Offset(size.width * 0.18f, 0f), radius = size.width * 0.75f,
+            ),
+        )
+        // a soft diagonal reflection, like light sliding across glass
+        drawRect(
+            Brush.linearGradient(
+                0.18f to Color.Transparent, 0.30f to Color.White.copy(alpha = if (Sanatan.dark) 0.06f else 0.22f),
+                0.42f to Color.Transparent, 0.62f to Color.Transparent, 0.70f to Color.White.copy(alpha = if (Sanatan.dark) 0.03f else 0.10f), 0.78f to Color.Transparent,
+                start = Offset(0f, 0f), end = Offset(size.width, size.height * 0.9f),
             ),
         )
     }
