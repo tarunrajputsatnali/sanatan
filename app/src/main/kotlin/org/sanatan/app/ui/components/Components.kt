@@ -104,7 +104,7 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
                     for (i in 1..10) {
                         val grow = i * 2.4.dp.toPx()
                         drawRoundRect(
-                            Color(0xFF3B82F6).copy(alpha = (if (Sanatan.dark) 0.15f else 0.13f) * (1f - i / 11f) * 0.55f),
+                            Color(0xFF3B82F6).copy(alpha = (if (Sanatan.dark) 0.04f else 0.13f) * (1f - i / 11f) * 0.55f),
                             topLeft = androidx.compose.ui.geometry.Offset(-grow, -grow + 6.dp.toPx()),
                             size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
                             cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),
