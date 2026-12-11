@@ -47,6 +47,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import org.sanatan.app.ui.riseIn
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
@@ -92,10 +95,14 @@ import org.sanatan.core.cycle.CycleRange
 
 /** Soft rose used only for cycle days, so they read apart from the blue festival marks. */
 object CycleColors {
-    val Rose = Color(0xFFE11D48)
-    val RoseText get() = if (Sanatan.dark) Color(0xFFFF8FA8) else Color(0xFFBE123C)
-    val RoseBg get() = if (Sanatan.dark) Color(0xFF3A1B2A) else Color(0xFFFFE4EA)
-    val RoseDay get() = if (Sanatan.dark) Color(0xFF2C1623) else Color(0xFFFFEEF2)
+    // Deep indigo into orchid, with a champagne accent: premium, calm, not red.
+    val Rose get() = if (Sanatan.dark) Color(0xFFB794F4) else Color(0xFF7C4DCB)
+    val RoseText get() = if (Sanatan.dark) Color(0xFFDCC8FF) else Color(0xFF51308F)
+    val RoseBg get() = if (Sanatan.dark) Color(0xFF2B2152) else Color(0xFFEBE2FA)
+    val RoseDay get() = if (Sanatan.dark) Color(0xFF221B42) else Color(0xFFF4EEFC)
+    val Champagne get() = if (Sanatan.dark) Color(0xFFE8CF9C) else Color(0xFFB8935A)
+    val HeroTop = Color(0xFF1E1B4B)
+    val HeroBottom = Color(0xFF6D3FB8)
 }
 
 const val CYCLE_SETUP_ROUTE = "cycle/setup"
@@ -496,52 +503,69 @@ internal fun CycleRow(r: CycleRange, today: LocalDate, first: Boolean) {
 @Composable
 fun CycleFeatureCard() {
     val str = LocalFormat.current.str
-    val shape = RoundedCornerShape(24.dp)
+    val hero = RoundedCornerShape(28.dp)
     val icons = listOf(Icons.Outlined.CalendarMonth, Icons.Outlined.NotificationsNone, Icons.Outlined.QuestionAnswer,
         Icons.Outlined.EditCalendar, Icons.Outlined.Insights, Icons.Outlined.Lock)
-    Column(
-        Modifier.fillMaxWidth().clip(shape)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(CycleColors.RoseBg, CycleColors.RoseDay, Sanatan.Card)))
-            .border(1.dp, CycleColors.RoseBg, shape).padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Row(
-            Modifier.clip(RoundedCornerShape(20.dp)).background(Sanatan.Card).padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // Premium hero: indigo to orchid, soft halo around the emblem, champagne badge.
+        Column(
+            Modifier.fillMaxWidth().clip(hero)
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(CycleColors.HeroTop, CycleColors.HeroBottom)))
+                .drawBehind {
+                    drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), center = Offset(size.width / 2f, size.height * 0.34f), radius = size.width * 0.5f),
+                        radius = size.width * 0.5f, center = Offset(size.width / 2f, size.height * 0.34f))
+                }
+                .border(1.dp, Color.White.copy(alpha = 0.22f), hero).padding(horizontal = 22.dp, vertical = 26.dp)
+                .riseIn(0),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(Icons.Outlined.AutoAwesome, null, tint = CycleColors.Rose, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(str.cycleExclusive, style = MaterialTheme.typography.labelLarge, color = CycleColors.RoseText)
+            Row(
+                Modifier.clip(RoundedCornerShape(20.dp)).background(CycleColors.Champagne.copy(alpha = 0.16f))
+                    .border(1.dp, CycleColors.Champagne.copy(alpha = 0.7f), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.AutoAwesome, null, tint = Color(0xFFE8CF9C), modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(str.cycleExclusive, style = MaterialTheme.typography.labelLarge, color = Color(0xFFF3E3C0))
+            }
+            Spacer(Modifier.height(22.dp))
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(104.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f))
+                    .border(1.dp, Color(0xFFE8CF9C).copy(alpha = 0.6f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(78.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Outlined.Female, null, tint = Color(0xFFF3E3C0), modifier = Modifier.size(46.dp)) }
+            }
+            Spacer(Modifier.height(20.dp))
+            Text(str.cycleFeatureTitle, style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            Text(str.cycleFeatureBody, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.82f), textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(16.dp))
-        IconBadge(Icons.Outlined.Female, tint = CycleColors.Rose, bg = Sanatan.Card, size = 72.dp)
-        Spacer(Modifier.height(14.dp))
-        Text(str.cycleFeatureTitle, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(6.dp))
-        Text(str.cycleFeatureBody, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(16.dp))
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            str.cycleFeatures.forEachIndexed { i, (title, line) ->
-                Row(verticalAlignment = Alignment.Top) {
-                    IconBadge(icons[i], tint = CycleColors.Rose, bg = Sanatan.Card, size = 38.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(title, style = MaterialTheme.typography.titleSmall, color = CycleColors.RoseText)
-                        Text(line, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
-                    }
+        str.cycleFeatures.forEachIndexed { i, (title, line) ->
+            val shape = RoundedCornerShape(20.dp)
+            Row(
+                Modifier.fillMaxWidth().riseIn(i + 1).clip(shape).glass(shape).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(CycleColors.RoseBg)
+                        .border(1.dp, CycleColors.Champagne.copy(alpha = 0.5f), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(icons[i], null, tint = CycleColors.Rose, modifier = Modifier.size(22.dp)) }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall, color = CycleColors.RoseText)
+                    Text(line, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Text(str.cycleEstimateNote, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, textAlign = TextAlign.Center)
+        Text(str.cycleEstimateNote, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 
-/**
- * Occasions > Cycle dashboard. Locked until logs cover [CycleHistory.DASHBOARD_MONTHS] months (with at least two
- * measured cycles): shows progress and what it will show. Open: average, shortest and longest, regular or not,
- * recent cycles as small bars, and a doctor note when the last cycles were outside 21 to 35 days. Not medical advice.
- */
 @Composable
 private fun CycleDashboard(s: CycleSettings, today: LocalDate) {
     val f = LocalFormat.current

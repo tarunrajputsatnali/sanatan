@@ -388,14 +388,14 @@ class Strings(val lang: Lang) {
     val cycleFeatureBody get() = s("Made only for women. Everything stays on this phone.", "सिर्फ़ महिलाओं के लिए बना। सब कुछ इसी फ़ोन पर रहता है।")
     /** Title and one line each, in the order of the icons in the feature card. */
     val cycleFeatures: List<Pair<String, String>> get() = if (lang == Lang.HI) listOf(
-        "कैलेंडर पर अपेक्षित तिथियाँ" to "अगला मासिक धर्म कब अपेक्षित है, गुलाबी दिनों में दिखता है।",
+        "कैलेंडर पर अपेक्षित तिथियाँ" to "अगला मासिक धर्म कब अपेक्षित है, हल्के रंग के दिनों में दिखता है।",
         "पहले से हल्का रिमाइंडर" to "कुछ दिन पहले एक निजी सूचना, चुने हुए समय पर।",
         "छोटा चेक-इन" to "शुरू हुआ या नहीं, सूचना में एक टैप से बताएँ।",
         "हर शुरुआत दर्ज करें" to "तारीख़ें सहेजें, अनुमान और सटीक होते जाते हैं।",
         "चक्र डैशबोर्ड" to "औसत, सबसे छोटा और सबसे लंबा चक्र, नियमित या बदलता, और हाल के चक्र।",
         "निजी और आपके हाथ में" to "सिर्फ़ इस फ़ोन पर, कभी साझा नहीं। निजी शब्दों में सूचनाएँ। कभी भी बंद करें।",
     ) else listOf(
-        "Expected dates on your calendar" to "Pink days show when your next period is expected.",
+        "Expected dates on your calendar" to "Softly marked days show when your next period is expected.",
         "A gentle reminder before" to "A discreet heads-up a few days earlier, at the time you choose.",
         "Quick check-in" to "Tell us if it started with one tap on the notification.",
         "Log every start" to "Save the dates and the estimates keep getting better.",
