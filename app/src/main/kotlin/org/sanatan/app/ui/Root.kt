@@ -282,7 +282,7 @@ private fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
                 .offset(y = (-14).dp)
                 .pressScale(press, 0.92f)
                 .size(56.dp)
-                .shadow(10.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Sanatan.Blue600, spotColor = Sanatan.Blue600)
+                .shadow(5.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
                 .clip(androidx.compose.foundation.shape.CircleShape)
                 .background(Sanatan.hero)
                 .border(3.dp, Sanatan.Card, androidx.compose.foundation.shape.CircleShape)
