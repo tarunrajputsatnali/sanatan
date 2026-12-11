@@ -287,11 +287,12 @@ private fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
                     val inner = size.minDimension / 2f
                     val outer = inner + 16.dp.toPx()
                     val tint = if (Sanatan.dark) Color(0xFF5B9BFF) else Color(0xFF2563EB)
+                    val k = if (Sanatan.dark) 1f else 1.6f // a touch stronger on the light page, where blue on white needs it to show
                     drawCircle(
                         androidx.compose.ui.graphics.Brush.radialGradient(
-                            0f to Color.Transparent, (inner * 0.9f / outer) to tint.copy(alpha = 0.34f),
-                            (inner + (outer - inner) * 0.35f) / outer to tint.copy(alpha = 0.16f),
-                            (inner + (outer - inner) * 0.7f) / outer to tint.copy(alpha = 0.05f), 1f to Color.Transparent,
+                            0f to Color.Transparent, (inner * 0.9f / outer) to tint.copy(alpha = 0.34f * k),
+                            (inner + (outer - inner) * 0.35f) / outer to tint.copy(alpha = 0.16f * k),
+                            (inner + (outer - inner) * 0.7f) / outer to tint.copy(alpha = 0.05f * k), 1f to Color.Transparent,
                             center = center, radius = outer,
                         ),
                         radius = outer,
