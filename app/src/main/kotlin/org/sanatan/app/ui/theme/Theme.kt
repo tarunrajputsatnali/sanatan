@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.drawscope.clipPath
 import org.sanatan.app.R
 
 /**
@@ -153,12 +153,26 @@ fun androidx.compose.ui.Modifier.glass(shape: androidx.compose.ui.graphics.Shape
  * a pool of light in the top-left corner and a layered, blue-tinted shadow underneath for depth.
  * Light enough that the date numbers stay crisp.
  */
-fun androidx.compose.ui.Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): androidx.compose.ui.Modifier = this
-    .shadow(
-        20.dp, shape, clip = false,
-        ambientColor = Color(0xFF3B5BDB).copy(alpha = if (Sanatan.dark) 0.35f else 0.18f),
-        spotColor = Color(0xFF1E3A8A).copy(alpha = if (Sanatan.dark) 0.55f else 0.30f),
-    )
+fun androidx.compose.ui.Modifier.glassPanel(shape: androidx.compose.foundation.shape.RoundedCornerShape): androidx.compose.ui.Modifier = this
+    // The shadow is painted only OUTSIDE the card. A normal elevation shadow also shows through the
+    // see-through fill, which looked like a second box inside the card.
+    .drawBehind {
+        val r = shape.topStart.toPx(size, this)
+        val outline = androidx.compose.ui.graphics.Path().apply {
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(r)))
+        }
+        clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
+            val base = if (Sanatan.dark) 0.30f else 0.16f
+            for (i in 1..9) {
+                val grow = i * 2.2.dp.toPx()
+                drawRoundRect(
+                    Color(0xFF1E3A8A).copy(alpha = base * (1f - i / 10f) * 0.5f),
+                    topLeft = Offset(-grow, -grow + 8.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),
+                )
+            }
+        }
+    }
     .background(
         Brush.verticalGradient(
             if (Sanatan.dark) listOf(Color(0xFF26355A).copy(alpha = 0.78f), Color(0xFF16213C).copy(alpha = 0.66f), Color(0xFF1A2745).copy(alpha = 0.72f))
