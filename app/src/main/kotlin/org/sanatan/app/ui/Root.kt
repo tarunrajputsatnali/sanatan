@@ -258,7 +258,7 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
                 // Tab labels stay near normal size (system bars do the same) and never get cut: smaller text, one line.
                 val d = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.0f))) {
-                    Text(t.label(str), style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = c,
+                    Text(t.label(str), style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = c,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 2.dp))
