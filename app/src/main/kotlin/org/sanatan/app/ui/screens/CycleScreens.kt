@@ -174,10 +174,10 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                                 modifier = Modifier.fillMaxWidth().clickable { picking = true }, textAlign = TextAlign.Center)
                             Spacer(Modifier.height(14.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                                val chips = listOf(str.today to now, str.cycleYesterday to now.minus(DatePeriod(days = 1)), str.cycleWeekAgo to now.minus(DatePeriod(days = 7)))
+                                val chips = listOf(str.today to now, str.cycleYesterday to now.minus(DatePeriod(days = 1)))
                                 for ((label, d) in chips) org.sanatan.app.ui.components.Chip(label, last == d, { last = d }, rose = true)
+                                org.sanatan.app.ui.components.Chip(str.cycleLogOther, chips.none { it.second == last }, { picking = true }, rose = true)
                             }
-                            TextButton(onClick = { picking = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(str.cycleLogOther) }
                         }
                     }
                     s == 1 -> {
