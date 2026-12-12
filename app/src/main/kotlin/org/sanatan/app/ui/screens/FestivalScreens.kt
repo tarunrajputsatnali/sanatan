@@ -1,6 +1,5 @@
 package org.sanatan.app.ui.screens
 
-import androidx.compose.foundation.lazy.itemsIndexed
 import org.sanatan.app.ui.riseIn
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.imePadding
@@ -27,8 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -122,6 +119,7 @@ fun FestivalsScreen(nav: NavController) {
     }
     val reminders by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
     val reminderIds = reminders.map { it.targetId }.toSet()
+    val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
     val cycleActive = a.cycle.settings.collectAsStateWithLifecycle(initialValue = null).value?.active == true
     val cycleOn = s.cycleAllowed && cycleActive
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
@@ -149,62 +147,22 @@ fun FestivalsScreen(nav: NavController) {
             if (filter == 2) { MyEventsList(nav, query, today); return@Column }
             if (filter == 1 && cycleOn) { CycleList(nav, today); return@Column }
             if (filter == 3) {
-                CustomViewList(nav, list, picked, query, today, cycleOn)
+                CustomViewList(nav, list, picked, query, today, cycleOn, reminderIds)
                 return@Column
             }
             val all = list
             if (all == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(6, 2) }; return@Column }
-            // Filtering and grouping run again only when the list, filter or search text change.
-            val grouped = remember(all, query) {
-            val q = query.trim().lowercase()
-            val shown = all.filter { o ->
-                val catOk = o.recurring?.name != "PANCHAK"
-                catOk && (q.isEmpty() || o.nameEn.lowercase().contains(q) || o.nameHi.contains(query.trim()))
+            // The list is rebuilt only when the data, filter or search text change.
+            val entries = remember(all, query, events, s, today) {
+                val q = query.trim().lowercase()
+                val to = LocalDate(today.year + 1, today.month.number, 1)
+                all.filter { o -> o.recurring?.name != "PANCHAK" && (q.isEmpty() || o.nameEn.lowercase().contains(q) || o.nameHi.contains(query.trim())) }
+                    .map { DayEntry.Occasion(it) } +
+                    events.filter { q.isEmpty() || it.name.lowercase().contains(q) }.flatMap { e -> e.occurrences(today, to).map { DayEntry.Mine(it, e) } } +
+                    holidayEntries(s, today, to, query)
             }
-            shown.groupBy { it.date.year * 100 + it.date.month.number }
-            }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
-                for ((ym, items) in grouped) {
-                    item(key = "h$ym") {
-                        Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
-                            modifier = Modifier.animateItem().padding(top = 10.dp, bottom = 6.dp))
-                    }
-                    // Rows fade and slide into place when the filter or search changes.
-                    itemsIndexed(items, key = { _, o -> o.key }) { i, o -> FestivalRow(o, o.id in reminderIds, Modifier.animateItem().riseIn(i)) { nav.go(Routes.festival(o.key)) } }
-                }
-            }
+            PlannerList(nav, entries, today, reminderIds)
         }
-    }
-}
-
-@Composable
-private fun FestivalRow(o: Observance, hasReminder: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val f = LocalFormat.current
-    val shape = RoundedCornerShape(14.dp)
-    Row(
-        modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).glass(shape)
-            .clickable(onClick = onClick).then(if (o.minor) Modifier.alpha(0.6f).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier.padding(12.dp)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            Modifier.width(48.dp).clip(RoundedCornerShape(10.dp)).background(when (o.category) { Category.VRAT -> Sanatan.Blue50; Category.GREGORIAN -> Sanatan.Neutral; else -> Sanatan.Blue100 }).padding(vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(f.num(o.date.day), style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue900)
-            Text(f.str.weekdaysShort[o.date.dayOfWeek.ordinal.let { (it + 1) % 7 }], style = MaterialTheme.typography.labelSmall, color = Sanatan.Blue700, textAlign = TextAlign.Center)
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(DetailIcons.category(o.category.name), null, tint = Sanatan.Blue600, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(o.title(f.lang), style = MaterialTheme.typography.titleSmall)
-            }
-            val sub = o.endDate?.let { "${f.shortDate(o.date)} – ${f.shortDate(it)}" }
-                ?: (if (f.lang == Lang.HI) o.aboutHi else o.aboutEn)
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 1)
-        }
-        if (hasReminder) Icon(Icons.Outlined.AlarmOn, null, tint = Sanatan.Blue600, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -347,7 +305,7 @@ private fun inView(o: Observance, picked: Set<Int>): Boolean {
 private fun CustomViewDialog(picked: Set<Int>, cycleOn: Boolean, onDismiss: () -> Unit, onChange: (Set<Int>) -> Unit) {
     val f = LocalFormat.current
     val items = listOf(1 to f.str.festivalsFilter, 2 to f.str.vrats, 3 to f.str.jayantis, 4 to f.str.national, 5 to f.str.periods,
-        6 to f.str.monthlyVrats, 9 to f.str.amavasya, 10 to f.str.purnima, 8 to f.str.myEvents) + (if (cycleOn) listOf(7 to f.str.cycleChip) else emptyList())
+        6 to f.str.monthlyVrats, 9 to f.str.amavasya, 10 to f.str.purnima, 8 to f.str.myEvents, 11 to f.str.holidays) + (if (cycleOn) listOf(7 to f.str.cycleChip) else emptyList())
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(f.str.customViewTitle) },
@@ -361,51 +319,35 @@ private fun CustomViewDialog(picked: Set<Int>, cycleOn: Boolean, onDismiss: () -
     )
 }
 
-/** One dated row of the customised view: a festival, a personal event or a cycle range. */
-private class ViewRow(val date: LocalDate, val key: String, val obs: Observance? = null,
-    val event: org.sanatan.app.data.PersonalEvent? = null, val cycle: org.sanatan.core.cycle.CycleRange? = null)
-
 @Composable
-private fun CustomViewList(nav: NavController, list: List<Observance>?, picked: Set<Int>, query: String, today: LocalDate, cycleOn: Boolean) {
+private fun CustomViewList(nav: NavController, list: List<Observance>?, picked: Set<Int>, query: String, today: LocalDate, cycleOn: Boolean, reminderIds: Set<String>) {
     val a = app()
     val f = LocalFormat.current
+    val s = LocalSettings.current
     val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
     val cycle by a.cycle.settings.collectAsStateWithLifecycle<org.sanatan.app.data.CycleSettings?>(initialValue = null)
     if (picked.isEmpty()) {
         Text(f.str.customViewTitle, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, modifier = Modifier.padding(16.dp))
         return
     }
-    val rows = remember(list, events, cycle, picked, query, today, cycleOn) {
+    val entries = remember(list, events, cycle, picked, query, today, cycleOn, s) {
         val q = query.trim().lowercase()
-        val out = ArrayList<ViewRow>()
+        val out = ArrayList<DayEntry>()
         list?.filter { inView(it, picked) && (q.isEmpty() || it.nameEn.lowercase().contains(q) || it.nameHi.contains(query.trim())) }
-            ?.forEach { out += ViewRow(it.date, "o${it.key}", obs = it) }
+            ?.forEach { out += DayEntry.Occasion(it) }
         if (8 in picked) {
             val from = LocalDate(today.year, 1, 1)
             val to = today.plus(kotlinx.datetime.DatePeriod(years = 1))
-            for (e in events) if (q.isEmpty() || e.name.lowercase().contains(q)) for (d in e.occurrences(from, to)) out += ViewRow(d, "e${e.id}@$d", event = e)
+            for (e in events) if (q.isEmpty() || e.name.lowercase().contains(q)) for (d in e.occurrences(from, to)) out += DayEntry.Mine(d, e)
         }
+        if (11 in picked) out += holidayEntries(s, today, LocalDate(today.year + 1, today.month.number, 1), query)
         val c = cycle
         if (7 in picked && cycleOn && c != null && c.active) {
             c.periods(today.minus(kotlinx.datetime.DatePeriod(days = org.sanatan.core.cycle.Cycle.PERIOD_RANGE.last)), today.plus(kotlinx.datetime.DatePeriod(years = 1)))
-                .filter { it.end >= today }.forEach { out += ViewRow(it.start, "c${it.start}", cycle = it) }
+                .filter { it.end >= today }.forEachIndexed { i, r -> out += DayEntry.Period(r, first = i == 0) }
         }
-        out.sortedBy { it.date }
+        out
     }
     if (list == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(6, 2) }; return }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
-        for ((ym, group) in rows.groupBy { it.date.year * 100 + it.date.month.number }) {
-            item(key = "h$ym") {
-                Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
-                    modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
-            }
-            items(group, key = { it.key }) { r ->
-                when {
-                    r.obs != null -> FestivalRow(r.obs, false, Modifier.animateItem()) { nav.go(Routes.festival(r.obs.key)) }
-                    r.event != null -> EventRow(nav, r.event, r.date, today, Modifier.animateItem())
-                    r.cycle != null -> CycleRow(r.cycle, today, first = false)
-                }
-            }
-        }
-    }
+    PlannerList(nav, entries, today, reminderIds)
 }

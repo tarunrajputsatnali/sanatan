@@ -60,6 +60,7 @@ import org.sanatan.app.ui.LocalBarSpace
 import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.LocalSettings
 import org.sanatan.app.ui.app
+import org.sanatan.app.ui.back
 import org.sanatan.app.ui.components.Chip
 import org.sanatan.app.ui.components.Divider
 import org.sanatan.app.ui.components.IconBadge
@@ -89,7 +90,7 @@ fun HolidaySettingsScreen(nav: NavController) {
     var deleting by remember { mutableStateOf<CustomHoliday?>(null) }
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(f.str.holidaySettings, onBack = { nav.popBackStack() })
+            TopBar(f.str.holidaySettings, onBack = { nav.back() })
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + LocalBarSpace.current)) {
                 Column(Modifier.riseIn(0)) {
                     SectionTitle(f.str.weeklyHolidays)

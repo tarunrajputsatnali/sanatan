@@ -418,55 +418,14 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
         }
         return
     }
-    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
+    val entries = rows.map { (e, d) -> DayEntry.Mine(d, e) }
+    PlannerList(nav, entries, today, emptySet()) {
         item(key = "top") {
             // The Add button shows only in the empty state; the + in the bottom bar adds events otherwise.
             Text(str.eventCount(all.size), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted, modifier = Modifier.padding(bottom = 4.dp))
-        }
-        for ((ym, group) in rows.groupBy { it.second.year * 100 + it.second.month.number }) {
-            item(key = "h$ym") {
-                Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
-                    modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
-            }
-            items(group, key = { "${it.first.id}@${it.second}" }) { (e, d) -> EventRow(nav, e, d, today, Modifier.animateItem()) }
         }
         if (rows.isEmpty()) item(key = "none") {
             Text(str.noEvents, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, modifier = Modifier.padding(top = 16.dp))
         }
     }
-}
-
-/** One dated personal event, as a tile. */
-@Composable
-internal fun EventRow(nav: NavController, e: PersonalEvent, d: LocalDate, today: LocalDate, modifier: Modifier = Modifier) {
-    val f = LocalFormat.current
-    val str = f.str
-                val shape = RoundedCornerShape(14.dp)
-                Row(
-                    modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(Sanatan.Card)
-                        .border(1.dp, Sanatan.Border, shape)
-                        .clickable { nav.go(org.sanatan.app.ui.Routes.editEvent(e.id)) }
-                        .padding(12.dp).then(if (d < today) Modifier.alpha(0.6f) else Modifier),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        Modifier.width(48.dp).clip(RoundedCornerShape(10.dp)).background(Sanatan.Blue50).padding(vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(f.num(d.day), style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue900)
-                        Text(str.weekdaysShort[d.dayOfWeek.isoDayNumber % 7], style = MaterialTheme.typography.labelSmall, color = Sanatan.Blue700,
-                            maxLines = 1, softWrap = false)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(e.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        val sub = listOfNotNull(
-                            if (e.allDay) null else clock(e.minutes, f),
-                            str.repeatShort(e.repeat).ifEmpty { null },
-                            e.notes.trim().lineSequence().firstOrNull()?.ifEmpty { null },
-                        ).joinToString(" · ")
-                        if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 2,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    }
-                }
 }
