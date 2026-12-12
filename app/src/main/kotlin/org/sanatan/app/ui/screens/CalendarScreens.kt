@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.scaleIn
@@ -664,7 +665,8 @@ private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: Loca
                         }
                         val isMarked = d in marked
                         Box(
-                            Modifier.fillMaxWidth(0.95f).widthIn(max = 22.dp).aspectRatio(1f).clip(RoundedCornerShape(50))
+                            // Sized from the cell's height (the shorter side) so circles on neighbouring days and weeks never touch.
+                            Modifier.heightIn(max = 22.dp).fillMaxHeight(0.86f).aspectRatio(1f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(50))
                                 .then(if (isMarked) Modifier.background(markBg) else Modifier)
                                 .then(if (d == today) Modifier.background(Sanatan.Blue600) else Modifier)
                                 .clickable { onPick(d) },
