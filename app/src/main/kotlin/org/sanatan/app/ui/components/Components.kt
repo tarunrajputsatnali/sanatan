@@ -171,7 +171,9 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = textColor, maxLines = 1)
+        // Two lines at most, so a long label wraps with large text instead of being cut off.
+        Text(text, style = MaterialTheme.typography.labelLarge, color = textColor, maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 

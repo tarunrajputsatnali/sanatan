@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.theme
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -200,4 +202,17 @@ fun androidx.compose.ui.Modifier.softGlow(color: () -> Color, corner: androidx.c
                 drawIntoCanvas { it.nativeCanvas.drawRoundRect(-grow, -grow + lift, size.width + grow, size.height + grow + lift, r + grow, r + grow, paint) }
             }
         }
+    }
+
+/**
+ * Fades the top few dp of a scrolling area. Without it the scroll area cuts card glows and scrolled
+ * cards off in a hard line under the title bar. Put it before verticalScroll, or on a LazyColumn.
+ */
+fun androidx.compose.ui.Modifier.softTopEdge(): androidx.compose.ui.Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val h = 16.dp.toPx()
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = h),
+            size = androidx.compose.ui.geometry.Size(size.width, h), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
     }

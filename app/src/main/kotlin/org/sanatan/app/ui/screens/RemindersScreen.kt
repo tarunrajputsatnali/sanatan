@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.theme.softTopEdge
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
@@ -221,7 +222,7 @@ fun RemindersScreen(nav: NavController) {
     val hasAlarms = all?.any { it.style == AlertStyle.REMIND } == true
 
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
+        LazyColumn(Modifier.fillMaxSize().softTopEdge(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
             item(key = "title") {
                 Column {
                     Text(f.str.alertsTab, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,

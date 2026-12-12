@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.theme.softTopEdge
 import org.sanatan.app.ui.riseIn
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.ColumnScope
@@ -105,7 +106,7 @@ fun DayBody(nav: NavController, date: LocalDate, isToday: Boolean, bar: @Composa
     val str = f.str
     val data = rememberDayData(date, withUpcoming = isToday)
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current),
+        Modifier.fillMaxWidth().softTopEdge().verticalScroll(rememberScrollState()).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current),
     ) {
         // Side padding sits inside the animated parts, so the bar's soft glow is never clipped into a square.
         // Placeholders cross-fade into the day's details; sections that fill in later grow into place.
@@ -376,7 +377,7 @@ fun HeroTag(text: String, icon: ImageVector? = null, strong: Boolean = false, co
         val c = if (strong) Color(0xFF1D4ED8) else Color.White
         if (icon != null) { Icon(icon, null, tint = c, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(5.dp)) }
         Text(text, style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium, color = c,
-            fontWeight = FontWeight.Medium, maxLines = 1,
+            fontWeight = FontWeight.Medium, maxLines = 2,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }

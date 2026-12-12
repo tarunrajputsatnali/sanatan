@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.theme.softTopEdge
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.rounded.Celebration
@@ -127,7 +128,7 @@ fun HolidaySettingsScreen(nav: NavController) {
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
             TopBar(f.str.holidaySettings, onBack = { nav.back() })
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + LocalBarSpace.current)) {
+            Column(Modifier.fillMaxSize().softTopEdge().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 14.dp).padding(bottom = 24.dp + LocalBarSpace.current)) {
                 SCard(Modifier.padding(top = 4.dp).riseIn(0), onClick = { nav.go(Routes.SUGGESTED_LEAVES) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         HolidayBadge(Icons.Rounded.FlightTakeoff, HolidayTint.Leaves)

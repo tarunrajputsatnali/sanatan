@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.theme.softTopEdge
 import androidx.compose.ui.draw.alpha
 import org.sanatan.app.ui.components.SoftButton
 import androidx.compose.foundation.layout.WindowInsets
@@ -548,7 +549,7 @@ fun CycleUpcoming(nav: NavController, today: LocalDate) {
     val str = LocalFormat.current.str
     val ranges = s.periods(today.minus(DatePeriod(days = Cycle.PERIOD_RANGE.last)), today.plus(DatePeriod(years = 1)))
         .filter { it.end >= today }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
+    LazyColumn(Modifier.fillMaxSize().softTopEdge(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
         item(key = "page") {
             PrimaryButton(str.cycleViewData, onClick = { nav.go(CYCLE_DASHBOARD_ROUTE) }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
@@ -602,7 +603,7 @@ fun CycleList(nav: NavController, today: LocalDate) {
     }
     val ranges = s.periods(today.minus(DatePeriod(days = Cycle.PERIOD_RANGE.last)), today.plus(DatePeriod(years = 1)))
         .filter { it.end >= today }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
+    LazyColumn(Modifier.fillMaxSize().softTopEdge(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
         item(key = "top") {
             PrivacyNote()
             Spacer(Modifier.height(10.dp))

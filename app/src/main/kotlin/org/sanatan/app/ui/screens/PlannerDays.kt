@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.theme.softTopEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -94,7 +95,7 @@ internal fun PlannerList(nav: NavController, entries: List<DayEntry>, today: Loc
     val days = entries.sortedWith(compareBy<DayEntry> { it.date }.thenBy { it.order }
         .thenBy { if (it is DayEntry.Mine && !it.event.allDay) it.event.minutes else -1 })
         .groupBy { it.date }.entries.toList()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + LocalBarSpace.current)) {
+    LazyColumn(Modifier.fillMaxSize().softTopEdge(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + LocalBarSpace.current)) {
         top()
         for ((ym, month) in days.groupBy { it.key.year * 100 + it.key.month.number }) {
             item(key = "h$ym") {
@@ -145,7 +146,8 @@ private fun DayCard(nav: NavController, date: LocalDate, all: List<DayEntry>, to
                     is DayEntry.Own -> EntryRow(Icons.Rounded.BeachAccess, e.name, str.myHoliday, dim, tint = Sanatan.Holiday) { nav.go(Routes.HOLIDAY_SETTINGS) }
                     is DayEntry.Occasion -> {
                         val o = e.obs
-                        val sub = o.endDate?.let { "${f.shortDate(o.date)} – ${f.shortDate(it)}" } ?: (if (f.lang == Lang.HI) o.aboutHi else o.aboutEn)
+                        // Just the name (the description is one tap away); a period also shows its dates.
+                        val sub = o.endDate?.let { "${f.shortDate(o.date)} – ${f.shortDate(it)}" }.orEmpty()
                         EntryRow(DetailIcons.category(o.category.name), o.title(f.lang), sub, dim, alarm = o.id in reminderIds,
                             tag = if (merged.any { sameDay(o, it.holiday) }) str.holidayLegend else null) { nav.go(Routes.festival(o.key)) }
                     }
@@ -193,7 +195,7 @@ private fun EntryRow(
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Sanatan.Holiday.copy(alpha = 0.12f)).padding(horizontal = 6.dp, vertical = 1.dp))
                 }
             }
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (alarm) Icon(Icons.Rounded.AlarmOn, null, tint = Sanatan.Blue600, modifier = Modifier.padding(start = 8.dp).size(18.dp))
     }

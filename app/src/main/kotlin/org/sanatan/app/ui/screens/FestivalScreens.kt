@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.theme.softTopEdge
 import org.sanatan.app.ui.riseIn
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.imePadding
@@ -213,7 +214,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                     }),
                 )
             }
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
+            Column(Modifier.softTopEdge().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 14.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
                 HeroCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(obs.title(f.lang), style = MaterialTheme.typography.headlineSmall, color = Color.White, modifier = Modifier.weight(1f))
@@ -223,7 +224,8 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                             Icon(DetailIcons.category(obs.category.name), null, tint = Color.White, modifier = Modifier.size(24.dp))
                         }
                     }
-                    HeroTag(f.longDate(obs.date) + (obs.endDate?.let { " – ${f.longDate(it)}" } ?: ""), Icons.Rounded.CalendarMonth)
+                    // A period (Kharmas, Panchak ...) uses short dates, so both ends are always readable.
+                    HeroTag(obs.endDate?.let { "${f.shortDate(obs.date)} – ${f.shortDate(it)} ${f.num(it.year)}" } ?: f.longDate(obs.date), Icons.Rounded.CalendarMonth)
                     Text(if (f.lang == Lang.HI) obs.aboutHi else obs.aboutEn, style = MaterialTheme.typography.bodyMedium, color = Sanatan.OnHeroSoft)
                     // Two choices for every festival and vrat: a notification, an alarm, or both.
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

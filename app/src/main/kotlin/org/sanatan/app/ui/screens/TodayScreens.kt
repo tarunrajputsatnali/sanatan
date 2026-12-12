@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.theme.softTopEdge
 import org.sanatan.app.ui.Motion
 import kotlinx.datetime.plus
 import kotlinx.datetime.minus
@@ -180,7 +181,7 @@ fun MuhuratScreen(nav: NavController, date: LocalDate) {
             TopBar("${f.str.muhurat} · ${f.shortDate(date)}", onBack = { nav.back() })
             val p = day
             if (p == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(5, 2) }; return@Column }
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = org.sanatan.app.ui.LocalBarSpace.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.softTopEdge().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = org.sanatan.app.ui.LocalBarSpace.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     p.sunrise?.let {
                         Row(verticalAlignment = Alignment.CenterVertically) {

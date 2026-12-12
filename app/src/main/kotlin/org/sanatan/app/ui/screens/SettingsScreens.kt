@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.theme.softTopEdge
 import androidx.compose.material.icons.rounded.BeachAccess
 import androidx.compose.foundation.layout.imePadding
 import org.sanatan.app.ui.go
@@ -110,7 +111,7 @@ fun SettingsScreen(nav: NavController) {
     val f = LocalFormat.current
     val scope = rememberCoroutineScope()
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
+        Column(Modifier.fillMaxSize().softTopEdge().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 14.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
             Text(f.str.settings, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
             Spacer(Modifier.height(12.dp))
             // Name, gender, city, month system and the clock are set once, so they have a page of their own.
@@ -224,7 +225,7 @@ fun PermissionsScreen(nav: NavController) {
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
             TopBar(f.str.permissions, onBack = { nav.back() })
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
+            Column(Modifier.softTopEdge().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 14.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
                 SCard {
                     // Read again whenever the app comes back (the user may have changed it in system settings).
                     val resumed = org.sanatan.app.ui.rememberResumeTick()
@@ -251,7 +252,7 @@ fun ProfileScreen(nav: NavController) {
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
             TopBar(f.str.profile, onBack = { nav.back() })
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
+            Column(Modifier.softTopEdge().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 14.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
                 ProfileCard()
                 SectionTitle(f.str.city)
                 SCard(onClick = { nav.go(Routes.CITY) }) {
