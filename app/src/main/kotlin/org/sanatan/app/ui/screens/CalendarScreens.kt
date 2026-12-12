@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -147,9 +148,9 @@ fun CalendarScreen(nav: NavController) {
     val selCycle = remember(cycle, sel) { cycle?.periods(sel, sel)?.firstOrNull() }
     // What the month grid highlights: the user's own choice, kept on the phone.
     val uiPrefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("ui_state", android.content.Context.MODE_PRIVATE)
-    var shown by remember {
-        mutableStateOf(uiPrefs.getStringSet("month_highlights", null)?.let { saved -> Highlight.entries.filter { it.name in saved }.toSet() } ?: Highlight.DEFAULT)
-    }
+    // Holidays, My events and Cycle are always on; the user may add one more kind, or none.
+    var extra by remember { mutableStateOf(Highlight.entries.firstOrNull { it.name == uiPrefs.getString("month_extra", null) && it !in Highlight.DEFAULT }) }
+    val shown = Highlight.DEFAULT + setOfNotNull(extra)
     var choosing by remember { mutableStateOf(false) }
     val quickIds = shown.filter { it.quick }.map { it.id }.toSet()
     val quickDays by androidx.compose.runtime.produceState(emptyMap<String, Set<LocalDate>>(), s.place, quickIds, year, month) {
@@ -167,9 +168,9 @@ fun CalendarScreen(nav: NavController) {
         Highlight.FESTIVALS -> f.str.festivalOrVrat
         else -> QUICK.first { it.id == h.id }.let { if (f.lang == org.sanatan.core.i18n.Lang.HI) it.hi else it.en }
     }
-    if (choosing) HighlightDialog(offered, shown, ::label, onToggle = { h ->
-        shown = if (h in shown) shown - h else shown + h
-        uiPrefs.edit().putStringSet("month_highlights", shown.map { it.name }.toSet()).apply()
+    if (choosing) HighlightDialog(offered, extra, ::label, onPick = { h ->
+        extra = h
+        uiPrefs.edit().putString("month_extra", h?.name).apply()
     }, onDismiss = { choosing = false })
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     var direction by remember { mutableIntStateOf(1) }
@@ -327,9 +328,10 @@ private fun plainMonth(year: Int, month: Int): List<MonthCell> =
     generateSequence(LocalDate(year, month, 1)) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it.month.number == month }
         .map { MonthCell(it, null, false) }.toList()
 
-/** Tick what the month calendar should highlight; several can be on together. Changes apply at once. */
+/** The three fixed highlights, then a single choice of one more. Changes apply at once. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun HighlightDialog(offered: List<Highlight>, shown: Set<Highlight>, label: (Highlight) -> String, onToggle: (Highlight) -> Unit, onDismiss: () -> Unit) {
+private fun HighlightDialog(offered: List<Highlight>, extra: Highlight?, label: (Highlight) -> String, onPick: (Highlight?) -> Unit, onDismiss: () -> Unit) {
     val f = LocalFormat.current
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
@@ -337,15 +339,28 @@ private fun HighlightDialog(offered: List<Highlight>, shown: Set<Highlight>, lab
         title = { Text(f.str.highlightTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                for (h in offered) Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .toggleable(value = h in shown, role = androidx.compose.ui.semantics.Role.Checkbox) { onToggle(h) },
+                Text(f.str.alwaysShown, style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted)
+                androidx.compose.foundation.layout.FlowRow(
+                    Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (h in offered.filter { it in Highlight.DEFAULT }) Row(verticalAlignment = Alignment.CenterVertically) {
+                        LegendSwatch(h.color, number = h == Highlight.HOLIDAYS)
+                        Spacer(Modifier.width(6.dp))
+                        Text(label(h), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Sanatan.Border))
+                Text(f.str.addOneMore, style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                for (h in listOf<Highlight?>(null) + offered.filter { it !in Highlight.DEFAULT }) Row(
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
+                        .selectable(selected = h == extra, role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(h) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    LegendSwatch(h.color, number = h == Highlight.HOLIDAYS)
+                    androidx.compose.material3.RadioButton(selected = h == extra, onClick = null)
                     Spacer(Modifier.width(12.dp))
-                    Text(label(h), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    androidx.compose.material3.Checkbox(checked = h in shown, onCheckedChange = null)
+                    Text(if (h == null) f.str.noneChoice else label(h), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    if (h != null) LegendSwatch(h.color)
                 }
             }
         },
