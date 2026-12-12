@@ -192,27 +192,29 @@ fun CalendarScreen(nav: NavController) {
             HeroCard(ambient = org.sanatan.app.ui.components.ambientFor(dayMotif, d?.day?.tithis?.first()?.value?.number)) {
                 // One bar for every state: date with the day's Moon or sticker, the top tag with "+N", then two small buttons.
                 DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty())
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = !yearView,
-                    enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
-                    exit = androidx.compose.animation.shrinkVertically(Motion.medium(reduced)) + fadeOut(),
-                ) {
-                    Column(Modifier.padding(top = 10.dp)) {
-                        if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
-                            val DI = org.sanatan.app.ui.components.DetailIcons
-                            val items = buildList {
-                                for (o in specials) add(BarTag(o.title(f.lang), DI.category(o.category.name), true, null))
-                                for (e in selEvents) add(BarTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, false) { nav.go(Routes.editEvent(e.id)) })
-                                add(BarTag("${Names.paksha(d.day.paksha, f.lang)} ${Names.tithi(d.day.tithis.first().value, f.lang)}", DI.tithi, false, null))
-                                add(BarTag(f.hinduMonth(d.day), DI.month, false, null))
-                                if (selCycle != null) add(BarTag(f.str.cycleCalendarLine, Icons.Outlined.Female, false, null))
+                // Tags and "Go to today" on the left; "Check Panchang" on the right, directly below the sticker.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                  Column(Modifier.weight(1f)) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = !yearView,
+                        enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
+                        exit = androidx.compose.animation.shrinkVertically(Motion.medium(reduced)) + fadeOut(),
+                    ) {
+                        Column(Modifier.padding(top = 10.dp)) {
+                            if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
+                                val DI = org.sanatan.app.ui.components.DetailIcons
+                                val items = buildList {
+                                    for (o in specials) add(BarTag(o.title(f.lang), DI.category(o.category.name), true, null))
+                                    for (e in selEvents) add(BarTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, false) { nav.go(Routes.editEvent(e.id)) })
+                                    add(BarTag("${Names.paksha(d.day.paksha, f.lang)} ${Names.tithi(d.day.tithis.first().value, f.lang)}", DI.tithi, false, null))
+                                    add(BarTag(f.hinduMonth(d.day), DI.month, false, null))
+                                    if (selCycle != null) add(BarTag(f.str.cycleCalendarLine, Icons.Outlined.Female, false, null))
+                                }
+                                CappedTags(items) { nav.go(Routes.day(sel)) }
                             }
-                            CappedTags(items) { nav.go(Routes.day(sel)) }
                         }
                     }
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (sel != today) {
+                    if (sel != today) Box(Modifier.padding(top = 8.dp)) {
                         Row(
                             Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.95f))
                                 .clickable { direction = 1; year = today.year; month = today.month.number; selected = today.toString(); yearView = false }
@@ -224,6 +226,7 @@ fun CalendarScreen(nav: NavController) {
                             Text(f.str.goToday, style = MaterialTheme.typography.labelMedium, color = Color(0xFF1E3FAE), fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
                     }
+                  }
                     Row(
                         Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = if (sel != today) 0.16f else 0.95f))
                             .then(if (sel != today) Modifier.border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(16.dp)) else Modifier)
