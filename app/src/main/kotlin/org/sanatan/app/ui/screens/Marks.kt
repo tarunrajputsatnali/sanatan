@@ -19,7 +19,7 @@ private const val EXTRA_DARK = 0xFF6DD79A
  * other kind fills the date with a soft shade of its colour. [quick] types are the Quick Add series.
  */
 enum class Highlight(private val light: Long, private val dark: Long, val quick: Boolean = false) {
-    HOLIDAYS(0xFF2563EB, 0xFF60A5FA),
+    HOLIDAYS(0xFFD32F2F, 0xFFFF6B6B),
     EVENTS(0xFFEAB308, 0xFFFFD60A),
     CYCLE(0xFFE4579D, 0xFFF78FC0),
     FESTIVALS(EXTRA_LIGHT, EXTRA_DARK),

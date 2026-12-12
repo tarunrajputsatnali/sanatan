@@ -367,7 +367,8 @@ private fun CalendarKey(cycle: Boolean, picker: @Composable (Modifier) -> Unit) 
     val tags: List<@Composable (Modifier) -> Unit> = buildList {
         // Without Cycle, Today takes the first place, so the grid stays two by two.
         if (!cycle) add { m -> KeyTag(f.str.today, m) { TodaySwatch() } }
-        add { m -> KeyTag(Highlight.HOLIDAYS.color, f.str.holidayLegend, m) }
+        // Holidays colour the number itself, so the key shows that exact colour, solid.
+        add { m -> KeyTag(f.str.holidayLegend, m) { Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(Sanatan.Holiday)) } }
         if (cycle) add { m -> KeyTag(Highlight.CYCLE.color, f.str.cycleChip, m) }
         add { m -> KeyTag(Highlight.EVENTS.color, f.str.myEvents, m) }
         add(picker)
@@ -382,11 +383,11 @@ private fun CalendarKey(cycle: Boolean, picker: @Composable (Modifier) -> Unit) 
 @Composable
 private fun KeyTag(color: Color, name: String, modifier: Modifier) = KeyTag(name, modifier) { LegendSwatch(color) }
 
-/** Today as it looks on the calendar: a light tint inside a light outline. */
+/** Today: the same solid blue as the filled square on its date. */
 @Composable
 private fun TodaySwatch() {
     val shape = RoundedCornerShape(7.dp)
-    Box(Modifier.size(22.dp).clip(shape).background(Sanatan.Blue50.copy(alpha = 0.75f)).border(1.5.dp, Sanatan.Blue400.copy(alpha = 0.55f), shape))
+    Box(Modifier.size(22.dp).clip(shape).background(Sanatan.hero))
 }
 
 @Composable
@@ -550,7 +551,7 @@ fun AnnualScreen(nav: NavController, year: Int) {
     }
 }
 
-private val HolidayBlue = Color(0xFF2563EB) // fill behind a white number in the year view
+private val HolidayRed = Color(0xFFD32F2F) // fill behind a white number in the year view
 
 /** What the year view shades. One at a time; the last choice is remembered on the phone. */
 private enum class YearMark { HOLIDAYS, CYCLE, EVENTS }
@@ -590,7 +591,7 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
         }
     }
     val (shade, onShade) = when (mode) {
-        YearMark.HOLIDAYS -> HolidayBlue to Color.White
+        YearMark.HOLIDAYS -> HolidayRed to Color.White
         YearMark.CYCLE -> (if (Sanatan.dark) Color(0xFF7A3359) else Color(0xFFF9CBE1)) to Sanatan.Text
         YearMark.EVENTS -> Highlight.EVENTS.color to Color(0xFF111827) // dark numbers read on yellow
     }

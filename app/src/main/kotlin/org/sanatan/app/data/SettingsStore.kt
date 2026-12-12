@@ -60,7 +60,7 @@ data class AppSettings(
     /** Sundays are always holidays; Saturdays only when the user turns this on. */
     val saturdayHoliday: Boolean = false,
 ) {
-    /** A weekend day off or a government holiday: shown in blue on the calendars. */
+    /** A weekend day off or a government holiday: shown in red on the calendars. */
     fun isHoliday(d: LocalDate) = d.dayOfWeek == DayOfWeek.SUNDAY || (saturdayHoliday && d.dayOfWeek == DayOfWeek.SATURDAY) || d in GazettedHolidays.dates(d.year)
     /** The cycle feature (setup, filter, dashboard, calendar days, reminders) is never shown to men. */
     val cycleAllowed get() = gender != Gender.MALE
