@@ -540,27 +540,24 @@ fun CycleDashboardScreen(nav: NavController) {
     }
 }
 
-/** Occasions > Cycle: no dates or numbers here, only the way to the cycle page. */
+/** Occasions > Cycle: the coming expected periods only. The dashboard, history and logging are on the cycle page. */
 @Composable
-fun CycleEntry(nav: NavController) {
+fun CycleUpcoming(nav: NavController, today: LocalDate) {
+    val c by app().cycle.settings.collectAsStateWithLifecycle<CycleSettings?>(initialValue = null)
+    val s = c ?: return
     val str = LocalFormat.current.str
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + org.sanatan.app.ui.LocalBarSpace.current),
-    ) {
-        SCard {
-            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                IconBadge(Icons.Outlined.Female, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 64.dp)
-                Spacer(Modifier.height(14.dp))
-                Text(str.cycleTitle, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(6.dp))
-                Text(str.cycleEntryNote, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(20.dp))
-                PrimaryButton(str.cycleViewData, onClick = { nav.go(CYCLE_DASHBOARD_ROUTE) }, modifier = Modifier.fillMaxWidth())
-            }
+    val ranges = s.periods(today.minus(DatePeriod(days = Cycle.PERIOD_RANGE.last)), today.plus(DatePeriod(years = 1)))
+        .filter { it.end >= today }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
+        item(key = "page") {
+            PrimaryButton(str.cycleViewData, onClick = { nav.go(CYCLE_DASHBOARD_ROUTE) }, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
         }
-        Spacer(Modifier.height(12.dp))
-        PrivacyNote()
+        items(ranges, key = { it.start.toString() }) { r -> CycleRow(r, today, first = r == ranges.firstOrNull()) }
+        item(key = "privacy") {
+            Spacer(Modifier.height(12.dp))
+            PrivacyNote()
+        }
     }
 }
 
