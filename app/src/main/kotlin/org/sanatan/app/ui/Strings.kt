@@ -439,6 +439,23 @@ class Strings(val lang: Lang) {
     val saturdayHoliday get() = s("Count Saturdays as holidays", "शनिवार को भी अवकाश गिनें")
     val sundayHoliday get() = s("Count Sundays as holidays", "रविवार को अवकाश गिनें")
     val holidaySettings get() = s("Holiday settings", "अवकाश सेटिंग")
+    val suggestedLeaves get() = s("Suggested leaves", "छुट्टी के सुझाव")
+    val suggestedLeavesNote get() = s("Take a day or two off, get a long break", "एक-दो दिन की छुट्टी लें, लंबा अवकाश पाएँ")
+    val suggestedLeavesBasis get() = s("Based on the government holiday list, your weekly days off and your own holidays. Government dates can change.",
+        "सरकारी अवकाश सूची, आपकी साप्ताहिक छुट्टी और आपकी अपनी छुट्टियों पर आधारित। सरकारी तारीख़ें बदल सकती हैं।")
+    fun noOfficialList(year: String) = s("The government list for $year is not out yet, so only the 3 national holidays and your own holidays are used for it.",
+        "$year की सरकारी सूची अभी नहीं आई है, इसलिए उसके लिए केवल 3 राष्ट्रीय अवकाश और आपकी छुट्टियाँ ली गई हैं।")
+    val maxLeaveDays get() = s("Leave days you can take", "आप कितने दिन की छुट्टी ले सकते हैं")
+    fun takeLeaveOn(dates: String) = s("Take leave on $dates", "$dates को छुट्टी लें")
+    fun daysForLeaves(days: String, leaves: String, one: Boolean) =
+        s("$days days off for $leaves ${if (one) "leave" else "leaves"}", "$leaves दिन की छुट्टी में $days दिन का अवकाश")
+    fun orOnly(date: String, days: String) = s("Or take only $date for $days days off", "या केवल $date लेकर $days दिन का अवकाश पाएँ")
+    fun includesDays(names: String) = s("Includes $names", "शामिल: $names")
+    val leaveKey get() = s("Blue: leave to take. Red: already off.", "नीला: छुट्टी लेनी है। लाल: पहले से अवकाश।")
+    val addLeaveReminder get() = s("Add reminder", "रिमाइंडर जोड़ें")
+    val leaveReminderAdded get() = s("Added to My Events", "मेरे इवेंट में जुड़ गया")
+    fun leaveEventName(dates: String) = s("Leave: $dates", "छुट्टी: $dates")
+    val noLeaveSuggestions get() = s("No long breaks found. Try more leave days.", "कोई लंबा अवकाश नहीं मिला। ज़्यादा छुट्टी के दिन चुनें।")
     val weeklyHolidays get() = s("Weekly holidays", "साप्ताहिक अवकाश")
     val otherWeeklyOff get() = s("Other weekly days off", "अन्य साप्ताहिक छुट्टी")
     val myHolidays get() = s("My holidays", "मेरी छुट्टियाँ")

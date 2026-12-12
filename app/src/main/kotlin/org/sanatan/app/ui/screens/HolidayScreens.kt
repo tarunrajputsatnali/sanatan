@@ -19,6 +19,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.BeachAccess
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
@@ -60,6 +62,8 @@ import org.sanatan.app.ui.LocalBarSpace
 import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.LocalSettings
 import org.sanatan.app.ui.app
+import org.sanatan.app.ui.Routes
+import org.sanatan.app.ui.go
 import org.sanatan.app.ui.back
 import org.sanatan.app.ui.components.Chip
 import org.sanatan.app.ui.components.Divider
@@ -92,6 +96,17 @@ fun HolidaySettingsScreen(nav: NavController) {
         Column(Modifier.fillMaxSize()) {
             TopBar(f.str.holidaySettings, onBack = { nav.back() })
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + LocalBarSpace.current)) {
+                SCard(Modifier.padding(top = 4.dp).riseIn(0), onClick = { nav.go(Routes.SUGGESTED_LEAVES) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(Icons.Outlined.BeachAccess)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(f.str.suggestedLeaves, style = MaterialTheme.typography.titleSmall)
+                            Text(f.str.suggestedLeavesNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                        }
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
+                    }
+                }
                 Column(Modifier.riseIn(0)) {
                     SectionTitle(f.str.weeklyHolidays)
                     SCard {
