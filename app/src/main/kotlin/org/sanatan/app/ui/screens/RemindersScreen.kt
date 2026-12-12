@@ -26,6 +26,7 @@ import org.sanatan.app.ui.LocalReducedMotion
 import org.sanatan.app.ui.Motion
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import org.sanatan.app.ui.riseIn
@@ -137,8 +138,8 @@ private const val LIST_DAYS = 400
 
 /**
  * Reminders tab: every reminder (a notification) and alarm (rings) coming up in the next year, festivals, vrats,
- * the user's own events and the cycle together, one list in date order, grouped by month. Reminders are light
- * tiles with a bell; alarms are bolder blue tiles with an alarm clock. Tap one to change it.
+ * the user's own events and the cycle together, one card per date (as on Upcoming), grouped by month. Each row
+ * is tagged as a reminder (bell) or an alarm (alarm clock). Tap one to change it.
  */
 @OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -289,18 +290,15 @@ fun RemindersScreen(nav: NavController) {
             }
             else {
                 val zone = TimeZone.of(s.place.timeZone)
-                // Today and the next 7 days first, then the rest by month, so what is close stands out.
-                val todayD = today
-                val weekEnd = todayD.plus(kotlinx.datetime.DatePeriod(days = 7))
-                fun groupOf(e: Entry): Int { val d = e.at.toLocalDateTime(zone).date
-                    return if (d == todayD) -2 else if (d <= weekEnd) -1 else d.year * 100 + d.month.number }
-                for ((ym, group) in shown.groupBy { groupOf(it) }) {
+                // Laid out like Upcoming: a heading per month, then one card per date holding that date's alerts in time order.
+                val days = shown.groupBy { it.at.toLocalDateTime(zone).date }.entries.toList()
+                for ((ym, month) in days.groupBy { it.key.year * 100 + it.key.month.number }) {
                     item(key = "m$ym") {
-                        Text(if (ym == -2) f.str.today else if (ym == -1) f.str.thisWeek else f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
+                        Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
                             modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
                     }
-                    itemsIndexed(group, key = { _, e -> e.key }) { i, e ->
-                        AlertTile(e, zone, Modifier.animateItem().riseIn(i), highlight = e.reminder?.targetId in fresh) {
+                    itemsIndexed(month, key = { _, day -> "d${day.key}" }) { i, day ->
+                        AlertDayCard(day.key, day.value, fresh, Modifier.animateItem().riseIn(i)) { e ->
                             when {
                                 e.reminder != null -> { editingDay = e.occasion; editing = e.reminder }
                                 e.event != null -> nav.go(Routes.editEvent(e.event.id))
@@ -491,59 +489,56 @@ fun RemindersScreen(nav: NavController) {
     }
 }
 
-/** Colours of the two kinds of tile: reminders light, alarms bolder. */
-private object TileColors {
-    val ReminderBg get() = Sanatan.Card
-    val ReminderBorder get() = Sanatan.Border
-    val AlarmBg get() = if (Sanatan.dark) Color(0xFF1B2C52) else Color(0xFFE6EEFF)
-    val AlarmBorder get() = if (Sanatan.dark) Color(0xFF34508F) else Color(0xFFB9CDFB)
-}
-
-/**
- * One upcoming alert: the day it goes off on the left, what it is for and when, and a tag that says
- * Reminder (bell, light) or Alarm (alarm clock, filled blue).
- */
+/** One date: the day on the left, its reminders and alarms under each other on the right, earliest first. */
 @Composable
-private fun AlertTile(e: Entry, zone: TimeZone, modifier: Modifier = Modifier, highlight: Boolean = false, onClick: () -> Unit) {
+private fun AlertDayCard(date: LocalDate, entries: List<Entry>, fresh: Set<String>, modifier: Modifier, onClick: (Entry) -> Unit) {
     val f = LocalFormat.current
-    val alarm = e.style == AlertStyle.REMIND
-    val day = e.at.toLocalDateTime(zone).date
-    val shape = RoundedCornerShape(16.dp)
-    val bg = if (e.cycle) CycleColors.RoseBg else if (alarm) TileColors.AlarmBg else TileColors.ReminderBg
-    val border = if (e.cycle) Color(0xFFFBCFDA) else if (alarm) TileColors.AlarmBorder else TileColors.ReminderBorder
-    Row(
-        modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(bg).border(if (highlight) 2.dp else 1.dp, if (highlight) Sanatan.Blue600 else border, shape)
-            .clickable(onClick = onClick).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The day the alert comes.
+    val s = LocalSettings.current
+    val shape = RoundedCornerShape(14.dp)
+    Row(modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).glass(shape).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        val holiday = s.isHoliday(date)
+        val onlyCycle = entries.all { it.cycle }
+        val badge = when { onlyCycle -> CycleColors.RoseBg; holiday -> Sanatan.Holiday.copy(alpha = 0.12f); else -> Sanatan.Blue100 }
+        val number = when { onlyCycle -> CycleColors.RoseText; holiday -> Sanatan.Holiday; else -> Sanatan.Blue900 }
         Column(
-            Modifier.width(46.dp).clip(RoundedCornerShape(12.dp))
-                .background(if (alarm && !e.cycle) Color(0xFF1D4ED8) else Sanatan.Card)
-                .border(1.dp, if (alarm && !e.cycle) Sanatan.Blue700 else border, RoundedCornerShape(12.dp))
-                .padding(vertical = 6.dp),
+            Modifier.padding(top = 4.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).background(badge).padding(horizontal = 4.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val c = if (alarm && !e.cycle) Color.White else Sanatan.Blue900
-            Text(f.num(day.day), style = MaterialTheme.typography.titleMedium, color = c, fontWeight = FontWeight.Bold)
-            Text(f.str.weekdaysShort[day.dayOfWeek.isoDayNumber % 7], style = MaterialTheme.typography.labelSmall,
-                color = if (alarm && !e.cycle) Color(0xFFDBEAFE) else Sanatan.Muted, maxLines = 1, softWrap = false)
+            Text(f.num(date.day), style = MaterialTheme.typography.titleMedium, color = number)
+            Text(f.str.weekdaysShort[date.dayOfWeek.isoDayNumber % 7], style = MaterialTheme.typography.labelSmall, color = number, maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (e.event != null) { Icon(Icons.Outlined.Event, null, tint = Sanatan.Muted, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
-                if (e.cycle) { Icon(Icons.Outlined.Female, null, tint = CycleColors.Rose, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
-                Text(e.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (alarm) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            entries.forEachIndexed { i, e ->
+                if (i > 0) org.sanatan.app.ui.components.Divider()
+                AlertRow(e, highlight = e.reminder?.targetId in fresh) { onClick(e) }
             }
-            Text(alertDateLabel(e.occasion, e.offset, e.minutes, f),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (alarm) Sanatan.Blue700 else Sanatan.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (e.recurring) Text(listOfNotNull(e.repeatLabel, f.str.forDate(f.shortDate(e.occasion))).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                color = Sanatan.Muted, maxLines = 1)
-            else if (e.offset != 0) Text(f.str.forDate(f.shortDate(e.occasion)), style = MaterialTheme.typography.bodySmall,
-                color = Sanatan.Muted, maxLines = 1)
+        }
+    }
+}
+
+/** One alert inside a date card: what it is for, its time, and whether it is a reminder or an alarm. */
+@Composable
+private fun AlertRow(e: Entry, highlight: Boolean, onClick: () -> Unit) {
+    val f = LocalFormat.current
+    val alarm = e.style == AlertStyle.REMIND
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (highlight) Sanatan.Blue100 else Color.Transparent)
+            .clickable(onClick = onClick).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (e.event != null) { Icon(Icons.Outlined.Event, null, tint = Sanatan.Blue600, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(6.dp)) }
+                if (e.cycle) { Icon(Icons.Outlined.Female, null, tint = CycleColors.RoseText, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(6.dp)) }
+                Text(e.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (alarm) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            // The card already says the date, so the row needs only the time, and the occasion's day when it differs.
+            val about = if (e.recurring) listOfNotNull(e.repeatLabel, f.str.forDate(f.shortDate(e.occasion))).joinToString(" · ")
+                else if (e.offset != 0) f.str.forDate(f.shortDate(e.occasion)) else null
+            Text(clock(e.minutes, f), style = MaterialTheme.typography.bodySmall, color = if (alarm) Sanatan.Blue700 else Sanatan.Muted, maxLines = 1)
+            if (about != null) Text(about, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(8.dp))
         KindTag(e.style)

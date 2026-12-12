@@ -12,7 +12,6 @@ class Strings(val lang: Lang) {
 
     val appName get() = s("Calendar Uday", "कैलेंडर उदय")
     val today get() = s("Today", "आज")
-    val thisWeek get() = s("This week", "इस सप्ताह")
     val goToday get() = s("Go to today", "आज पर जाएँ")
     val calendar get() = s("Calendar", "पंचांग")
     val festivals get() = s("Festivals", "त्योहार")
