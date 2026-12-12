@@ -29,6 +29,9 @@ class HolidayRules(
     val weekdays: Set<DayOfWeek>,
     private val isOwn: (LocalDate) -> Boolean,
 ) {
+    /** The same choices with a different rule for Saturdays. */
+    fun with(saturdays: SaturdayRule) = HolidayRules(sundays, saturdays, weekdays, isOwn)
+
     /** A day off because of the weekly pattern. */
     fun isWeeklyOff(d: LocalDate) = when (d.dayOfWeek) {
         DayOfWeek.SUNDAY -> sundays

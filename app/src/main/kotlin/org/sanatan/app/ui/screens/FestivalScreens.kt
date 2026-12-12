@@ -158,7 +158,7 @@ fun FestivalsScreen(nav: NavController) {
                 val to = LocalDate(today.year + 1, today.month.number, 1)
                 all.filter { o -> o.recurring?.name != "PANCHAK" && (q.isEmpty() || o.nameEn.lowercase().contains(q) || o.nameHi.contains(query.trim())) }
                     .map { DayEntry.Occasion(it) } +
-                    events.filter { q.isEmpty() || it.name.lowercase().contains(q) }.flatMap { e -> e.occurrences(today, to).map { DayEntry.Mine(it, e) } } +
+                    events.filter { q.isEmpty() || it.name.lowercase().contains(q) }.flatMap { e -> e.days(today, to).map { DayEntry.Mine(it.date, e, it.day, it.length) } } +
                     holidayEntries(s, today, to, query)
             }
             PlannerList(nav, entries, today, reminderIds)
@@ -338,7 +338,7 @@ private fun CustomViewList(nav: NavController, list: List<Observance>?, picked: 
         if (8 in picked) {
             val from = LocalDate(today.year, 1, 1)
             val to = today.plus(kotlinx.datetime.DatePeriod(years = 1))
-            for (e in events) if (q.isEmpty() || e.name.lowercase().contains(q)) for (d in e.occurrences(from, to)) out += DayEntry.Mine(d, e)
+            for (e in events) if (q.isEmpty() || e.name.lowercase().contains(q)) for (d in e.days(from, to)) out += DayEntry.Mine(d.date, e, d.day, d.length)
         }
         if (11 in picked) out += holidayEntries(s, today, LocalDate(today.year + 1, today.month.number, 1), query)
         val c = cycle

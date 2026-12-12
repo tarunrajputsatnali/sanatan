@@ -17,8 +17,8 @@ data class LeaveBreak(val leave: List<LocalDate>, val start: LocalDate, val end:
  * do not fill the list.
  */
 object LeaveSuggester {
-    /** A break shorter than this is not worth suggesting. */
-    private const val MIN_DAYS = 4
+    /** The shortest break worth suggesting: 4 days off, and at least two days off for each leave day. */
+    fun minDays(leaves: Int) = maxOf(4, 2 * leaves)
 
     /** Guards against a calendar with (nearly) every day off. */
     private const val MAX_RUN = 30
@@ -44,7 +44,7 @@ object LeaveSuggester {
             }
             if (real) {
                 val options = options(d, end, leaves, ::off).filter { o ->
-                    o.days >= MIN_DAYS && o.days >= 2 * o.leave.size && o.leave.first() >= from && o.leave.last() <= to &&
+                    o.days >= minDays(leaves) && o.leave.first() >= from && o.leave.last() <= to &&
                         // Never offer the same leave day twice.
                         out.none { s -> o.leave.any { it in s.leave } || (o.start <= s.end && s.start <= o.end) }
                 }
@@ -55,6 +55,26 @@ object LeaveSuggester {
             d = end.next()
         }
         return out
+    }
+
+    /** Choices of Saturdays that add days off to the current one, smallest addition first. */
+    private fun wider(s: SaturdayRule) = when (s) {
+        SaturdayRule.OFF -> listOf(SaturdayRule.SECOND_ONLY, SaturdayRule.SECOND_AND_FOURTH, SaturdayRule.ALL)
+        SaturdayRule.SECOND_ONLY -> listOf(SaturdayRule.SECOND_AND_FOURTH, SaturdayRule.ALL)
+        SaturdayRule.SECOND_AND_FOURTH -> listOf(SaturdayRule.ALL)
+        SaturdayRule.ALL -> emptyList()
+    }
+
+    /**
+     * When [suggest] finds nothing: the smallest change of the Saturday setting that would give breaks,
+     * with those breaks. Null if no Saturday setting would.
+     */
+    fun unlock(from: LocalDate, to: LocalDate, leaves: Int, rules: HolidayRules): Pair<SaturdayRule, List<LeaveBreak>>? {
+        for (saturdays in wider(rules.saturdays)) {
+            val found = suggest(from, to, leaves, rules.with(saturdays))
+            if (found.isNotEmpty()) return saturdays to found
+        }
+        return null
     }
 
     /** Every break that contains the run [start]..[end] and costs exactly [leaves] leave days. */

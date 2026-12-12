@@ -144,7 +144,7 @@ fun SuggestedLeavesScreen(nav: NavController) {
                     }
                 }
                 else item(key = "none") {
-                    Text(f.str.noLeaveSuggestions(f.num(max)), style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, modifier = Modifier.padding(top = 16.dp))
+                    NoSuggestions(today, max)
                 }
                 for ((ym, month) in suggestions.groupBy { it.leave.first().let { d -> d.year * 100 + d.month.number } }) {
                     item(key = "h$ym") { SectionTitle(f.monthTitle(ym / 100, ym % 100)) }
@@ -158,6 +158,33 @@ fun SuggestedLeavesScreen(nav: NavController) {
                 }
             }
         }
+    }
+}
+
+/** Why nothing is listed for [leaves] days, and which Saturday setting would change that. */
+@Composable
+private fun NoSuggestions(today: LocalDate, leaves: Int) {
+    val f = LocalFormat.current
+    val s = LocalSettings.current
+    val str = f.str
+    val hint = remember(s, today, leaves) { LeaveSuggester.unlock(today, LocalDate(today.year + 1, 12, 31), leaves, s.holidayRules) }
+    SCard(Modifier.padding(top = 16.dp)) {
+        Text(str.noLeaveSuggestions(f.num(leaves), f.num(LeaveSuggester.minDays(leaves)), leaves == 1), style = MaterialTheme.typography.bodyMedium)
+        if (hint == null) return@SCard
+        val (saturdays, found) = hint
+        val example = found.first()
+        // The Saturday in that example which the user's settings still count as a working day.
+        val working = generateSequence(example.start) { it.plus(DatePeriod(days = 1)) }.takeWhile { it <= example.end }
+            .firstOrNull { it !in example.leave && !s.holidayRules.isHoliday(it) }
+        Text(
+            listOfNotNull(
+                working?.let { str.isWorkingSaturday(f.shortDate(it)) },
+                str.saturdaysWouldGive(saturdays, f.num(found.size), found.size == 1),
+                str.forExample(f.range(example.start, example.end), dateList(example.leave, f)),
+                str.changeInHolidaySettings,
+            ).joinToString(" "),
+            style = MaterialTheme.typography.caption, color = Sanatan.Muted, modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }
 

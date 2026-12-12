@@ -15,6 +15,7 @@ import kotlinx.datetime.minus
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import org.sanatan.core.events.EventSpan
 import org.sanatan.core.events.Occurrence
 import org.sanatan.core.events.Repeat
 import kotlin.time.Duration.Companion.minutes
@@ -32,8 +33,10 @@ data class EventAlert(val offset: Int, val minutes: Int)
 data class PersonalEvent(
     val id: String,
     val name: String,
-    
+    /** The first day. */
     val date: String,
+    /** The last day, for an event that runs over several days; empty for a single day (and in older saves). */
+    val endDate: String = "",
     val allDay: Boolean = true,
     /** Start time, minutes after local midnight, when not all day. */
     val minutes: Int = 0,
@@ -68,8 +71,17 @@ data class PersonalEvent(
 
     val start: LocalDate get() = LocalDate.parse(date)
 
-    fun occursOn(d: LocalDate) = Occurrence.occursOn(start, repeat, d)
+    val end: LocalDate get() = if (endDate.isEmpty()) start else maxOf(start, LocalDate.parse(endDate))
 
+    fun occursOn(d: LocalDate) = EventSpan.on(start, end, repeat, d) != null
+
+    /** Which day of the event falls on [d], or null. */
+    fun spanOn(d: LocalDate) = EventSpan.on(start, end, repeat, d)
+
+    /** Every day the event covers in [from]..[to]: what the calendar and lists show. */
+    fun days(from: LocalDate, to: LocalDate) = EventSpan.days(start, end, repeat, from, to)
+
+    /** The first day of each occurrence in [from]..[to]: reminders and alarms count from these. */
     fun occurrences(from: LocalDate, to: LocalDate) = Occurrence.dates(start, repeat, from, to)
 
     /** When the alarm rings for the occurrence on [occurrence]. */

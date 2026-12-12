@@ -110,11 +110,59 @@ class LeaveSuggesterTest {
     @Test fun exactlyThreeLeaves() = exactly(3)
     @Test fun exactlyFourLeaves() = exactly(4)
 
+    private fun fromToday(n: Int, saturdays: SaturdayRule) =
+        LeaveSuggester.suggest(LocalDate(2026, 12, 12), LocalDate(2027, 12, 31), n, rules(saturdays))
+
+    /** Christmas 2026 is a Friday and 26 December the 4th Saturday: one day on the 24th makes 24 to 27. */
+    @Test fun oneLeaveOn24December() {
+        for (saturdays in listOf(SaturdayRule.ALL, SaturdayRule.SECOND_AND_FOURTH))
+            assertEquals("2026-12-24 -> 2026-12-24..2026-12-27", fromToday(1, saturdays).on("2026-12-24")?.text(), "$saturdays")
+        // With only the 2nd Saturday off the 26th is a working day, so one day of leave is not enough.
+        assertEquals(null, fromToday(1, SaturdayRule.SECOND_ONLY).on("2026-12-24"))
+        assertEquals("2026-12-24+2026-12-26 -> 2026-12-24..2026-12-27", fromToday(2, SaturdayRule.SECOND_ONLY).on("2026-12-26")?.text() ?: "none")
+    }
+
+    @Test fun saysWhichSaturdaySettingWouldHelp() {
+        val from = LocalDate(2026, 12, 12)
+        val to = LocalDate(2027, 12, 31)
+        val mine = rules(SaturdayRule.SECOND_ONLY)
+        if (LeaveSuggester.suggest(from, to, 1, mine).isEmpty()) {
+            val (saturdays, found) = LeaveSuggester.unlock(from, to, 1, mine)!!
+            assertEquals(SaturdayRule.SECOND_AND_FOURTH, saturdays)
+            assertEquals("2026-12-24 -> 2026-12-24..2026-12-27", found.first().text())
+        }
+        assertEquals(null, LeaveSuggester.unlock(from, to, 1, rules(SaturdayRule.ALL)))
+    }
+
+    /** Every working day that would make 4 or more days off around a holiday is in some suggested break. */
+    @Test fun noOneDayBreakIsMissed() {
+        val from = LocalDate(2026, 12, 12)
+        val to = LocalDate(2027, 12, 31)
+        for (saturdays in SaturdayRule.entries) {
+            val r = rules(saturdays)
+            val found = fromToday(1, saturdays)
+            var d = from
+            while (d <= to) {
+                if (!r.isHoliday(d)) {
+                    var first = d
+                    while (r.isHoliday(first.plus(DatePeriod(days = -1)))) first = first.plus(DatePeriod(days = -1))
+                    var last = d
+                    while (r.isHoliday(last.plus(DatePeriod(days = 1)))) last = last.plus(DatePeriod(days = 1))
+                    val days = generateSequence(first) { it.plus(DatePeriod(days = 1)) }.takeWhile { it <= last }.toList()
+                    if (days.size >= 4 && days.any { r.isDatedHoliday(it) && !r.isWeeklyOff(it) })
+                        assertTrue(found.any { it.start <= last && first <= it.end }, "$saturdays missed $d: $first..$last")
+                }
+                d = d.plus(DatePeriod(days = 1))
+            }
+        }
+    }
+
+
     @Test fun neverRepeatsOrOverlaps() {
         for (year in 2026..2028) for (max in 1..4) for (saturdays in SaturdayRule.entries) {
             val all = run(year, max, saturdays)
             all.zipWithNext { a, b -> assertTrue(a.end < b.start, "$year $max $saturdays ${a.text()} / ${b.text()}") }
-            for (s in all) assertTrue(s.leave.size == max && s.days >= 4)
+            for (s in all) assertTrue(s.leave.size == max && s.days >= LeaveSuggester.minDays(max))
         }
     }
 }

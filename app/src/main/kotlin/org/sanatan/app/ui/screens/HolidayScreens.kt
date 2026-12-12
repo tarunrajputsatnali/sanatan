@@ -279,6 +279,6 @@ private fun HolidayEditor(old: CustomHoliday?, today: LocalDate, onDismiss: () -
             }) { Text(f.str.ok) } },
             dismissButton = { TextButton(onClick = { picking = false }) { Text(f.str.cancel) } },
             colors = DatePickerDefaults.colors(containerColor = Sanatan.Card),
-        ) { DatePicker(state = state) }
+        ) { org.sanatan.app.ui.components.AppDatePicker(state) }
     }
 }

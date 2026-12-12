@@ -290,7 +290,7 @@ fun CalendarScreen(nav: NavController) {
                     val dark = Sanatan.dark
                     val marks = remember(quickDays, events, ym, shown, f.lang, dark) {
                         offered.filter { it in shown && it != Highlight.HOLIDAYS && it != Highlight.CYCLE && it != Highlight.FESTIVALS }.map { h ->
-                            val days = if (h == Highlight.EVENTS) events.flatMap { it.occurrences(start, end) } else quickDays[h.id].orEmpty()
+                            val days = if (h == Highlight.EVENTS) events.flatMap { e -> e.days(start, end).map { it.date } } else quickDays[h.id].orEmpty()
                             Mark(label(h), h.color, days.filter { it in start..end }.toSet())
                         }.filter { it.dates.isNotEmpty() }
                     }
@@ -494,7 +494,7 @@ fun AnnualScreen(nav: NavController, year: Int) {
     }
     val today = todayIn(s.place.timeZone)
     val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
-    val eventDays = remember(events, year) { events.flatMap { it.occurrences(LocalDate(year, 1, 1), LocalDate(year, 12, 31)) }.toSet() }
+    val eventDays = remember(events, year) { events.flatMap { e -> e.days(LocalDate(year, 1, 1), LocalDate(year, 12, 31)).map { it.date } }.toSet() }
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
             TopBar(f.num(year), onBack = { nav.back() }) {
@@ -588,7 +588,7 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
             YearMark.CYCLE -> cycle?.periods(first, last).orEmpty().flatMap { r ->
                 generateSequence(r.start) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it <= r.end }.toList()
             }.toSet()
-            YearMark.EVENTS -> events.flatMap { it.occurrences(first, last) }.toSet()
+            YearMark.EVENTS -> events.flatMap { e -> e.days(first, last).map { it.date } }.toSet()
         }
     }
     val (shade, onShade) = when (mode) {

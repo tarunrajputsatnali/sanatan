@@ -63,7 +63,7 @@ internal sealed class DayEntry(val date: LocalDate, val order: Int) {
     class Govt(date: LocalDate, val holiday: GazettedHolidays.Holiday) : DayEntry(date, 0)
     class Own(date: LocalDate, val name: String) : DayEntry(date, 1)
     class Occasion(val obs: Observance) : DayEntry(obs.date, 2)
-    class Mine(date: LocalDate, val event: PersonalEvent) : DayEntry(date, 3)
+    class Mine(date: LocalDate, val event: PersonalEvent, val day: Int = 1, val length: Int = 1) : DayEntry(date, 3)
     class Period(val range: CycleRange, val first: Boolean) : DayEntry(range.start, 4)
 }
 
@@ -152,6 +152,7 @@ private fun DayCard(nav: NavController, date: LocalDate, all: List<DayEntry>, to
                     is DayEntry.Mine -> {
                         val ev = e.event
                         val sub = listOfNotNull(
+                            if (e.length > 1) str.dayOfSpan(f.num(e.day), f.num(e.length)) else null,
                             if (ev.allDay) null else clock(ev.minutes, f),
                             str.repeatShort(ev.repeat).ifEmpty { null },
                             ev.notes.trim().lineSequence().firstOrNull()?.ifEmpty { null },

@@ -138,7 +138,7 @@ private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday:
     val onDay = myEvents.filter { it.occursOn(date) }
     if (onDay.isNotEmpty()) {
         SectionTitle(str.myEvents)
-        PersonalEventList(nav, onDay)
+        PersonalEventList(nav, onDay, date)
     }
 
     if (data.observances.isNotEmpty()) {

@@ -324,3 +324,28 @@ fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
+
+/**
+ * The app's date picker. The theme's text styles carry their own colour, which would override the picker's:
+ * the chosen day would be dark on blue, and days that cannot be picked would not look faded.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun AppDatePicker(state: androidx.compose.material3.DatePickerState) {
+    val t = androidx.compose.material3.MaterialTheme.typography
+    fun androidx.compose.ui.text.TextStyle.plain() = copy(color = androidx.compose.ui.graphics.Color.Unspecified)
+    androidx.compose.material3.MaterialTheme(typography = t.copy(
+        bodyLarge = t.bodyLarge.plain(), bodyMedium = t.bodyMedium.plain(), bodySmall = t.bodySmall.plain(),
+        labelLarge = t.labelLarge.plain(), labelMedium = t.labelMedium.plain(), titleSmall = t.titleSmall.plain(),
+    )) {
+        // MaterialTheme merges into the text style already in force, so its colour has to be cleared here as well.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.plain(),
+        ) {
+            androidx.compose.material3.DatePicker(state = state, colors = androidx.compose.material3.DatePickerDefaults.colors(
+                containerColor = Sanatan.Card, selectedDayContentColor = androidx.compose.ui.graphics.Color.White,
+                dayContentColor = Sanatan.Text, disabledDayContentColor = Sanatan.Muted.copy(alpha = 0.4f),
+            ))
+        }
+    }
+}

@@ -80,6 +80,7 @@ import org.sanatan.app.data.EventLead
 import org.sanatan.app.data.AlertStyle
 import org.sanatan.app.data.PersonalEvent
 import org.sanatan.app.notify.ReminderScheduler
+import org.sanatan.core.events.EventSpan
 import org.sanatan.core.events.Repeat
 import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.app
@@ -123,6 +124,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
     var name by rememberSaveable { mutableStateOf("") }
     var nameError by rememberSaveable { mutableStateOf(false) }
     var date by rememberSaveable(stateSaver = LocalDateSaver) { mutableStateOf(fallback) }
+    var endDate by rememberSaveable(stateSaver = LocalDateSaver) { mutableStateOf(fallback) }
     var repeat by rememberSaveable { mutableStateOf(Repeat.NEVER) }
     var notes by rememberSaveable { mutableStateOf("") }
     // Reminder (a notification) and alarm (rings): empty until the user picks Before / On the day / After.
@@ -144,7 +146,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
             existing = e
             if (!loaded) {
                 // Older events had one alert (a notification or an alarm); it opens as the matching field.
-                name = e.name; date = e.start; repeat = e.repeat; notes = e.notes
+                name = e.name; date = e.start; endDate = e.end; repeat = e.repeat; notes = e.notes
                 reminder = e.alertOf(AlertStyle.NOTIFY)?.let { it.copy(offset = it.offset.coerceIn(org.sanatan.core.events.AlertTime.OFFSETS)) }
                 alarm = e.alertOf(AlertStyle.REMIND)?.let { it.copy(offset = it.offset.coerceIn(org.sanatan.core.events.AlertTime.OFFSETS)) }
             }
@@ -153,6 +155,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
     }
 
     var picking by remember { mutableStateOf(false) }
+    var pickingEnd by remember { mutableStateOf(false) }
     var repeatOpen by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
@@ -167,6 +170,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
         val first = alarm ?: reminder!!
         val e = PersonalEvent(
             id = existing?.id ?: eventKey, name = name.trim(), date = date.toString(),
+            endDate = if (endDate > date) endDate.toString() else "",
             // The time of day was dropped from the form: older events keep theirs, new ones are all day.
             allDay = existing?.allDay ?: true, minutes = existing?.minutes ?: 0,
             repeat = repeat, notes = notes.trim(), remind = true,
@@ -206,9 +210,15 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                 )
 
                 Spacer(Modifier.height(12.dp))
+                fun full(d: LocalDate) = "${f.num(d.day)} ${str.monthsGregorian[d.month.number - 1]} ${f.num(d.year)}"
                 SCard {
-                    ValueRow(str.eventDate, "${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}") { picking = true }
+                    ValueRow(str.eventStarts, full(date)) { picking = true }
+                    Divider()
+                    ValueRow(str.eventEnds, full(endDate)) { pickingEnd = true }
                 }
+                val length = EventSpan.length(date, endDate)
+                if (length > 1) Text(str.days(f.num(length)) + " · " + f.range(date, endDate),
+                    style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
 
                 SectionTitle(str.eventAlert)
                 SCard(padding = 0.dp) {
@@ -279,12 +289,36 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
         DatePickerDialog(
             onDismissRequest = { picking = false },
             confirmButton = { TextButton(onClick = {
-                state.selectedDateMillis?.let { ms -> date = pickerDate(ms) }
+                state.selectedDateMillis?.let { ms ->
+                    val picked = pickerDate(ms)
+                    endDate = EventSpan.endAfterStartMoves(date, endDate, picked)
+                    date = picked
+                }
                 picking = false
             }) { Text(str.ok) } },
             dismissButton = { TextButton(onClick = { picking = false }) { Text(str.cancel) } },
             colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Sanatan.Card),
-        ) { DatePicker(state = state) }
+        ) { org.sanatan.app.ui.components.AppDatePicker(state) }
+    }
+
+    if (pickingEnd) {
+        // Days before the start cannot be picked.
+        val first = date.toPickerMillis()
+        val last = date.plus(DatePeriod(days = EventSpan.MAX_DAYS - 1)).toPickerMillis()
+        val state = rememberDatePickerState(initialSelectedDateMillis = endDate.toPickerMillis(),
+            selectableDates = object : androidx.compose.material3.SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis in first..last
+                override fun isSelectableYear(year: Int) = year in date.year..date.year + 1
+            })
+        DatePickerDialog(
+            onDismissRequest = { pickingEnd = false },
+            confirmButton = { TextButton(onClick = {
+                state.selectedDateMillis?.let { ms -> endDate = maxOf(date, pickerDate(ms)) }
+                pickingEnd = false
+            }) { Text(str.ok) } },
+            dismissButton = { TextButton(onClick = { pickingEnd = false }) { Text(str.cancel) } },
+            colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Sanatan.Card),
+        ) { org.sanatan.app.ui.components.AppDatePicker(state) }
     }
 
     if (confirmDelete) AlertDialog(
@@ -368,7 +402,7 @@ private fun ChoiceRow(label: String, selected: Boolean, trailing: String? = null
 
 /** A personal event as a row: used on Today and day screens. */
 @Composable
-fun PersonalEventList(nav: NavController, events: List<PersonalEvent>) {
+fun PersonalEventList(nav: NavController, events: List<PersonalEvent>, date: LocalDate) {
     val f = LocalFormat.current
     SCard(padding = 0.dp) {
         events.forEachIndexed { i, e ->
@@ -381,6 +415,9 @@ fun PersonalEventList(nav: NavController, events: List<PersonalEvent>) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(e.name, style = MaterialTheme.typography.titleSmall)
+                    val span = e.spanOn(date)
+                    if (span != null && span.length > 1) Text(f.str.dayOfSpan(f.num(span.day), f.num(span.length)) + " · " + f.range(span.start, span.end),
+                        style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700)
                     if (!e.allDay) Text(clock(e.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                     if (e.notes.isNotBlank()) Text(e.notes.trim(), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 2,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -403,8 +440,8 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
     val rows = remember(all, query, today) {
         val q = query.trim().lowercase()
         all.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.notes.lowercase().contains(q) }
-            .flatMap { e -> e.occurrences(from, to).map { e to it } }
-            .sortedWith(compareBy({ it.second }, { if (it.first.allDay) -1 else it.first.minutes }))
+            .flatMap { e -> e.days(from, to).map { e to it } }
+            .sortedWith(compareBy({ it.second.date }, { if (it.first.allDay) -1 else it.first.minutes }))
     }
     if (all.isEmpty()) {
         Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -418,7 +455,7 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
         }
         return
     }
-    val entries = rows.map { (e, d) -> DayEntry.Mine(d, e) }
+    val entries = rows.map { (e, d) -> DayEntry.Mine(d.date, e, d.day, d.length) }
     PlannerList(nav, entries, today, emptySet()) {
         item(key = "top") {
             // The Add button shows only in the empty state; the + in the bottom bar adds events otherwise.

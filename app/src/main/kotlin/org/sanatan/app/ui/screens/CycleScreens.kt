@@ -348,7 +348,7 @@ private fun PastDatePicker(initial: LocalDate, max: LocalDate, onDismiss: () -> 
         confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { onPick(pickerDate(it)) } ?: onDismiss() }) { Text(str.ok) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(str.cancel) } },
         colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Sanatan.Card),
-    ) { DatePicker(state = state) }
+    ) { org.sanatan.app.ui.components.AppDatePicker(state) }
 }
 
 /** Opened from the "did it start?" notification: log today, another day, or not yet. */
