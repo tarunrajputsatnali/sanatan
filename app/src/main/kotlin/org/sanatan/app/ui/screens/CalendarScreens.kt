@@ -187,89 +187,50 @@ fun CalendarScreen(nav: NavController) {
             // The selected day: big date and the Moon, tags for tithi, month and festivals, sun times, then actions.
             val specials = d?.observances.orEmpty().filter { it.recurring?.name != "PANCHAK" && !it.minor }
             HeroCard {
-                // With the year overview open the bar shrinks to the date; "Go to today" takes the place of the Moon.
-                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty(),
-                    trailing = if (yearView || otherMonth) ({
-                        // Two equal pills, same width, one filled and one outlined, centred against the date.
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                Modifier.width(150.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.95f))
-                                    .clickable {
-                                        direction = 1; year = today.year; month = today.month.number; selected = today.toString(); yearView = false
-                                    }.padding(horizontal = 10.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(Icons.Outlined.Today, null, tint = Color(0xFF1E3FAE), modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(f.str.goToday, style = MaterialTheme.typography.labelLarge, color = Color(0xFF1E3FAE), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                // One bar for every state: date with the day's Moon or sticker, the top tag with "+N", then two small buttons.
+                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty())
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !yearView,
+                    enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
+                    exit = androidx.compose.animation.shrinkVertically(Motion.medium(reduced)) + fadeOut(),
+                ) {
+                    Column(Modifier.padding(top = 10.dp)) {
+                        if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
+                            val DI = org.sanatan.app.ui.components.DetailIcons
+                            val items = buildList {
+                                for (o in specials) add(BarTag(o.title(f.lang), DI.category(o.category.name), true, null))
+                                for (e in selEvents) add(BarTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, false) { nav.go(Routes.editEvent(e.id)) })
+                                add(BarTag("${Names.paksha(d.day.paksha, f.lang)} ${Names.tithi(d.day.tithis.first().value, f.lang)}", DI.tithi, false, null))
+                                add(BarTag(f.hinduMonth(d.day), DI.month, false, null))
+                                if (selCycle != null) add(BarTag(f.str.cycleCalendarLine, Icons.Outlined.Female, false, null))
                             }
-                            Row(
-                                Modifier.width(150.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.16f))
-                                    .border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
-                                    .clickable { nav.go(Routes.day(sel)) }.padding(horizontal = 10.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(f.str.fullPanchang, style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                Spacer(Modifier.width(2.dp))
-                                Icon(Icons.Outlined.ChevronRight, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                            }
+                            CappedTags(items) { nav.go(Routes.day(sel)) }
                         }
-                    }) else if (sel != today) ({
-                        // Full bar, another day of this month selected: one pill takes the Moon's place.
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (sel != today) {
                         Row(
-                            Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.95f))
+                            Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.95f))
                                 .clickable { direction = 1; year = today.year; month = today.month.number; selected = today.toString(); yearView = false }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = 11.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Outlined.Today, null, tint = Color(0xFF1E3FAE), modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(f.str.goToday, style = MaterialTheme.typography.labelLarge, color = Color(0xFF1E3FAE), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Icon(Icons.Outlined.Today, null, tint = Color(0xFF1E3FAE), modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(f.str.goToday, style = MaterialTheme.typography.labelMedium, color = Color(0xFF1E3FAE), fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
-                    }) else null)
-                // Slim bar, but the selected day has a festival, vrat or event: the bar opens just enough for its tags.
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = (yearView || otherMonth) && (specials.isNotEmpty() || selEvents.isNotEmpty()),
-                    enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
-                    exit = androidx.compose.animation.shrinkVertically(Motion.medium(reduced)) + fadeOut(),
-                ) {
-                  Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp)) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.18f)))
-                    val DI = org.sanatan.app.ui.components.DetailIcons
-                    CappedTags(
-                        buildList {
-                            for (o in specials) add(BarTag(o.title(f.lang), DI.category(o.category.name), true, null))
-                            for (e in selEvents) add(BarTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, false) { nav.go(Routes.editEvent(e.id)) })
-                        },
-                        Modifier.padding(top = 12.dp),
-                    ) { nav.go(Routes.day(sel)) }
-                  }
-                }
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = !yearView && !otherMonth,
-                    enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
-                    exit = androidx.compose.animation.shrinkVertically(Motion.medium(reduced)) + fadeOut(),
-                ) {
-                  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
-                    // Only the top tag; the rest fold into "+N", which opens the full Panchang.
-                    val DI = org.sanatan.app.ui.components.DetailIcons
-                    val items = buildList {
-                        for (o in specials) add(BarTag(o.title(f.lang), DI.category(o.category.name), true, null))
-                        for (e in selEvents) add(BarTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, false) { nav.go(Routes.editEvent(e.id)) })
-                        add(BarTag("${Names.paksha(d.day.paksha, f.lang)} ${Names.tithi(d.day.tithis.first().value, f.lang)}", DI.tithi, false, null))
-                        add(BarTag(f.hinduMonth(d.day), DI.month, false, null))
-                        if (selCycle != null) add(BarTag(f.str.cycleCalendarLine, Icons.Outlined.Female, false, null))
                     }
-                    CappedTags(items) { nav.go(Routes.day(sel)) }
-                }
-                Box(Modifier.fillMaxWidth().padding(vertical = 2.dp).height(1.dp).background(Color.White.copy(alpha = 0.18f)))
-                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f, fill = true)) { if (d != null) HeroSunTimes(d.day) }
-                    PrimaryButton(f.str.fullPanchang, onClick = { nav.go(Routes.day(sel)) }, light = true)
-                }
-                  }
+                    Row(
+                        Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = if (sel != today) 0.16f else 0.95f))
+                            .then(if (sel != today) Modifier.border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(16.dp)) else Modifier)
+                            .clickable { nav.go(Routes.day(sel)) }.padding(horizontal = 11.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val c = if (sel != today) Color.White else Color(0xFF1E3FAE)
+                        Text(f.str.checkPanchang, style = MaterialTheme.typography.labelMedium, color = c, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Icon(Icons.Outlined.ChevronRight, null, tint = c, modifier = Modifier.size(16.dp))
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
