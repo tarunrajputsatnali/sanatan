@@ -293,7 +293,7 @@ fun CalendarScreen(nav: NavController) {
                     val marks = remember(quickDays, events, ym, shown, f.lang, dark) {
                         offered.filter { it in shown && it != Highlight.HOLIDAYS && it != Highlight.CYCLE && it != Highlight.FESTIVALS }.map { h ->
                             val days = if (h == Highlight.EVENTS) events.flatMap { it.occurrences(start, end) } else quickDays[h.id].orEmpty()
-                            Mark(label(h), h.color, h.shape, days.filter { it in start..end }.toSet())
+                            Mark(label(h), h.code(f.lang == org.sanatan.core.i18n.Lang.HI), h.color, days.filter { it in start..end }.toSet())
                         }.filter { it.dates.isNotEmpty() }
                     }
                     val dayMarks = remember(marks) {
@@ -341,7 +341,7 @@ private fun HighlightDialog(offered: List<Highlight>, shown: Set<Highlight>, lab
                         .toggleable(value = h in shown, role = androidx.compose.ui.semantics.Role.Checkbox) { onToggle(h) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MarkIcon(h.shape, h.color, 14.dp)
+                    LegendSwatch(h.color, h.code(f.lang == org.sanatan.core.i18n.Lang.HI))
                     Spacer(Modifier.width(12.dp))
                     Text(label(h), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     androidx.compose.material3.Checkbox(checked = h in shown, onCheckedChange = null)
@@ -351,6 +351,13 @@ private fun HighlightDialog(offered: List<Highlight>, shown: Set<Highlight>, lab
     )
 }
 
+/** The key for one kind of date: its word on its colour, or a plain block of the colour. */
+@Composable
+private fun LegendSwatch(color: Color, code: String) {
+    if (code.isEmpty()) Box(Modifier.size(width = 36.dp, height = 15.dp).clip(RoundedCornerShape(5.dp)).background(color))
+    else MarkBadge(code, color, Modifier.widthIn(min = 36.dp))
+}
+
 /** What the highlights mean, for the types that are on and present this month. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -358,11 +365,13 @@ private fun CalendarLegend(holidays: Boolean, cycle: Boolean, festivals: Boolean
     val f = LocalFormat.current
     // A tidy grid: equal columns, dot then label, left-aligned. Two columns when text is large.
     val cols = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 2 else 3
+    val hindi = f.lang == org.sanatan.core.i18n.Lang.HI
+    // Each entry: colour, the word shown on the dates (none for holidays and cycle), and the full name.
     val items = buildList {
-        if (holidays) add(Triple(MarkShape.SQUARE, Highlight.HOLIDAYS.color, f.str.holidayLegend))
-        if (cycle) add(Triple(MarkShape.SQUARE, Highlight.CYCLE.color, f.str.cycleChip))
-        for (m in marks) add(Triple(m.shape, m.color, m.label))
-        if (festivals) add(Triple(MarkShape.CIRCLE, Highlight.FESTIVALS.color, f.str.festivalOrVrat))
+        if (holidays) add(Triple(Highlight.HOLIDAYS.color, "", f.str.holidayLegend))
+        if (cycle) add(Triple(Highlight.CYCLE.color, "", f.str.cycleChip))
+        for (m in marks) add(Triple(m.color, m.code, m.label))
+        if (festivals) add(Triple(Highlight.FESTIVALS.color, Highlight.FESTIVALS.code(hindi), f.str.festivalOrVrat))
     }
     if (items.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(top = 10.dp, start = 8.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -372,9 +381,9 @@ private fun CalendarLegend(holidays: Boolean, cycle: Boolean, festivals: Boolean
                     val it = row.getOrNull(i)
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         if (it != null) {
-                            MarkIcon(it.first, it.second, 10.dp)
+                            LegendSwatch(it.first, it.second)
                             Spacer(Modifier.width(6.dp))
-                            Text(it.third, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, maxLines = 2)
+                            Text(it.third, style = MaterialTheme.typography.labelMedium, color = Sanatan.Text, maxLines = 2)
                         }
                     }
                 }
@@ -389,11 +398,13 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     val lead = cells.first().date.dayOfWeek.isoDayNumber % 7
     val slots: List<MonthCell?> = List(lead) { null } + cells
+    // Taller cells with large text, so the date and its words still fit.
+    val cellHeight = 58.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.3f)
     for (row in slots.chunked(7)) {
         Row(Modifier.fillMaxWidth()) {
             for (i in 0 until 7) {
                 val c = row.getOrNull(i)
-                Box(Modifier.weight(1f).height(56.dp).padding(1.dp)) {
+                Box(Modifier.weight(1f).height(cellHeight).padding(1.dp)) {
                     if (c != null) {
                         val isSel = c.date == selected
                         val isToday = c.date == today
@@ -421,25 +432,34 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                                 }
                                 .clickable(interactionSource = press, indication = androidx.compose.foundation.LocalIndication.current) { onPick(c.date) }
                                 .semantics { this.selected = isSel }
-                                .padding(top = 4.dp),
+                                .padding(top = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(f.num(c.date.day), fontSize = 17.sp, fontWeight = if (isSel || isToday) FontWeight.Bold else FontWeight.Medium,
                                 color = numColor, style = MaterialTheme.typography.bodyLarge)
+                            // A marked day shows its coloured words in place of the tithi; two fit, more fold into "+N".
+                            val own = marks[c.date].orEmpty()
+                            val words = own.map { it.code to it.color } +
+                                (if (festivals && c.hasObservance && own.none { m -> Highlight.entries.any { it.quick && it.color == m.color } })
+                                    listOf(Highlight.FESTIVALS.code(f.lang == org.sanatan.core.i18n.Lang.HI) to Highlight.FESTIVALS.color) else emptyList())
                             val t = c.tithi
                             val label = if (t == null) "" else when (t.number) {
                                 15 -> if (f.lang.name == "HI") "पूर्णिमा" else "Purn."
                                 30 -> if (f.lang.name == "HI") "अमा." else "Amav."
                                 else -> "${Names.pakshaShort(t.paksha, f.lang)} ${f.num(t.inPaksha)}"
                             }
-                            Text(label, fontSize = 10.sp, maxLines = 1,
+                            if (words.isEmpty()) Text(label, fontSize = 10.sp, maxLines = 1,
                                 color = if (isSel) Sanatan.OnHeroSoft else if (t?.inPaksha == 15) Sanatan.Blue600 else Sanatan.Muted,
                                 fontWeight = if (t?.inPaksha == 15) FontWeight.SemiBold else FontWeight.Normal, style = MaterialTheme.typography.labelSmall)
-                            Spacer(Modifier.height(2.dp))
-                            Row(Modifier.height(8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                val own = marks[c.date].orEmpty()
-                                for (m in own.take(3)) MarkIcon(m.shape, if (isSel) Color.White else m.color, 8.dp)
-                                if (festivals && c.hasObservance && own.size < 3) MarkIcon(MarkShape.CIRCLE, if (isSel) Color(0xFFE0ECFF) else Highlight.FESTIVALS.color, 5.dp)
+                            else {
+                                for ((code, color) in if (words.size > 2) words.take(1) else words) {
+                                    Spacer(Modifier.height(1.dp))
+                                    MarkBadge(code, color, Modifier.fillMaxWidth().padding(horizontal = 1.dp), outlined = isSel)
+                                }
+                                if (words.size > 2) {
+                                    Spacer(Modifier.height(1.dp))
+                                    MarkBadge("+" + f.num(words.size - 1), Sanatan.Border, Modifier.fillMaxWidth().padding(horizontal = 1.dp), outlined = isSel)
+                                }
                             }
                         }
                     }
