@@ -185,8 +185,11 @@ fun CalendarScreen(nav: NavController) {
             Spacer(Modifier.height(12.dp))
             val d = selData
             // The selected day: big date and the Moon, tags for tithi, month and festivals, sun times, then actions.
+            // The festival that gives the day its sticker goes first, so tag and sticker agree.
+            val dayMotif = org.sanatan.app.ui.components.FestivalArt.forDay(d?.observances.orEmpty().filter { !it.minor })
             val specials = d?.observances.orEmpty().filter { it.recurring?.name != "PANCHAK" && !it.minor }
-            HeroCard {
+                .sortedBy { if (dayMotif != null && org.sanatan.app.ui.components.FestivalArt.motif(it) == dayMotif) 0 else 1 }
+            HeroCard(ambient = org.sanatan.app.ui.components.FestivalArt.forDay(d?.observances.orEmpty().filter { !it.minor })) {
                 // One bar for every state: date with the day's Moon or sticker, the top tag with "+N", then two small buttons.
                 DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty())
                 androidx.compose.animation.AnimatedVisibility(

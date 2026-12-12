@@ -89,8 +89,12 @@ fun SCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding:
 }
 
 @Composable
-fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun HeroCard(modifier: Modifier = Modifier, ambient: Motif? = null, content: @Composable ColumnScope.() -> Unit) {
     val reduced = LocalReducedMotion.current
+    // Moving background on special days (snow, sparkles ...): a single loop value, read only while drawing.
+    val loop = if (ambient != null && ambient.hasAmbient() && !reduced)
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "ambient").animateFloat(0f, 1f,
+            infiniteRepeatable(androidx.compose.animation.core.tween(16000, easing = androidx.compose.animation.core.LinearEasing)), label = "t") else null
     val shape = RoundedCornerShape(24.dp)
     // A gentle spring-in the first time the card appears.
     val enter = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
@@ -130,6 +134,7 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
                 drawRect(Brush.radialGradient(listOf(Color(0xFFFBBF24).copy(alpha = 0.16f), Color.Transparent),
                     center = androidx.compose.ui.geometry.Offset(0f, size.height), radius = size.width * 0.55f))
             }
+            .drawBehind { if (loop != null && ambient != null) drawAmbient(ambient, loop.value) }
             .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.25f))), shape)
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

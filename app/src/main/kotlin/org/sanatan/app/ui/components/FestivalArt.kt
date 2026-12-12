@@ -50,8 +50,6 @@ object FestivalArt {
         "maha_navami" to Motif.DANDIYA, "kalabhairav_jayanti" to Motif.TRISHUL, "sawan_somwar" to Motif.TRISHUL,
         "shakambhari_purnima" to Motif.MOON, "guru_ravidas_jayanti" to Motif.MOON, "kabir_jayanti" to Motif.MOON,
         "ganga_saptami" to Motif.KALASH, "hariyali_amavasya" to Motif.LOTUS, "parshuram_jayanti" to Motif.BOW,
-        "army_day" to Motif.FLAG, "martyrs_day" to Motif.FLAG, "bhagat_singh_shaheed_diwas" to Motif.FLAG,
-        "kargil_vijay_diwas" to Motif.FLAG, "air_force_day" to Motif.FLAG, "navy_day" to Motif.FLAG, "vijay_diwas" to Motif.FLAG,
     )
     private val byRecurring = mapOf(
         "PURNIMA" to Motif.MOON, "PRADOSH" to Motif.TRISHUL, "MASIK_SHIVARATRI" to Motif.TRISHUL,
@@ -249,3 +247,56 @@ fun FestivalMotif(motif: Motif, size: Dp = 56.dp, modifier: Modifier = Modifier)
     }
 }
 
+
+/** Soft moving background for the blue bar on special days; drawn in code and cheap (about 16 shapes). */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAmbient(m: Motif, t: Float) {
+    val n = 16
+    fun frac(v: Float) = v - kotlin.math.floor(v)
+    val d = 1.dp.toPx()
+    for (i in 0 until n) {
+        val x0 = frac(i * 0.6180339f + 0.13f)
+        val y0 = frac(i * 0.7548776f + 0.31f)
+        val ph = frac(i * 0.3719f)
+        val k = if (i % 3 == 0) 2f else 1f
+        when (m) {
+            Motif.TREE -> { // snowflakes falling all over the bar
+                val y = frac(t * k + ph) * (size.height + 12 * d) - 6 * d
+                val x = x0 * size.width + sin((t * 2 + ph) * 2 * PI.toFloat()) * 7 * d
+                val r = (1.4f + (i % 3) * 0.7f) * d
+                drawCircle(Color.White.copy(alpha = 0.55f + 0.3f * ph), r, Offset(x, y))
+            }
+            Motif.DIYA, Motif.FIREWORKS, Motif.KALASH -> { // twinkling golden sparkles
+                val a = (sin((t * k + ph) * 2 * PI.toFloat()) + 1f) / 2f
+                val c = if (m == Motif.FIREWORKS) listOf(Color(0xFFFBBF24), Color(0xFFF472B6), Color(0xFF60A5FA), Color.White)[i % 4] else Color(0xFFFFE08A)
+                val r = (2.5f + (i % 3) * 1.5f) * d
+                val o = Offset(x0 * size.width, y0 * size.height)
+                drawLine(c.copy(alpha = a * 0.85f), Offset(o.x - r, o.y), Offset(o.x + r, o.y), 1.3f * d, StrokeCap.Round)
+                drawLine(c.copy(alpha = a * 0.85f), Offset(o.x, o.y - r), Offset(o.x, o.y + r), 1.3f * d, StrokeCap.Round)
+            }
+            Motif.COLOURS -> { // soft colour dots drifting up
+                val y = size.height - frac(t + ph) * (size.height + 20 * d) + 10 * d
+                val x = x0 * size.width + sin((t + ph) * 2 * PI.toFloat()) * 8 * d
+                val c = listOf(Color(0xFFF472B6), Color(0xFF34D399), Color(0xFFFBBF24), Color(0xFF60A5FA), Color(0xFFA78BFA))[i % 5]
+                drawCircle(c.copy(alpha = 0.38f), (3f + (i % 3) * 1.6f) * d, Offset(x, y))
+            }
+            Motif.KITE -> { // small kites rising and swaying
+                val y = size.height - frac(t + ph) * (size.height + 20 * d) + 10 * d
+                val x = x0 * size.width + sin((t + ph) * 2 * PI.toFloat()) * 10 * d
+                val c = listOf(Color(0xFFFBBF24), Color(0xFFF472B6), Color(0xFF34D399), Color.White)[i % 4]
+                val s = (3.5f + (i % 3)) * d
+                val p = Path().apply { moveTo(x, y - s * 1.3f); lineTo(x + s, y); lineTo(x, y + s * 1.3f); lineTo(x - s, y); close() }
+                drawPath(p, c.copy(alpha = 0.45f))
+            }
+            Motif.FIRE -> { // embers rising from the bottom
+                val f = frac(t * k + ph)
+                val y = size.height - f * size.height
+                val x = x0 * size.width + sin((t + ph) * 4 * PI.toFloat()) * 5 * d
+                drawCircle(Color(0xFFFFB347).copy(alpha = (1f - f) * 0.7f), (1.6f + (i % 2)) * d, Offset(x, y))
+            }
+            else -> {}
+        }
+    }
+}
+
+/** Which motifs get a moving background. */
+fun Motif.hasAmbient() = this == Motif.TREE || this == Motif.DIYA || this == Motif.FIREWORKS || this == Motif.COLOURS || this == Motif.KITE || this == Motif.FIRE
