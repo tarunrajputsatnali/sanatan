@@ -200,8 +200,9 @@ object ReminderScheduler {
         val whenText = when {
             daysTo == 0 -> if (hi) "आज" else "today"
             daysTo == 1 -> if (hi) "कल" else "tomorrow"
+            daysTo > 1 -> if (hi) "${f.num(daysTo)} दिन में" else "in ${f.num(daysTo)} days"
             daysTo == -1 -> if (hi) "कल था" else "was yesterday"
-            else -> if (hi) "${f.shortDate(o.date)} को" else "on ${f.shortDate(o.date)}"
+            else -> if (hi) "${f.num(-daysTo)} दिन पहले था" else "was ${f.num(-daysTo)} days ago"
         }
         val title = "$name $whenText"
         val body = StringBuilder()

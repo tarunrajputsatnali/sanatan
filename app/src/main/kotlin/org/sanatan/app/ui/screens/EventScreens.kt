@@ -360,7 +360,7 @@ private fun AlertField(
     style: AlertStyle, title: String, value: org.sanatan.app.data.EventAlert?, open: Boolean, onToggle: () -> Unit,
     onChange: (org.sanatan.app.data.EventAlert?) -> Unit, anchor: LocalDate, repeats: Boolean,
 ) {
-    // The date chosen before a time is: there is no alert until both are there.
+    // Before / On the day / After, chosen before the time is: there is no alert until the time is picked.
     var draft by rememberSaveable { mutableIntStateOf(0) }
     val f = LocalFormat.current
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
@@ -375,7 +375,7 @@ private fun AlertField(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
-            if (value != null) Text(alertDateLabel(anchor, value.offset, value.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700)
+            if (value != null) Text(alertWhenLabel(value.offset, value.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700)
         }
         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.ExpandMore, null, tint = Sanatan.Blue600,
             modifier = Modifier.graphicsLayer { rotationZ = angle })
@@ -384,10 +384,10 @@ private fun AlertField(
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
             Text(if (alarm) f.str.remindMeNote else f.str.notifyMeNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
             Spacer(Modifier.height(10.dp))
-            AlertDateTimePicker(anchor, value?.offset ?: draft, value?.minutes, repeats) { o, m ->
+            AlertWhenPicker(value?.offset ?: draft, value?.minutes, { o, m ->
                 draft = o
                 if (m != null) onChange(org.sanatan.app.data.EventAlert(o, m))
-            }
+            }, showLabel = false, passedFor = anchor.takeIf { !repeats })
             if (value != null) TextButton(onClick = { draft = 0; onChange(null) }, modifier = Modifier.padding(top = 4.dp)) { Text(f.str.clear, color = Sanatan.Sunday) }
         }
     }

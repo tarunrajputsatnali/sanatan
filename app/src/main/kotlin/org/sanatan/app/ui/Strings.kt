@@ -227,8 +227,8 @@ class Strings(val lang: Lang) {
     val cycleChip get() = s("Cycle", "चक्र")
     val cycleAsk get() = s("Track your menstrual cycle?", "क्या आप अपना मासिक चक्र ट्रैक करना चाहेंगी?")
     val cycleAskNote get() = s(
-        "See your expected period days on the calendar and get a quiet reminder on the date and time you choose. You can change this any time in Settings.",
-        "कैलेंडर पर अपेक्षित मासिक दिन देखें और अपनी चुनी तारीख़ और समय पर एक निजी रिमाइंडर पाएँ। इसे कभी भी सेटिंग्स में बदल सकते हैं।")
+        "See your expected period days on the calendar and get a quiet reminder before they start. You can change this any time in Settings.",
+        "कैलेंडर पर अपेक्षित मासिक दिन देखें और शुरू होने से पहले एक निजी रिमाइंडर पाएँ। इसे कभी भी सेटिंग्स में बदल सकते हैं।")
     val cycleYes get() = s("Yes, set it up", "हाँ, सेट करें")
     val cycleNo get() = s("No, thanks", "नहीं, धन्यवाद")
     val cyclePrivacy get() = s(
@@ -238,7 +238,7 @@ class Strings(val lang: Lang) {
     val cycleLength get() = s("Average cycle length", "औसत चक्र अवधि")
     val periodLength get() = s("Period length", "मासिक धर्म की अवधि")
     fun days(n: String) = s("$n days", "$n दिन")
-    val cycleRemind get() = s("Remind me", "याद दिलाएँ")
+    val cycleRemind get() = s("Remind me before it starts", "शुरू होने से पहले याद दिलाएँ")
     val cycleSetUp get() = s("Set up", "सेट करें")
     val cycleEdit get() = s("Edit details", "विवरण बदलें")
     val cycleTurnOff get() = s("Turn off", "बंद करें")
@@ -360,9 +360,15 @@ class Strings(val lang: Lang) {
     val notifyOn get() = s("Reminder on", "रिमाइंडर चालू")
     val notifyMeNote get() = s("Arrives quietly as a notification, like a message.", "संदेश की तरह एक सामान्य सूचना आएगी।")
     val remindMeNote get() = s("Rings like an alarm until you stop or snooze it.", "अलार्म की तरह बजेगा, जब तक आप बंद या स्नूज़ न करें।")
-    val alertDate get() = s("Date", "तारीख")
-    fun alertRepeats(d: String) = s("For $d. Repeats the same way each time.", "$d के लिए। हर बार इसी तरह दोहराएगा।")
-    fun alertRepeatsFor(name: String, d: String) = s("Shown for $name on $d. Each one repeats the same way from its own date.", "$d की $name के हिसाब से। हर एक अपनी तारीख़ से इसी तरह दोहराएगा।")
+    val alertBefore get() = s("Before", "पहले")
+    val alertOnDay get() = s("On the day", "उसी दिन")
+    val alertAfter get() = s("After", "बाद में")
+    val alertAt get() = s("At", "समय")
+    val alertWhen get() = s("When", "कब")
+    fun daysBefore(n: Int, num: String) = if (n == 1) s("1 day before", "1 दिन पहले").replace("1", num) else s("$num days before", "$num दिन पहले")
+    fun daysAfter(n: Int, num: String) = if (n == 1) s("1 day after", "1 दिन बाद").replace("1", num) else s("$num days after", "$num दिन बाद")
+    fun cycleAlertWhen(days: Int, num: String) = if (days == 0) s("On the expected day", "अपेक्षित दिन") else s("$num days before the expected day", "अपेक्षित दिन से $num दिन पहले")
+    fun cycleDaysBeforeUnit(n: Int) = if (n == 0) s("on the expected day", "अपेक्षित दिन पर") else s("days before", "दिन पहले")
     val alertTime get() = s("Time", "समय")
     val pickTime get() = s("Pick a time", "समय चुनें")
     val pickTimeNote get() = s("Pick a time to set it.", "लगाने के लिए समय चुनें।")
@@ -396,14 +402,14 @@ class Strings(val lang: Lang) {
     /** Title and one line each, in the order of the icons in the feature card. */
     val cycleFeatures: List<Pair<String, String>> get() = if (lang == Lang.HI) listOf(
         "कैलेंडर पर अपेक्षित तिथियाँ" to "अगला मासिक धर्म कब अपेक्षित है, हल्के रंग के दिनों में दिखता है।",
-        "हल्का रिमाइंडर" to "आपकी चुनी तारीख़ और समय पर एक निजी सूचना।",
+        "पहले से हल्का रिमाइंडर" to "कुछ दिन पहले एक निजी सूचना, चुने हुए समय पर।",
         "छोटा चेक-इन" to "शुरू हुआ या नहीं, सूचना में एक टैप से बताएँ।",
         "हर शुरुआत दर्ज करें" to "तारीख़ें सहेजें, अनुमान और सटीक होते जाते हैं।",
         "चक्र डैशबोर्ड" to "औसत, सबसे छोटा और सबसे लंबा चक्र, नियमित या बदलता, और हाल के चक्र।",
         "निजी और आपके हाथ में" to "सिर्फ़ इस फ़ोन पर, कभी साझा नहीं। निजी शब्दों में सूचनाएँ। कभी भी बंद करें।",
     ) else listOf(
         "Expected dates on your calendar" to "Softly marked days show when your next period is expected.",
-        "A gentle reminder" to "A discreet heads-up on the date and time you choose.",
+        "A gentle reminder before" to "A discreet heads-up a few days earlier, at the time you choose.",
         "Quick check-in" to "Tell us if it started with one tap on the notification.",
         "Log every start" to "Save the dates and the estimates keep getting better.",
         "Cycle dashboard" to "Average, shortest and longest cycle, regular or varying, and recent cycles.",
@@ -415,7 +421,7 @@ class Strings(val lang: Lang) {
     val cycleLengthsTitle get() = s("Your usual cycle", "आपका सामान्य चक्र")
     val cycleLengthsHint get() = s("We start with common values. Change them if yours differ.", "हम आम मान से शुरू करते हैं। अलग हों तो बदलें।")
     val daysUnit get() = s("days", "दिन")
-    val cycleRemindHint get() = s("A discreet heads-up on the date and time you pick.", "आपकी चुनी तारीख़ और समय पर एक निजी सूचना।")
+    val cycleRemindHint get() = s("A discreet heads-up before it is expected.", "अपेक्षित दिन से पहले एक निजी सूचना।")
     val cycleSummaryTitle get() = s("All set?", "सब ठीक है?")
     val cycleSummaryHint get() = s("Tap any line to change it.", "बदलने के लिए किसी भी पंक्ति पर टैप करें।")
     fun cycleAccuracyTitle(n: Int, unlocked: Boolean) = when {

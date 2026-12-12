@@ -156,8 +156,6 @@ fun RemindersScreen(nav: NavController) {
     val cycle = cycleState?.takeIf { s.cycleAllowed }
     var filter by rememberSaveable { mutableIntStateOf(0) } // 0 all, 1 reminders, 2 alarms
     var editing by remember { mutableStateOf<Reminder?>(null) }
-    // The festival day of the alert being edited; null for a switched-off alert.
-    var editingDay by remember { mutableStateOf<LocalDate?>(null) }
     var quickSheet by remember { mutableStateOf(false) }
     var qSel by remember { mutableStateOf(setOf<String>()) }
     var qRem by remember { mutableStateOf<QChoice>(QChoice.Keep) }
@@ -173,13 +171,6 @@ fun RemindersScreen(nav: NavController) {
         if (applied != null) { kotlinx.coroutines.delay(4000); applied = null; fresh = emptySet() }
     }
     val today = todayIn(s.place.timeZone)
-    // The next date of every festival, vrat and series: a new or switched-off alert is picked against it.
-    val nextDays by produceState<Map<String, LocalDate>>(emptyMap(), s.place, today) {
-        val years = listOf(today.year, today.year + 1).map { a.panchang.observances(s.place, it) }
-        value = org.sanatan.core.festival.mergeYears(*years.toTypedArray()).filter { it.date >= today }
-            .groupBy { it.id }.mapValues { (_, list) -> list.minOf { it.date } }
-    }
-
     val entries by produceState<List<Entry>?>(null, list, events, cycle, s.place, s.lang, today) {
         val now = Clock.System.now()
         val until = now + (LIST_DAYS * 24 * 60).minutes
@@ -300,7 +291,7 @@ fun RemindersScreen(nav: NavController) {
                     itemsIndexed(month, key = { _, day -> "d${day.key}" }) { i, day ->
                         AlertDayCard(day.key, day.value, fresh, Modifier.animateItem().riseIn(i)) { e ->
                             when {
-                                e.reminder != null -> { editingDay = e.occasion; editing = e.reminder }
+                                e.reminder != null -> editing = e.reminder
                                 e.event != null -> nav.go(Routes.editEvent(e.event.id))
                                 e.cycle -> editingCycle = true
                             }
@@ -311,7 +302,7 @@ fun RemindersScreen(nav: NavController) {
             if (off.isNotEmpty()) {
                 item(key = "offTitle") { SectionTitle(f.str.alertOff) }
                 items(off, key = { "off-" + it.key }) { r ->
-                    OffTile(r) { editingDay = null; editing = r }
+                    OffTile(r) { editing = r }
                 }
             }
         }
@@ -319,7 +310,7 @@ fun RemindersScreen(nav: NavController) {
 
     editing?.let { r ->
         AlertEditDialog(
-            title = if (f.lang == Lang.HI) r.nameHi else r.nameEn, style = r.style, offset = r.offset, minutes = r.minutes, anchor = editingDay ?: nextDays[r.targetId] ?: today,
+            title = if (f.lang == Lang.HI) r.nameHi else r.nameEn, style = r.style, offset = r.offset, minutes = r.minutes,
             onDismiss = { editing = null },
             onSave = { st, o, min ->
                 editing = null
@@ -332,14 +323,6 @@ fun RemindersScreen(nav: NavController) {
                 scope.launch { a.reminders.remove(r); ReminderScheduler.reschedule(ctx) }
             },
         )
-    }
-    // The soonest of the ticked series: the shared date is picked against it, and each repeats the same way.
-    val quickFirst = QUICK.filter { it.id in qSel }.mapNotNull { q -> nextDays[q.id]?.let { q to it } }.minByOrNull { it.second }
-    val quickAnchor = quickFirst?.second ?: today
-    // The date and time a series' alert comes next.
-    fun seriesLabel(r: Reminder): String {
-        val coming = entries?.firstOrNull { it.reminder?.key == r.key }
-        return alertDateLabel(coming?.occasion ?: nextDays[r.targetId] ?: today, r.offset, r.minutes, f)
     }
     // Quick add: tick any series, pick one shared reminder and/or alarm, press Apply once.
     if (quickSheet) androidx.compose.material3.ModalBottomSheet(
@@ -368,8 +351,8 @@ fun RemindersScreen(nav: NavController) {
                             Column(Modifier.weight(1f)) {
                                 Text(f.str.everyLabel(if (f.lang == Lang.HI) q.hi else q.en), style = MaterialTheme.typography.titleSmall)
                                 val parts = listOfNotNull(
-                                    rem?.let { it.offset * 1440 + it.minutes to f.str.reminderLabel + " " + seriesLabel(it) },
-                                    alm?.let { it.offset * 1440 + it.minutes to f.str.alarmLabel + " " + seriesLabel(it) })
+                                    rem?.let { it.offset * 1440 + it.minutes to f.str.reminderLabel + " " + alertWhenLabel(it.offset, it.minutes, f) },
+                                    alm?.let { it.offset * 1440 + it.minutes to f.str.alarmLabel + " " + alertWhenLabel(it.offset, it.minutes, f) })
                                     .sortedBy { it.first }.map { it.second } // whichever comes first is listed first
                                 Text(if (parts.isEmpty()) f.str.off else parts.joinToString("\n"), style = MaterialTheme.typography.bodySmall,
                                     color = Sanatan.Muted, maxLines = 2)
@@ -409,7 +392,7 @@ fun RemindersScreen(nav: NavController) {
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(if (style == AlertStyle.NOTIFY) f.str.reminderLabel else f.str.alarmLabel, style = MaterialTheme.typography.labelLarge)
-                                Text(when (ch) { is QChoice.On -> alertDateLabel(quickAnchor, ch.offset, ch.minutes, f); QChoice.Off -> f.str.off; QChoice.Keep -> f.str.noChange },
+                                Text(when (ch) { is QChoice.On -> alertWhenLabel(ch.offset, ch.minutes, f); QChoice.Off -> f.str.off; QChoice.Keep -> f.str.noChange },
                                     style = MaterialTheme.typography.bodySmall, color = if (set) Sanatan.Blue700 else Sanatan.Muted)
                             }
                         }
@@ -456,8 +439,7 @@ fun RemindersScreen(nav: NavController) {
     qDlg?.let { style ->
         val cur = (if (style == AlertStyle.NOTIFY) qRem else qAlm) as? QChoice.On
         AlertEditDialog(
-            title = f.str.quickForSelected(f.num(qSel.size)), style = style, offset = cur?.offset ?: 0, minutes = cur?.minutes, anchor = quickAnchor,
-            note = quickFirst?.takeIf { qSel.size > 1 }?.let { (q, d) -> f.str.alertRepeatsFor(if (f.lang == Lang.HI) q.hi else q.en, f.shortDate(d)) },
+            title = f.str.quickForSelected(f.num(qSel.size)), style = style, offset = cur?.offset ?: 0, minutes = cur?.minutes,
             onDismiss = { qDlg = null },
             onSave = { st, o, min ->
                 qDlg = null
@@ -469,11 +451,10 @@ fun RemindersScreen(nav: NavController) {
     }
     val c = cycle
     if (editingCycle && c != null) {
-        val cycleDay = entries?.firstOrNull { it.cycle }?.occasion
-            ?: c.periods(today, today.plus(DatePeriod(days = 400))).firstOrNull { it.start > today }?.start ?: today
         AlertEditDialog(
             title = f.str.cycleAlertName, style = c.remindStyle,
-            offset = if (c.remind) -c.remindDaysBefore else 0, minutes = c.remindMinutes.takeIf { c.remind }, anchor = cycleDay,
+            offset = if (c.remind) -c.remindDaysBefore else 0, minutes = c.remindMinutes.takeIf { c.remind },
+            allowAfter = false, maxDays = maxOf(7, c.remindDaysBefore),
             onDismiss = { editingCycle = false },
             onSave = { st, o, min ->
                 editingCycle = false
@@ -534,10 +515,10 @@ private fun AlertRow(e: Entry, highlight: Boolean, onClick: () -> Unit) {
                 Text(e.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (alarm) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            // The card already says the date, so the row needs only the time, and the occasion's day when it differs.
+            // The card says the date the alert comes; the row says how it relates to the day, the time, and that day when it differs.
             val about = if (e.recurring) listOfNotNull(e.repeatLabel, f.str.forDate(f.shortDate(e.occasion))).joinToString(" · ")
                 else if (e.offset != 0) f.str.forDate(f.shortDate(e.occasion)) else null
-            Text(clock(e.minutes, f), style = MaterialTheme.typography.bodySmall, color = if (alarm) Sanatan.Blue700 else Sanatan.Muted, maxLines = 1)
+            Text(alertWhenLabel(e.offset, e.minutes, f), style = MaterialTheme.typography.bodySmall, color = if (alarm) Sanatan.Blue700 else Sanatan.Muted, maxLines = 1)
             if (about != null) Text(about, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(8.dp))
@@ -576,7 +557,7 @@ private fun OffTile(r: Reminder, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(if (f.lang == Lang.HI) r.nameHi else r.nameEn, style = MaterialTheme.typography.titleSmall)
-            Text(clock(r.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+            Text(alertWhenLabel(r.offset, r.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
         }
         Text(f.str.turnOn, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700)
     }

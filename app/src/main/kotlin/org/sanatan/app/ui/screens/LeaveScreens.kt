@@ -126,7 +126,7 @@ fun SuggestedLeavesScreen(nav: NavController) {
     adding?.let { b ->
         AlertEditDialog(
             title = f.str.leaveEventName(dateList(b.leave, f)), style = AlertStyle.NOTIFY, offset = 0, minutes = null,
-            anchor = b.leave.first(), repeats = false, onDismiss = { adding = null },
+            passedFor = b.leave.first(), onDismiss = { adding = null },
             onSave = { st, off, min -> adding = null; addReminder(b, st, EventAlert(off, min)) },
         )
     }
