@@ -7,20 +7,20 @@ import kotlinx.datetime.LocalDate
 class Mark(val label: String, val color: Color, val dates: Set<LocalDate>)
 
 /**
- * Colours for the calendar marks. Each Quick Add item has its own; repeating personal events take one of a
- * second set. Green is kept for holidays.
+ * Colours for the calendar marks. Every kind of date has its own hue, not a shade of another one:
+ * green is holidays, blue is today and festivals, violet is the cycle, orange is personal events,
+ * and each Quick Add series takes one of the rest.
  */
 object MarkColors {
     private val quick = mapOf(
-        "ekadashi" to Color(0xFFDB2777), // pink: well away from the green of holidays
-        "purnima" to Color(0xFFF59E0B),
-        "amavasya" to Color(0xFF7C3AED),
-        "pradosh" to Color(0xFF8D6E63),
-        "sankashti" to Color(0xFFEA580C),
-        "masik_shivaratri" to Color(0xFF0891B2),
+        "ekadashi" to Color(0xFFDB2777), // pink
+        "purnima" to Color(0xFFEAB308), // yellow
+        "amavasya" to Color(0xFF6B7280), // grey
+        "pradosh" to Color(0xFF9A5B2B), // brown
+        "sankashti" to Color(0xFFDC2626), // red
+        "masik_shivaratri" to Color(0xFF06B6D4), // turquoise
     )
-    private val events = listOf(Color(0xFF4F46E5), Color(0xFF64748B), Color(0xFF92400E), Color(0xFFC026D3), Color(0xFF0369A1))
+    val events = Color(0xFFF97316) // orange
 
-    fun forQuick(id: String): Color = quick[id] ?: Color(0xFF64748B)
-    fun forEvent(id: String): Color = events[(id.hashCode() and 0x7fffffff) % events.size]
+    fun forQuick(id: String): Color = quick[id] ?: Color(0xFF6B7280)
 }

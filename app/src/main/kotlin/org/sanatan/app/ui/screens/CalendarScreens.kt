@@ -326,10 +326,9 @@ fun CalendarScreen(nav: NavController) {
                             generateSequence(r.start) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it <= r.end }.toList()
                         }?.toSet() ?: emptySet()
                     }
-                    // Quick Add series and repeating personal events: a colour each, only those with a day this month.
-                    val marks = remember(quickMarks, events, ym) {
-                        (quickMarks + events.filter { it.repeat != org.sanatan.core.events.Repeat.NEVER }
-                            .map { e -> Mark(e.name, MarkColors.forEvent(e.id), e.occurrences(start, end).toSet()) })
+                    // Quick Add series (a colour each) and personal events (one colour), only those with a day this month.
+                    val marks = remember(quickMarks, events, ym, f.lang) {
+                        (quickMarks + Mark(f.str.myEvents, MarkColors.events, events.flatMap { it.occurrences(start, end) }.toSet()))
                             .map { m -> Mark(m.label, m.color, m.dates.filter { it in start..end }.toSet()) }.filter { it.dates.isNotEmpty() }
                     }
                     val markColors = remember(marks) {
@@ -360,7 +359,7 @@ private fun plainMonth(year: Int, month: Int): List<MonthCell> =
     generateSequence(LocalDate(year, month, 1)) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it.month.number == month }
         .map { MonthCell(it, null, false) }.toList()
 
-/** What the coloured days mean: the pink cycle days, and each Quick Add series or repeating event with its colour. */
+/** What the coloured days mean: the cycle days, each Quick Add series and personal events. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun CalendarLegend(cycle: Boolean, marks: List<Mark>) {
@@ -369,7 +368,7 @@ private fun CalendarLegend(cycle: Boolean, marks: List<Mark>) {
     val cols = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 2 else 3
     val items = buildList {
         add(Sanatan.Holiday to f.str.holidayLegend)
-        if (cycle) add(CycleColors.RoseDay to f.str.cycleChip)
+        if (cycle) add(CycleColors.Rose to f.str.cycleChip)
         for (m in marks) add(m.color to m.label)
     }
     Column(Modifier.fillMaxWidth().padding(top = 10.dp, start = 8.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -414,8 +413,8 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                         Column(
                             Modifier.fillMaxSize().pressScale(press, 0.94f).clip(shape)
                                 .then(if (isToday) Modifier.background(Sanatan.Blue50.copy(alpha = 0.75f))
-                                    else if (c.date in cycleDays) Modifier.background(CycleColors.RoseDay)
-                                    else marks[c.date]?.let { Modifier.background(it.copy(alpha = 0.12f)) } ?: Modifier)
+                                    else if (c.date in cycleDays) Modifier.background(CycleColors.Rose.copy(alpha = if (Sanatan.dark) 0.30f else 0.18f))
+                                    else marks[c.date]?.let { Modifier.background(it.copy(alpha = 0.18f)) } ?: Modifier)
                                 .drawBehind {
                                     if (selA > 0f) {
                                         val k = 0.80f + 0.20f * selK
@@ -565,7 +564,7 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
     val (shade, onShade) = when (mode) {
         YearMark.HOLIDAYS -> HolidayGreen to Color.White
         YearMark.CYCLE -> (if (Sanatan.dark) Color(0xFF4B3A8A) else Color(0xFFD9C8F2)) to Sanatan.Text
-        YearMark.EVENTS -> Sanatan.Blue100 to Sanatan.Blue900
+        YearMark.EVENTS -> MarkColors.events to Color.White
     }
     Column(Modifier.fillMaxWidth()) {
         // "< 2027 >" on the left, the highlight choice on the right.
