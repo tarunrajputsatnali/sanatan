@@ -242,12 +242,12 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                         }
                     }
                 }
+                Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Lock, null, tint = Sanatan.Muted, modifier = Modifier.size(13.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(str.cyclePrivacy, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+                }
             }
-        }
-        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Lock, null, tint = Sanatan.Muted, modifier = Modifier.size(13.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(str.cyclePrivacy, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 34.dp), verticalAlignment = Alignment.CenterVertically) {
             if (step > 0) TextButton(onClick = { step-- }) { Text(str.back) }
