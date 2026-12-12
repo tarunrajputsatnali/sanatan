@@ -213,6 +213,18 @@ fun CalendarScreen(nav: NavController) {
                                 Icon(Icons.Outlined.ChevronRight, null, tint = Color.White, modifier = Modifier.size(18.dp))
                             }
                         }
+                    }) else if (sel != today) ({
+                        // Full bar, another day of this month selected: one pill takes the Moon's place.
+                        Row(
+                            Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.95f))
+                                .clickable { direction = 1; year = today.year; month = today.month.number; selected = today.toString(); yearView = false }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Outlined.Today, null, tint = Color(0xFF1E3FAE), modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(f.str.goToday, style = MaterialTheme.typography.labelLarge, color = Color(0xFF1E3FAE), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
                     }) else null)
                 // Slim bar, but the selected day has a festival, vrat or event: the bar opens just enough for its tags.
                 val specials = d?.observances.orEmpty().filter { it.recurring?.name != "PANCHAK" && !it.minor }
