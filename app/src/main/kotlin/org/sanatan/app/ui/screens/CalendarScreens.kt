@@ -360,32 +360,42 @@ private fun LegendSwatch(color: Color) {
 
 private val KeyShape = RoundedCornerShape(14.dp)
 
-/** The key, as four equal tags two by two: the three fixed highlights and then [picker]. Cycle only when set up. */
+/** The key, as four equal tags two by two, ending with [picker]. Today stands in for Cycle when that is not set up. */
 @Composable
 private fun CalendarKey(cycle: Boolean, picker: @Composable (Modifier) -> Unit) {
     val f = LocalFormat.current
     val tags: List<@Composable (Modifier) -> Unit> = buildList {
+        // Without Cycle, Today takes the first place, so the grid stays two by two.
+        if (!cycle) add { m -> KeyTag(f.str.today, m) { TodaySwatch() } }
         add { m -> KeyTag(Highlight.HOLIDAYS.color, f.str.holidayLegend, m) }
         if (cycle) add { m -> KeyTag(Highlight.CYCLE.color, f.str.cycleChip, m) }
         add { m -> KeyTag(Highlight.EVENTS.color, f.str.myEvents, m) }
         add(picker)
     }
     Column(Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (row in tags.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-            // A lone third tag (Cycle not set up) sits in the middle, the same width as the two above it.
-            if (row.size == 1) row[0](Modifier.fillMaxWidth(0.5f).padding(horizontal = 2.dp))
-            else for (tag in row) tag(Modifier.weight(1f))
+        for (row in tags.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (tag in row) tag(Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun KeyTag(color: Color, name: String, modifier: Modifier) {
+private fun KeyTag(color: Color, name: String, modifier: Modifier) = KeyTag(name, modifier) { LegendSwatch(color) }
+
+/** Today as it looks on the calendar: a light tint inside a light outline. */
+@Composable
+private fun TodaySwatch() {
+    val shape = RoundedCornerShape(7.dp)
+    Box(Modifier.size(22.dp).clip(shape).background(Sanatan.Blue50.copy(alpha = 0.75f)).border(1.5.dp, Sanatan.Blue400.copy(alpha = 0.55f), shape))
+}
+
+@Composable
+private fun KeyTag(name: String, modifier: Modifier, swatch: @Composable () -> Unit) {
     Row(
         modifier.clip(KeyShape).border(1.dp, Sanatan.Border, KeyShape).heightIn(min = 40.dp).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LegendSwatch(color)
+        swatch()
         Spacer(Modifier.width(6.dp))
         Text(name, style = MaterialTheme.typography.labelLarge, color = Sanatan.Text, maxLines = 2)
     }
