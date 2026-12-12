@@ -191,7 +191,7 @@ fun CalendarScreen(nav: NavController) {
                 .sortedBy { if (dayMotif != null && org.sanatan.app.ui.components.FestivalArt.motif(it) == dayMotif) 0 else 1 }
             HeroCard(ambient = org.sanatan.app.ui.components.ambientFor(dayMotif, d?.day?.tithis?.first()?.value?.number)) {
                 // One bar for every state: date with the day's Moon or sticker, the top tag with "+N", then two small buttons.
-                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty(), flagOnly = true)
+                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty())
                 androidx.compose.animation.AnimatedVisibility(
                     visible = !yearView,
                     enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
