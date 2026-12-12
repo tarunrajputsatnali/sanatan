@@ -145,7 +145,7 @@ fun FestivalsScreen(nav: NavController) {
                 picked = it; prefs.edit().putString("planner_view", it.joinToString(",")).apply()
             }
             if (filter == 2) { MyEventsList(nav, query, today); return@Column }
-            if (filter == 1 && cycleOn) { CycleList(nav, today); return@Column }
+            if (filter == 1 && cycleOn) { CycleEntry(nav); return@Column }
             if (filter == 3) {
                 CustomViewList(nav, list, picked, query, today, cycleOn, reminderIds)
                 return@Column
