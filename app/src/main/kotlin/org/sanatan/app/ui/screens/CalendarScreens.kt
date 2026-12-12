@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.animation.SizeTransform
@@ -142,17 +144,32 @@ fun CalendarScreen(nav: NavController) {
     val cycleState by a.cycle.settings.collectAsStateWithLifecycle(initialValue = null)
     val cycle = cycleState?.takeIf { s.cycleAllowed }
     val selCycle = remember(cycle, sel) { cycle?.periods(sel, sel)?.firstOrNull() }
-    // Quick Add series with an alert on (every Ekadashi, Purnima ...), marked in their own colours.
-    val reminders by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
-    val quickIds = remember(reminders) { reminders.filter { it.enabled }.map { it.targetId }.filter { id -> QUICK.any { it.id == id } }.toSet() }
-    val quickMarks by androidx.compose.runtime.produceState(emptyList<Mark>(), s.place, quickIds, year, month, f.lang) {
-        if (quickIds.isEmpty()) { value = emptyList(); return@produceState }
-        val years = setOf(year) + (if (month == 1) setOf(year - 1) else emptySet()) + (if (month == 12) setOf(year + 1) else emptySet())
-        val obs = years.flatMap { a.panchang.observances(s.place, it) }.filter { it.id in quickIds && !it.minor }.groupBy { it.id }
-        value = QUICK.filter { it.id in obs }.map { q ->
-            Mark(if (f.lang == org.sanatan.core.i18n.Lang.HI) q.hi else q.en, MarkColors.forQuick(q.id), obs.getValue(q.id).map { it.date }.toSet())
-        }
+    // What the month grid highlights: the user's own choice, kept on the phone.
+    val uiPrefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("ui_state", android.content.Context.MODE_PRIVATE)
+    var shown by remember {
+        mutableStateOf(uiPrefs.getStringSet("month_highlights", null)?.let { saved -> Highlight.entries.filter { it.name in saved }.toSet() } ?: Highlight.DEFAULT)
     }
+    var choosing by remember { mutableStateOf(false) }
+    val quickIds = shown.filter { it.quick }.map { it.id }.toSet()
+    val quickDays by androidx.compose.runtime.produceState(emptyMap<String, Set<LocalDate>>(), s.place, quickIds, year, month) {
+        if (quickIds.isEmpty()) { value = emptyMap(); return@produceState }
+        val years = setOf(year) + (if (month == 1) setOf(year - 1) else emptySet()) + (if (month == 12) setOf(year + 1) else emptySet())
+        val obs = years.flatMap { a.panchang.observances(s.place, it) }.filter { it.id in quickIds && !it.minor }
+        value = obs.groupBy { it.id }.mapValues { (_, list) -> list.map { it.date }.toSet() }
+    }
+    // Cycle can be chosen only when tracking is on.
+    val offered = Highlight.entries.filter { it != Highlight.CYCLE || cycle?.active == true }
+    fun label(h: Highlight) = when (h) {
+        Highlight.HOLIDAYS -> f.str.holidays
+        Highlight.EVENTS -> f.str.myEvents
+        Highlight.CYCLE -> f.str.cycleChip
+        Highlight.FESTIVALS -> f.str.festivalOrVrat
+        else -> QUICK.first { it.id == h.id }.let { if (f.lang == org.sanatan.core.i18n.Lang.HI) it.hi else it.en }
+    }
+    if (choosing) HighlightDialog(offered, shown, ::label, onToggle = { h ->
+        shown = if (h in shown) shown - h else shown + h
+        uiPrefs.edit().putStringSet("month_highlights", shown.map { it.name }.toSet()).apply()
+    }, onDismiss = { choosing = false })
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     var direction by remember { mutableIntStateOf(1) }
     // Looking at another month: same slim bar as the year overview.
@@ -320,30 +337,40 @@ fun CalendarScreen(nav: NavController) {
                     val list = monthCells[ym] ?: plain
                     val start = LocalDate(y, m, 1)
                     val end = start.plus(kotlinx.datetime.DatePeriod(months = 1)).minus(kotlinx.datetime.DatePeriod(days = 1))
-                    val eventDays = remember(events, ym) { events.flatMap { it.occurrences(start, end) }.toSet() }
                     val cycleDays = remember(cycle, ym) {
                         cycle?.periods(start, end)?.flatMap { r ->
                             generateSequence(r.start) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it <= r.end }.toList()
                         }?.toSet() ?: emptySet()
                     }
-                    // Quick Add series (a colour each) and personal events (one colour), only those with a day this month.
-                    val marks = remember(quickMarks, events, ym, f.lang) {
-                        (quickMarks + Mark(f.str.myEvents, MarkColors.events, events.flatMap { it.occurrences(start, end) }.toSet()))
-                            .map { m -> Mark(m.label, m.color, m.dates.filter { it in start..end }.toSet()) }.filter { it.dates.isNotEmpty() }
+                    val dark = Sanatan.dark
+                    val marks = remember(quickDays, events, ym, shown, f.lang, dark) {
+                        offered.filter { it in shown && it != Highlight.HOLIDAYS && it != Highlight.CYCLE && it != Highlight.FESTIVALS }.map { h ->
+                            val days = if (h == Highlight.EVENTS) events.flatMap { it.occurrences(start, end) } else quickDays[h.id].orEmpty()
+                            Mark(label(h), h.color, h.shape, days.filter { it in start..end }.toSet())
+                        }.filter { it.dates.isNotEmpty() }
                     }
-                    val markColors = remember(marks) {
-                        buildMap<LocalDate, Color> { for (m in marks) for (d in m.dates) putIfAbsent(d, m.color) }
+                    val dayMarks = remember(marks) {
+                        buildMap<LocalDate, List<Mark>> { for (m in marks) for (d in m.dates) put(d, get(d).orEmpty() + m) }
                     }
                     Column {
-                        MonthGrid(list.map { c -> if (c.date in eventDays) c.copy(hasObservance = true) else c }, today, sel, cycleDays, markColors, { s.isHoliday(it) }) { selected = it.toString() }
-                        CalendarLegend(cycleDays.isNotEmpty(), marks)
+                        MonthGrid(list, today, sel, if (Highlight.CYCLE in shown) cycleDays else emptySet(), dayMarks, Highlight.FESTIVALS in shown,
+                            { Highlight.HOLIDAYS in shown && s.isHoliday(it) }) { selected = it.toString() }
+                        CalendarLegend(Highlight.HOLIDAYS in shown, Highlight.CYCLE in shown && cycleDays.isNotEmpty(), Highlight.FESTIVALS in shown, marks)
                     }
                 }
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp, start = 8.dp, end = 8.dp).height(1.dp).background(Sanatan.Border))
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Dot(Sanatan.Blue400); Spacer(Modifier.width(6.dp))
-                        Text(f.str.festivalOrVrat, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+                    Box(Modifier.weight(1f)) {
+                        val pill = RoundedCornerShape(16.dp)
+                        Row(
+                            Modifier.clip(pill).border(1.dp, Sanatan.Blue400, pill).clickable(role = androidx.compose.ui.semantics.Role.Button) { choosing = true }
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Outlined.Tune, null, tint = Sanatan.Blue600, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(f.str.highlight, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, maxLines = 1)
+                        }
                     }
                     Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, textAlign = TextAlign.End)
                 }
@@ -359,18 +386,45 @@ private fun plainMonth(year: Int, month: Int): List<MonthCell> =
     generateSequence(LocalDate(year, month, 1)) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it.month.number == month }
         .map { MonthCell(it, null, false) }.toList()
 
-/** What the coloured days mean: the cycle days, each Quick Add series and personal events. */
+/** Tick what the month calendar should highlight; several can be on together. Changes apply at once. */
+@Composable
+private fun HighlightDialog(offered: List<Highlight>, shown: Set<Highlight>, label: (Highlight) -> String, onToggle: (Highlight) -> Unit, onDismiss: () -> Unit) {
+    val f = LocalFormat.current
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(f.str.done) } },
+        title = { Text(f.str.highlightTitle) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for (h in offered) Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .toggleable(value = h in shown, role = androidx.compose.ui.semantics.Role.Checkbox) { onToggle(h) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MarkIcon(h.shape, h.color, 14.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(label(h), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    androidx.compose.material3.Checkbox(checked = h in shown, onCheckedChange = null)
+                }
+            }
+        },
+    )
+}
+
+/** What the highlights mean, for the types that are on and present this month. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun CalendarLegend(cycle: Boolean, marks: List<Mark>) {
+private fun CalendarLegend(holidays: Boolean, cycle: Boolean, festivals: Boolean, marks: List<Mark>) {
     val f = LocalFormat.current
     // A tidy grid: equal columns, dot then label, left-aligned. Two columns when text is large.
     val cols = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 2 else 3
     val items = buildList {
-        add(Sanatan.Holiday to f.str.holidayLegend)
-        if (cycle) add(CycleColors.Rose to f.str.cycleChip)
-        for (m in marks) add(m.color to m.label)
+        if (holidays) add(Triple(MarkShape.SQUARE, Highlight.HOLIDAYS.color, f.str.holidayLegend))
+        if (cycle) add(Triple(MarkShape.SQUARE, Highlight.CYCLE.color, f.str.cycleChip))
+        for (m in marks) add(Triple(m.shape, m.color, m.label))
+        if (festivals) add(Triple(MarkShape.CIRCLE, Highlight.FESTIVALS.color, f.str.festivalOrVrat))
     }
+    if (items.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(top = 10.dp, start = 8.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (row in items.chunked(cols)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -378,9 +432,9 @@ private fun CalendarLegend(cycle: Boolean, marks: List<Mark>) {
                     val it = row.getOrNull(i)
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         if (it != null) {
-                            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(it.first))
+                            MarkIcon(it.first, it.second, 10.dp)
                             Spacer(Modifier.width(6.dp))
-                            Text(it.second, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, maxLines = 2)
+                            Text(it.third, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, maxLines = 2)
                         }
                     }
                 }
@@ -390,7 +444,7 @@ private fun CalendarLegend(cycle: Boolean, marks: List<Mark>) {
 }
 
 @Composable
-private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalDate, cycleDays: Set<LocalDate> = emptySet(), marks: Map<LocalDate, Color> = emptyMap(), isHoliday: (LocalDate) -> Boolean = { false }, onPick: (LocalDate) -> Unit) {
+private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalDate, cycleDays: Set<LocalDate> = emptySet(), marks: Map<LocalDate, List<Mark>> = emptyMap(), festivals: Boolean = false, isHoliday: (LocalDate) -> Boolean = { false }, onPick: (LocalDate) -> Unit) {
     val f = LocalFormat.current
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     val lead = cells.first().date.dayOfWeek.isoDayNumber % 7
@@ -413,8 +467,8 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                         Column(
                             Modifier.fillMaxSize().pressScale(press, 0.94f).clip(shape)
                                 .then(if (isToday) Modifier.background(Sanatan.Blue50.copy(alpha = 0.75f))
-                                    else if (c.date in cycleDays) Modifier.background(CycleColors.Rose.copy(alpha = if (Sanatan.dark) 0.30f else 0.18f))
-                                    else marks[c.date]?.let { Modifier.background(it.copy(alpha = 0.18f)) } ?: Modifier)
+                                    else if (c.date in cycleDays) Modifier.background(Highlight.CYCLE.color.copy(alpha = if (Sanatan.dark) 0.34f else 0.20f))
+                                    else Modifier)
                                 .drawBehind {
                                     if (selA > 0f) {
                                         val k = 0.80f + 0.20f * selK
@@ -442,8 +496,11 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                                 color = if (isSel) Sanatan.OnHeroSoft else if (t?.inPaksha == 15) Sanatan.Blue600 else Sanatan.Muted,
                                 fontWeight = if (t?.inPaksha == 15) FontWeight.SemiBold else FontWeight.Normal, style = MaterialTheme.typography.labelSmall)
                             Spacer(Modifier.height(2.dp))
-                            val mark = marks[c.date]
-                            Dot(if (c.hasObservance || mark != null) (if (isSel) Color(0xFFE0ECFF) else mark ?: Sanatan.Blue400) else Color.Transparent, 5.dp)
+                            Row(Modifier.height(8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                val own = marks[c.date].orEmpty()
+                                for (m in own.take(3)) MarkIcon(m.shape, if (isSel) Color.White else m.color, 8.dp)
+                                if (festivals && c.hasObservance && own.size < 3) MarkIcon(MarkShape.CIRCLE, if (isSel) Color(0xFFE0ECFF) else Highlight.FESTIVALS.color, 5.dp)
+                            }
                         }
                     }
                 }
@@ -564,7 +621,7 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
     val (shade, onShade) = when (mode) {
         YearMark.HOLIDAYS -> HolidayGreen to Color.White
         YearMark.CYCLE -> (if (Sanatan.dark) Color(0xFF4B3A8A) else Color(0xFFD9C8F2)) to Sanatan.Text
-        YearMark.EVENTS -> MarkColors.events to Color.White
+        YearMark.EVENTS -> Highlight.EVENTS.color to Color.White
     }
     Column(Modifier.fillMaxWidth()) {
         // "< 2027 >" on the left, the highlight choice on the right.
