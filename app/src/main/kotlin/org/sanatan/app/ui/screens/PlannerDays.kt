@@ -97,6 +97,9 @@ internal fun PlannerList(nav: NavController, entries: List<DayEntry>, today: Loc
         .groupBy { it.date }.entries.toList()
     LazyColumn(Modifier.fillMaxSize().softTopEdge(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + LocalBarSpace.current)) {
         top()
+        if (days.isEmpty()) item(key = "none") {
+            Text(f.str.nothingFound, style = MaterialTheme.typography.bodyMedium, color = org.sanatan.app.ui.theme.Sanatan.Muted, modifier = Modifier.padding(8.dp))
+        }
         for ((ym, month) in days.groupBy { it.key.year * 100 + it.key.month.number }) {
             item(key = "h$ym") {
                 Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,

@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import org.sanatan.app.ui.theme.softTopEdge
 import androidx.compose.material.icons.rounded.BeachAccess
 import androidx.compose.foundation.layout.imePadding
@@ -375,7 +377,7 @@ private fun WhenRow(icon: ImageVector, label: String, note: String, on: Boolean,
                 modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(Sanatan.Blue50)
                     .clickable(onClick = onPick).padding(horizontal = 10.dp, vertical = 4.dp))
         }
-        Switch(checked = on, onCheckedChange = onToggle, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
+        Switch(checked = on, onCheckedChange = onToggle, modifier = Modifier.semantics { contentDescription = label }, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
     }
 }
 
@@ -401,7 +403,7 @@ internal fun ToggleRow(icon: ImageVector, label: String, value: Boolean, onChang
         IconBadge(icon)
         Spacer(Modifier.width(12.dp))
         Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(end = 12.dp))
-        Switch(checked = value, onCheckedChange = onChange, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
+        Switch(checked = value, onCheckedChange = onChange, modifier = Modifier.semantics { contentDescription = label }, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
     }
 }
 

@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import org.sanatan.app.ui.theme.softTopEdge
 import androidx.compose.ui.draw.alpha
 import org.sanatan.app.ui.components.SoftButton
@@ -203,7 +205,7 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                         BigCard {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(if (remind) str.permOn else str.cycleOffSummary, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                                Switch(remind, { remind = it }, colors = SwitchDefaults.colors(checkedTrackColor = CycleColors.Rose))
+                                Switch(remind, { remind = it }, modifier = Modifier.semantics { contentDescription = str.cycleRemind }, colors = SwitchDefaults.colors(checkedTrackColor = CycleColors.Rose))
                             }
                             if (remind) {
                                 Spacer(Modifier.height(16.dp))

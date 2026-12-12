@@ -45,8 +45,7 @@ object VersionGate {
     /** Applies the cached config, so a known-too-old install is blocked even before the network answers. */
     fun init(context: Context) {
         installed = runCatching {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
+            androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0)).toInt()
         }.getOrDefault(Int.MAX_VALUE)
         val cached = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CONFIG, null) ?: return
         parse(cached)?.let { apply(it) }

@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import org.sanatan.app.ui.theme.softTopEdge
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -257,7 +259,7 @@ private fun DayOffRow(icon: ImageVector, colour: Color, label: String, value: Bo
         HolidayBadge(icon, colour)
         Spacer(Modifier.width(12.dp))
         Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(end = 12.dp))
-        Switch(checked = value, onCheckedChange = onChange, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
+        Switch(checked = value, onCheckedChange = onChange, modifier = Modifier.semantics { contentDescription = label }, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
     }
 }
 
@@ -283,7 +285,7 @@ private fun HolidayEditor(old: CustomHoliday?, today: LocalDate, onDismiss: () -
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(f.str.repeatYearly, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Switch(checked = yearly, onCheckedChange = { yearly = it }, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
+                    Switch(checked = yearly, onCheckedChange = { yearly = it }, modifier = Modifier.semantics { contentDescription = f.str.repeatYearly }, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
                 }
             }
         },

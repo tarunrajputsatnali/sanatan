@@ -44,6 +44,7 @@ android {
         // -Puitest builds a separate ".preview" copy for the UI test, so it never touches the real app's data.
         debug { if (project.hasProperty("uitest")) applicationIdSuffix = ".preview" }
         release {
+            if (project.hasProperty("uitest")) applicationIdSuffix = ".preview"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
