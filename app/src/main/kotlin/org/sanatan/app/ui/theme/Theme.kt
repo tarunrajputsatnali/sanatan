@@ -59,7 +59,7 @@ object Sanatan {
     /** Red used for warnings and delete actions. */
     val Sunday get() = c(0xFFB42318, 0xFFFF8A80)
     /** Sundays, chosen Saturdays and government holidays. */
-    val Holiday get() = c(0xFF157A41, 0xFF6DD79A)
+    val Holiday get() = c(0xFF2563EB, 0xFF60A5FA)
     val Warn get() = c(0xFFB45309, 0xFFFBBF24)
     val Good get() = c(0xFF047857, 0xFF4ADE9C)
     /** Soft text on the blue hero card (the hero stays blue in both modes). */

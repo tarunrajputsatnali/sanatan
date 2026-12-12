@@ -417,7 +417,7 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                         val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         Column(
                             Modifier.fillMaxSize().pressScale(press, 0.94f).clip(shape)
-                                .then(if (isToday) Modifier.background(Sanatan.Blue50.copy(alpha = 0.75f))
+                                .then(if (isToday) Modifier.background(Sanatan.Blue50.copy(alpha = 0.75f)).border(2.dp, Sanatan.Text.copy(alpha = 0.75f), shape)
                                     else if (c.date in cycleDays) Modifier.background(Highlight.CYCLE.color.copy(alpha = if (Sanatan.dark) 0.34f else 0.20f))
                                     else Modifier)
                                 .drawBehind {
@@ -435,7 +435,7 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                                 .padding(top = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(f.num(c.date.day), fontSize = 17.sp, fontWeight = if (isSel || isToday) FontWeight.Bold else FontWeight.Medium,
+                            Text(f.num(c.date.day), fontSize = 17.sp, fontWeight = if (isSel || isToday || isHoliday(c.date)) FontWeight.Bold else FontWeight.Medium,
                                 color = numColor, style = MaterialTheme.typography.bodyLarge)
                             // A marked day shows its coloured words in place of the tithi; two fit, more fold into "+N".
                             val own = marks[c.date].orEmpty()
@@ -449,7 +449,7 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                                 else -> "${Names.pakshaShort(t.paksha, f.lang)} ${f.num(t.inPaksha)}"
                             }
                             if (words.isEmpty()) Text(label, fontSize = 10.sp, maxLines = 1,
-                                color = if (isSel) Sanatan.OnHeroSoft else if (t?.inPaksha == 15) Sanatan.Blue600 else Sanatan.Muted,
+                                color = if (isSel) Sanatan.OnHeroSoft else if (t?.inPaksha == 15) Sanatan.Text else Sanatan.Muted,
                                 fontWeight = if (t?.inPaksha == 15) FontWeight.SemiBold else FontWeight.Normal, style = MaterialTheme.typography.labelSmall)
                             else {
                                 for ((code, color) in if (words.size > 2) words.take(1) else words) {
@@ -539,7 +539,7 @@ fun AnnualScreen(nav: NavController, year: Int) {
     }
 }
 
-private val HolidayGreen = Color(0xFF1E8E4E) // fill behind a white number in the year view
+private val HolidayBlue = Color(0xFF2563EB) // fill behind a white number in the year view
 
 /** What the year view shades. One at a time; the last choice is remembered on the phone. */
 private enum class YearMark { HOLIDAYS, CYCLE, EVENTS }
@@ -579,7 +579,7 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
         }
     }
     val (shade, onShade) = when (mode) {
-        YearMark.HOLIDAYS -> HolidayGreen to Color.White
+        YearMark.HOLIDAYS -> HolidayBlue to Color.White
         YearMark.CYCLE -> (if (Sanatan.dark) Color(0xFF4B3A8A) else Color(0xFFD9C8F2)) to Sanatan.Text
         YearMark.EVENTS -> Highlight.EVENTS.color to Color.White
     }
@@ -668,12 +668,12 @@ private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: Loca
                             // Sized from the cell's height (the shorter side) so circles on neighbouring days and weeks never touch.
                             Modifier.heightIn(max = 22.dp).fillMaxHeight(0.86f).aspectRatio(1f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(50))
                                 .then(if (isMarked) Modifier.background(markBg) else Modifier)
-                                .then(if (d == today) Modifier.background(Sanatan.Blue600) else Modifier)
+                                .then(if (d == today) Modifier.border(1.5.dp, Sanatan.Text, RoundedCornerShape(50)) else Modifier)
                                 .clickable { onPick(d) },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(f.num(d.day), fontSize = fontSp.sp, style = MaterialTheme.typography.labelSmall,
-                                color = if (d == today) Color.White else if (isMarked) markText else Sanatan.Text)
+                                color = if (isMarked) markText else Sanatan.Text)
                         }
                     }
                 }

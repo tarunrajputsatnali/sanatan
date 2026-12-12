@@ -30,10 +30,10 @@ class Mark(val label: String, val code: String, val color: Color, val dates: Set
  * shape alone. [quick] types are the Quick Add series.
  */
 enum class Highlight(private val light: Long, private val dark: Long, private val en: String, private val hi: String, val quick: Boolean = false) {
-    HOLIDAYS(0xFF15803D, 0xFF6DD79A, "", ""),
+    HOLIDAYS(0xFF2563EB, 0xFF60A5FA, "", ""),
     EVENTS(0xFFF97316, 0xFFFB8C32, "Event", "इवेंट"),
     CYCLE(0xFF7C4DCB, 0xFFB794F4, "", ""),
-    FESTIVALS(0xFF3B82F6, 0xFF60A5FA, "Fest", "पर्व"),
+    FESTIVALS(0xFF15803D, 0xFF6DD79A, "Fest", "पर्व"),
     EKADASHI(0xFFE0218A, 0xFFFF5CB8, "Ekad.", "एका.", true),
     PURNIMA(0xFFEAB308, 0xFFFFD60A, "Purn.", "पूर्णि.", true),
     AMAVASYA(0xFF111827, 0xFFF3F4F6, "Amav.", "अमा.", true),
