@@ -162,12 +162,12 @@ class Strings(val lang: Lang) {
     val addEvent get() = s("+ Add Event", "+ इवेंट जोड़ें")
     val newEvent get() = s("New event", "नया इवेंट")
     val editEvent get() = s("Edit event", "इवेंट बदलें")
-    val myEvents get() = s("My events", "मेरे इवेंट")
+    val myEvents get() = s("My Events", "मेरे इवेंट")
     val eventName get() = s("Enter Event Name", "इवेंट का नाम लिखें") // Hindi to be reviewed
     val eventNameHint get() = s("Birthday, anniversary, wedding ...", "जन्मदिन, सालगिरह, शादी ...")
     val eventNameMissing get() = s("Please enter a name", "कृपया नाम लिखें")
     val eventNotes get() = s("Notes (optional):", "नोट्स (वैकल्पिक):")
-    val myEventAlarms get() = s("Alarms for my events", "मेरे इवेंट के अलार्म")
+    val myEventAlarms get() = s("Alarms for My Events", "मेरे इवेंट के अलार्म")
     val noEventAlarms get() = s("None of your events has an alarm. Open an event to add one.", "किसी इवेंट में अलार्म नहीं है। अलार्म जोड़ने के लिए इवेंट खोलें।")
     val rings get() = s("Rings", "बजेगा")
     val eventOn get() = s("Event on", "इवेंट")
@@ -384,7 +384,7 @@ class Strings(val lang: Lang) {
     val eventAlert get() = s("Reminder & Alarm:", "रिमाइंडर और अलार्म:")
     val alertFor get() = s("Alert for", "किसके लिए")
     val festivalLabel get() = s("Festival or vrat", "त्योहार या व्रत")
-    val eventLabel get() = s("My event", "मेरा इवेंट")
+    val eventLabel get() = s("My Event", "मेरा इवेंट")
     val tapToChange get() = s("Tap to change", "बदलने के लिए टैप करें")
 
     // Cycle feature for women (onboarding, setup, dashboard).

@@ -371,9 +371,10 @@ private fun CalendarKey(cycle: Boolean, picker: @Composable (Modifier) -> Unit) 
         add(picker)
     }
     Column(Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (row in tags.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (tag in row) tag(Modifier.weight(1f))
-            if (row.size == 1) Spacer(Modifier.weight(1f))
+        for (row in tags.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            // A lone third tag (Cycle not set up) sits in the middle, the same width as the two above it.
+            if (row.size == 1) row[0](Modifier.fillMaxWidth(0.5f).padding(horizontal = 2.dp))
+            else for (tag in row) tag(Modifier.weight(1f))
         }
     }
 }
