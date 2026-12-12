@@ -1,5 +1,8 @@
 package org.sanatan.app.ui.theme
 
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -155,29 +158,9 @@ fun androidx.compose.ui.Modifier.glass(shape: androidx.compose.ui.graphics.Shape
  * Light enough that the date numbers stay crisp.
  */
 fun androidx.compose.ui.Modifier.glassPanel(shape: androidx.compose.foundation.shape.RoundedCornerShape): androidx.compose.ui.Modifier = this
-    // The shadow is painted only OUTSIDE the card. A normal elevation shadow also shows through the
+    // The glow is painted only OUTSIDE the card. A normal elevation shadow also shows through the
     // see-through fill, which looked like a second box inside the card.
-    .drawWithCache {
-        val r = shape.topStart.toPx(size, this)
-        val outline = androidx.compose.ui.graphics.Path().apply {
-            addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(r)))
-        }
-        val base = if (Sanatan.dark) 0.04f else 0.08f
-        val n = 18; val step = 22.dp.toPx() / n; val lift = 8.dp.toPx()
-        onDrawBehind {
-            // Many thin rings with a squared falloff: a smooth fade with no visible steps. Cached, so cheap while resizing.
-            clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
-                for (i in 1..n) {
-                    val grow = i * step
-                    drawRoundRect(
-                        Color(0xFF1E3A8A).copy(alpha = base * 0.4f * (1f - i / (n + 1f)).let { it * it }),
-                        topLeft = Offset(-grow, -grow + lift), size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),
-                    )
-                }
-            }
-        }
-    }
+    .softGlow({ if (Sanatan.dark) Color(0x2E3B82F6) else Color(0x663B72E0) })
     .background(
         Brush.verticalGradient(
             if (Sanatan.dark) listOf(Color(0xFF26355A).copy(alpha = 0.66f), Color(0xFF16213C).copy(alpha = 0.54f), Color(0xFF1A2745).copy(alpha = 0.60f))
@@ -193,3 +176,25 @@ fun androidx.compose.ui.Modifier.glassPanel(shape: androidx.compose.foundation.s
         )
     }
     .border(1.2.dp, Sanatan.GlassEdge, shape)
+
+/**
+ * A soft, truly blurred glow painted only outside a rounded card, so there are no rings or edges.
+ * The blur needs Android 9 (hardware blur); older phones simply show no glow.
+ */
+fun androidx.compose.ui.Modifier.softGlow(color: () -> Color, corner: androidx.compose.ui.unit.Dp = 24.dp): androidx.compose.ui.Modifier =
+    this.drawWithCache {
+        val r = corner.toPx()
+        val outline = androidx.compose.ui.graphics.Path().apply {
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(r)))
+        }
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color().toArgb()
+            if (android.os.Build.VERSION.SDK_INT >= 28) maskFilter = android.graphics.BlurMaskFilter(30.dp.toPx(), android.graphics.BlurMaskFilter.Blur.NORMAL)
+        }
+        val grow = 4.dp.toPx(); val lift = 6.dp.toPx()
+        onDrawBehind {
+            if (android.os.Build.VERSION.SDK_INT >= 28) clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
+                drawIntoCanvas { it.nativeCanvas.drawRoundRect(-grow, -grow + lift, size.width + grow, size.height + grow + lift, r + grow, r + grow, paint) }
+            }
+        }
+    }

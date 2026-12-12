@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.components
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -176,7 +177,13 @@ private fun DrawScope.arrow(c: Color, up: Boolean, x: Float, top: Float, bottom:
 @Composable
 fun MoonPhase(tithi: Int, size: Dp, modifier: Modifier = Modifier) {
     val label = org.sanatan.app.ui.LocalFormat.current.str.let { if (tithi == 30) it.moonNew else if (tithi == 15) it.moonFull else null }
-    Canvas(modifier.size(size).then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)) {
+    val time = stickerClock(true)
+    val breathe = Modifier.graphicsLayer {
+        val k = time?.let { kotlin.math.sin(it.value * 2 * PI).toFloat() } ?: 0f
+        scaleX = 1f + 0.05f * k; scaleY = 1f + 0.05f * k
+    }
+    Canvas(modifier.size(size).then(breathe).then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)) {
+        val pulse = time?.let { 1f + 0.6f * kotlin.math.sin(it.value * 2 * PI).toFloat() } ?: 1f
         val w = this.size.width
         val c = Offset(w / 2f, w / 2f)
         val r = w / 2f * 0.84f
@@ -184,8 +191,8 @@ fun MoonPhase(tithi: Int, size: Dp, modifier: Modifier = Modifier) {
         val illum = ((1 - cos(2 * PI * phase)) / 2).toFloat() // 0..1
         val waxing = phase < 0.5
         // Glow, stronger as the Moon fills.
-        if (illum > 0.08f) drawCircle(
-            Brush.radialGradient(listOf(Color(0xFFFFF4CC).copy(alpha = 0.45f * illum), Color.Transparent), c, w / 2f), w / 2f, c,
+        if (illum >= 0.03f) drawCircle(
+            Brush.radialGradient(listOf(Color(0xFFFFF4CC).copy(alpha = (0.45f * illum * pulse + 0.06f * (pulse - 0.4f)).coerceIn(0f, 1f)), Color.Transparent), c, w / 2f), w / 2f, c,
         )
         // Only the lit part is drawn, as the Moon looks in the sky. Tilted: the waxing Moon (evening, western sky)
         // is lit from lower right, the waning Moon (morning, eastern sky) from lower left.

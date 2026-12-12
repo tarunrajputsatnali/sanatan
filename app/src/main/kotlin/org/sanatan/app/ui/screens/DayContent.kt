@@ -365,7 +365,7 @@ fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: Li
         else if (androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f) {
             // flagOnly (Calendar tab): no Moon, and a fixed emblem only for national days.
             if (flagOnly) { if (motif == org.sanatan.app.ui.components.Motif.FLAG) org.sanatan.app.ui.components.FestivalMotif(motif, 60.dp) }
-            else if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 60.dp)
+            else if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 60.dp, animated = true)
             else if (tithi != null) MoonPhase(tithi, 60.dp)
         }
     }
@@ -373,9 +373,9 @@ fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: Li
 
 /** A small rounded tag on the blue card, for one piece of text (tithi, month, festival). */
 @Composable
-fun HeroTag(text: String, icon: ImageVector? = null, strong: Boolean = false, compact: Boolean = false, onClick: (() -> Unit)? = null) {
+fun HeroTag(text: String, icon: ImageVector? = null, strong: Boolean = false, compact: Boolean = false, onClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     Row(
-        Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = if (strong) 0.95f else 0.16f))
+        modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = if (strong) 0.95f else 0.16f))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = if (compact) 1.dp else 5.dp),
         verticalAlignment = Alignment.CenterVertically,

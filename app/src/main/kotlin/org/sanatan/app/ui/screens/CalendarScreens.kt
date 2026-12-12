@@ -192,9 +192,7 @@ fun CalendarScreen(nav: NavController) {
             HeroCard(ambient = org.sanatan.app.ui.components.ambientFor(dayMotif, d?.day?.tithis?.first()?.value?.number)) {
                 // One bar for every state: date with the day's Moon or sticker, the top tag with "+N", then two small buttons.
                 DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty())
-                // Tags and "Go to today" on the left; "Check Panchang" on the right, directly below the sticker.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-                  Column(Modifier.weight(1f)) {
+                // Tags across the bar; below them "Go to today" on the left and "Check Panchang" on the right, under the sticker.
                     androidx.compose.animation.AnimatedVisibility(
                         visible = !yearView,
                         enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
@@ -214,7 +212,8 @@ fun CalendarScreen(nav: NavController) {
                             }
                         }
                     }
-                    if (sel != today) Box(Modifier.padding(top = 8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                  if (sel != today) {
                         Row(
                             Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.95f))
                                 .clickable { direction = 1; year = today.year; month = today.month.number; selected = today.toString(); yearView = false }
@@ -225,8 +224,8 @@ fun CalendarScreen(nav: NavController) {
                             Spacer(Modifier.width(5.dp))
                             Text(f.str.goToday, style = MaterialTheme.typography.labelMedium, color = Color(0xFF1E3FAE), fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
-                    }
                   }
+                  Spacer(Modifier.weight(1f))
                     Row(
                         Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = if (sel != today) 0.16f else 0.95f))
                             .then(if (sel != today) Modifier.border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(16.dp)) else Modifier)
@@ -562,10 +561,10 @@ private class BarTag(val text: String, val icon: androidx.compose.ui.graphics.ve
 private fun CappedTags(items: List<BarTag>, modifier: Modifier = Modifier, max: Int = 1, onMore: () -> Unit) {
     val f = LocalFormat.current
     val extra = items.size - max
-    // Two tags keep room for "+N" without it wrapping alone onto a third line.
     val shown = if (extra > 0) items.take(max) else items
-    androidx.compose.foundation.layout.FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (i in shown) HeroTag(i.text, i.icon, strong = i.strong, onClick = i.onClick)
+    // Always one line: the tag's text is cut with "..." when needed, and "+N" keeps its place beside it.
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        for (i in shown) HeroTag(i.text, i.icon, strong = i.strong, onClick = i.onClick, modifier = Modifier.weight(1f, fill = false))
         if (extra > 0) HeroTag("+" + f.num(extra), strong = false, onClick = onMore)
     }
 }
