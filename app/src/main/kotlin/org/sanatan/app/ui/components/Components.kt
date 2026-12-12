@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.components
 
+import androidx.lifecycle.repeatOnLifecycle
 import org.sanatan.app.ui.theme.softGlow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -90,13 +91,31 @@ fun SCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding:
     )
 }
 
+/**
+ * A looping 0..1 clock for the small decorative motions (moving backgrounds, stickers), stepped 25 times
+ * a second rather than at every screen refresh: they look the same and the phone draws far less.
+ * Stops while the app is not in front.
+ */
+@Composable
+internal fun loopClock(periodMs: Long): androidx.compose.runtime.State<Float> {
+    val t = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.LaunchedEffect(owner, periodMs) {
+        owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                t.floatValue = (android.os.SystemClock.uptimeMillis() % periodMs) / periodMs.toFloat()
+                kotlinx.coroutines.delay(40)
+            }
+        }
+    }
+    return t
+}
+
 @Composable
 fun HeroCard(modifier: Modifier = Modifier, ambient: Ambient? = null, content: @Composable ColumnScope.() -> Unit) {
     val reduced = LocalReducedMotion.current
     // Moving background on special days (snow, sparkles ...): a single loop value, read only while drawing.
-    val loop = if (ambient != null && !reduced)
-        androidx.compose.animation.core.rememberInfiniteTransition(label = "ambient").animateFloat(0f, 1f,
-            infiniteRepeatable(androidx.compose.animation.core.tween(16000, easing = androidx.compose.animation.core.LinearEasing)), label = "t") else null
+    val loop = if (ambient != null && !reduced) loopClock(16000L) else null
     val shape = RoundedCornerShape(24.dp)
     // A gentle spring-in the first time the card appears.
     val enter = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }

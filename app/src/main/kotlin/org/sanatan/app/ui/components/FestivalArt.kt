@@ -376,10 +376,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAmbient(m: Ambient, t: 
 /** A looping 0..1 clock for the small sticker motions; null (still) when not asked for or with reduced animations. */
 @Composable
 internal fun stickerClock(animated: Boolean): androidx.compose.runtime.State<Float>? =
-    if (animated && !org.sanatan.app.ui.LocalReducedMotion.current)
-        androidx.compose.animation.core.rememberInfiniteTransition(label = "sticker").animateFloat(0f, 1f,
-            androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3200, easing = androidx.compose.animation.core.LinearEasing)), label = "s")
-    else null
+    if (animated && !org.sanatan.app.ui.LocalReducedMotion.current) loopClock(3200L) else null
 
 /** Each sticker's own small motion: the flag waves, the kalash bobs, the flame flickers, the sun turns and so on. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.moving(
