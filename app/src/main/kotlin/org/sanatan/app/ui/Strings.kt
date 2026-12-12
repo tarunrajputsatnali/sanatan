@@ -165,7 +165,11 @@ class Strings(val lang: Lang) {
     val editEvent get() = s("Edit event", "इवेंट बदलें")
     val myEvents get() = s("My Events", "मेरे इवेंट")
     val eventName get() = s("Enter Event Name", "इवेंट का नाम लिखें") // Hindi to be reviewed
-    val eventNameHint get() = s("Birthday, anniversary, wedding ...", "जन्मदिन, सालगिरह, शादी ...")
+    /** Shown one after another in the empty event name box. */
+    val eventExamples get() = s(
+        "Birthday|Task|Meeting|Anniversary|Doctor visit|Exam|Trip|Bill due|Puja|Wedding|Interview|Medicine|School fees|Housewarming",
+        "जन्मदिन|कोई काम|मीटिंग|सालगिरह|डॉक्टर से मिलना|परीक्षा|यात्रा|बिल भरना|पूजा|शादी|इंटरव्यू|दवा लेना|स्कूल फ़ीस|गृह प्रवेश",
+    ).split("|")
     val eventNameMissing get() = s("Please enter a name", "कृपया नाम लिखें")
     val eventNotes get() = s("Notes (optional):", "नोट्स (वैकल्पिक):")
     val myEventAlarms get() = s("Alarms for My Events", "मेरे इवेंट के अलार्म")

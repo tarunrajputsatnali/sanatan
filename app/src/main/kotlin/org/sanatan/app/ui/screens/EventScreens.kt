@@ -1,5 +1,15 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.imePadding
 import org.sanatan.app.ui.go
@@ -201,7 +211,8 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
             Column(Modifier.weight(1f).imePadding().verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                 OutlinedTextField(
                     value = name, onValueChange = { name = it; nameError = false }, singleLine = true,
-                    label = { Text(str.eventName) }, placeholder = { Text(str.eventNameHint) },
+                    // No floating label: it would hide the examples until the box is tapped.
+                    placeholder = { EventNameHint(str.eventName, str.eventExamples) },
                     isError = nameError, supportingText = if (nameError) ({ Text(str.eventNameMissing) }) else null,
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Sanatan.Card, unfocusedContainerColor = Sanatan.Card,
@@ -472,5 +483,32 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
         if (rows.isEmpty()) item(key = "none") {
             Text(str.noEvents, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, modifier = Modifier.padding(top = 16.dp))
         }
+    }
+}
+
+/**
+ * "Enter Event Name: Birthday", with the example changing about every second to show what can be added. It is
+ * only composed while the box is empty, so typing stops it. With animations turned off it stays on the first.
+ */
+@Composable
+private fun EventNameHint(prompt: String, examples: List<String>) {
+    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
+    var i by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    LaunchedEffect(reduced, examples) {
+        if (reduced) i = 0
+        else while (true) { kotlinx.coroutines.delay(1200); i = (i + 1) % examples.size }
+    }
+    // A screen reader hears only the prompt, not a list that keeps changing.
+    Row(Modifier.clearAndSetSemantics { contentDescription = prompt }) {
+        Text("$prompt: ", maxLines = 1)
+        AnimatedContent(
+            targetState = examples[i % examples.size],
+            transitionSpec = {
+                (slideInVertically(tween(280)) { it / 2 } + fadeIn(tween(280)))
+                    .togetherWith(slideOutVertically(tween(200)) { -it / 2 } + fadeOut(tween(200)))
+                    .using(SizeTransform(clip = false))
+            },
+            label = "eventExample",
+        ) { Text(it, maxLines = 1, color = Sanatan.Blue700) }
     }
 }
