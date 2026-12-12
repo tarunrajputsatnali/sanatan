@@ -1,5 +1,17 @@
 package org.sanatan.app.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import org.sanatan.app.ui.theme.softGlow
+import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
@@ -38,11 +50,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -134,16 +144,16 @@ fun Root(startRoute: String? = null) {
     }
 }
 
-private data class Tab(val route: String, val icon: ImageVector, val label: (Strings) -> String)
+private data class Tab(val route: String, val icon: ImageVector, val filled: ImageVector, val label: (Strings) -> String)
 
 private val tabRoutes = setOf(Routes.CALENDAR, Routes.FESTIVALS, Routes.REMINDERS, Routes.SETTINGS)
 
 /** Two tabs each side of the raised + button. Today's Panchang is reached from the Calendar. */
 private val tabs = listOf(
-    Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth) { it.calendar },
-    Tab(Routes.FESTIVALS, Icons.Outlined.Checklist) { it.occasions },
-    Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone) { it.alertsTab },
-    Tab(Routes.SETTINGS, Icons.Outlined.Settings) { it.settings },
+    Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth) { it.calendar },
+    Tab(Routes.FESTIVALS, Icons.Outlined.Assignment, Icons.Filled.Assignment) { it.occasions },
+    Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone, Icons.Filled.Notifications) { it.alertsTab },
+    Tab(Routes.SETTINGS, Icons.Outlined.Settings, Icons.Filled.Settings) { it.settings },
 )
 
 @Composable
@@ -196,6 +206,10 @@ private fun Main(startRoute: String?) {
     }
 }
 
+/**
+ * A floating glass pill above the system bar: two tabs each side of the + button, with a highlight capsule
+ * that slides (and stretches on the way) to the selected tab. Screens end above it, so nothing is hidden.
+ */
 @Composable
 private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
     val str = LocalFormat.current.str
@@ -205,109 +219,119 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
     // The tab whose screens are showing: the last tab screen opened (inner screens such as a day keep it).
     var activeTab by rememberSaveable { mutableStateOf(Routes.CALENDAR) }
     LaunchedEffect(current) { if (tabs.any { it.route == current }) activeTab = current!! }
-    Row(
+    val reduced = LocalReducedMotion.current
+    val dark = Sanatan.dark
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(34.dp)
+    val activeIndex = tabs.indexOfFirst { it.route == activeTab }.coerceAtLeast(0)
+    val slot = if (activeIndex < tabs.size / 2) activeIndex else activeIndex + 1 // the + takes the middle slot
+
+    // The two edges of the capsule move at different speeds: the leading one first, so it stretches and settles.
+    val move = updateTransition(slot, label = "tabSlot")
+    fun spec(leading: Boolean) = if (reduced) snap<Float>() else spring(dampingRatio = 0.82f, stiffness = if (leading) 700f else 280f)
+    val left by move.animateFloat({ spec(targetState < initialState) }, label = "capsuleLeft") { it.toFloat() }
+    val right by move.animateFloat({ spec(targetState > initialState) }, label = "capsuleRight") { it + 1f }
+
+    Box(
         Modifier
             .fillMaxWidth()
-            .background(Sanatan.GlassFill.copy(alpha = if (Sanatan.dark) 0.80f else 0.78f))
-            // The bar's top line stops short of the raised + button, so it does not cross its white ring.
-            .drawBehind {
-                val gap = 36.dp.toPx(); val mid = size.width / 2; val w = 1.dp.toPx()
-                drawRect(Sanatan.Border, topLeft = androidx.compose.ui.geometry.Offset(0f, 0f), size = androidx.compose.ui.geometry.Size(mid - gap, w))
-                drawRect(Sanatan.Border, topLeft = androidx.compose.ui.geometry.Offset(mid + gap, 0f), size = androidx.compose.ui.geometry.Size(size.width - mid - gap, w))
-            }
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(top = 6.dp, bottom = 6.dp, start = 4.dp, end = 4.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp),
     ) {
-        val reduced = LocalReducedMotion.current
-        tabs.forEachIndexed { i, t ->
-            if (i == tabs.size / 2) PlusButton(Modifier.weight(1f)) {
-                val s = nav.currentBackStackEntry?.destination?.route
-                if (s?.startsWith("event/") != true) nav.go(Routes.addEvent(today))
-            }
-            val selected = activeTab == t.route
-            val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            Column(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clickable(interactionSource = press, indication = null, role = androidx.compose.ui.semantics.Role.Tab) {
-                        if (selected) {
-                            if (current != t.route) nav.popBackStack(t.route, inclusive = false)
-                            onReset(t.route)
-                        } else {
-                            activeTab = t.route
-                            nav.navigate(t.route) {
-                                popUpTo(Routes.CALENDAR) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // Selected tab: a soft blue pill grows behind the icon; colours ease between states.
-                val c by androidx.compose.animation.animateColorAsState(if (selected) Sanatan.Blue700 else Sanatan.Muted, Motion.medium(reduced), label = "tabColor")
-                val pill by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, Motion.bouncy(reduced), label = "tabPill")
-                Box(Modifier.pressScale(press, 0.92f).size(width = 56.dp, height = 30.dp), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier.matchParentSize().graphicsLayer { alpha = pill.coerceIn(0f, 1f); scaleX = 0.6f + 0.4f * pill; scaleY = 0.85f + 0.15f * pill }
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(15.dp)).background(Sanatan.Blue50),
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .softGlow({ if (dark) Color(0x99000000) else Color(0x4D1E3FAE) }, corner = 34.dp)
+                .clip(shape)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        if (dark) listOf(Color(0xF0222C44), Color(0xF0131A2C)) else listOf(Color(0xF7FFFFFF), Color(0xEBE7EFFF)),
+                    ),
+                )
+                .border(1.dp, if (dark) Color.White.copy(alpha = 0.16f) else Color(0xFFC3D4FB), shape)
+                .padding(5.dp),
+        ) {
+            // The capsule, drawn behind the tabs.
+            Box(
+                Modifier.matchParentSize().drawBehind {
+                    val w = size.width / (tabs.size + 1)
+                    drawRoundRect(
+                        if (dark) Color.White.copy(alpha = 0.14f) else Color(0xFF2563EB).copy(alpha = 0.13f),
+                        topLeft = androidx.compose.ui.geometry.Offset(left * w, 0f),
+                        size = androidx.compose.ui.geometry.Size((right - left) * w, size.height),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f),
                     )
-                    Icon(t.icon, null, tint = c, modifier = Modifier.size(22.dp))
-                }
-                Spacer(Modifier.height(2.dp))
-                // Tab labels stay near normal size (system bars do the same) and never get cut: smaller text, one line.
-                val d = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.0f))) {
-                    Text(t.label(str), style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = c,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 2.dp))
+                },
+            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                tabs.forEachIndexed { i, t ->
+                    if (i == tabs.size / 2) PlusButton(Modifier.weight(1f)) {
+                        val s = nav.currentBackStackEntry?.destination?.route
+                        if (s?.startsWith("event/") != true) nav.go(Routes.addEvent(today))
+                    }
+                    val selected = activeTab == t.route
+                    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val c by androidx.compose.animation.animateColorAsState(
+                        if (selected) (if (dark) Color.White else Sanatan.Blue700) else Sanatan.Muted, Motion.medium(reduced), label = "tabColor",
+                    )
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 56.dp)
+                            .pressScale(press, 0.92f)
+                            .selectable(selected = selected, interactionSource = press, indication = null, role = androidx.compose.ui.semantics.Role.Tab) {
+                                if (selected) {
+                                    if (current != t.route) nav.popBackStack(t.route, inclusive = false)
+                                    onReset(t.route)
+                                } else {
+                                    activeTab = t.route
+                                    nav.navigate(t.route) {
+                                        popUpTo(Routes.CALENDAR) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            }
+                            .padding(vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(if (selected) t.filled else t.icon, null, tint = c, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.height(2.dp))
+                        // Tab labels grow only a little with large text (system bars do the same) and keep to one line.
+                        val d = LocalDensity.current
+                        CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.15f))) {
+                            Text(t.label(str), style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = c,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 2.dp))
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-/**
- * The raised + in the middle of the bottom bar: a blue circle that sits a little above the bar, with a soft
- * shadow, and opens Add Event for today.
- */
+/** The + in the middle of the pill: a blue circle that opens Add Event for today. */
 @Composable
 private fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
     val str = LocalFormat.current.str
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Box(modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier
-                .offset(y = (-14).dp)
                 .pressScale(press, 0.92f)
-                .size(56.dp)
-                .drawBehind {
-                    // A soft blue halo that fades smoothly to nothing: strongest at the button's edge, gone 16dp out.
-                    val inner = size.minDimension / 2f
-                    val outer = inner + 8.dp.toPx()
-                    val tint = if (Sanatan.dark) Color(0xFF5B9BFF) else Color(0xFF2563EB)
-                    val k = if (Sanatan.dark) 0.5f else 0.8f // a touch stronger on the light page, where blue on white needs it to show
-                    drawCircle(
-                        androidx.compose.ui.graphics.Brush.radialGradient(
-                            0f to Color.Transparent, (inner * 0.9f / outer) to tint.copy(alpha = 0.34f * k),
-                            (inner + (outer - inner) * 0.35f) / outer to tint.copy(alpha = 0.16f * k),
-                            (inner + (outer - inner) * 0.7f) / outer to tint.copy(alpha = 0.05f * k), 1f to Color.Transparent,
-                            center = center, radius = outer,
-                        ),
-                        radius = outer,
-                    )
-                }
+                .size(52.dp)
+                .shadow(6.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Color(0xFF2563EB), spotColor = Color(0xFF2563EB))
                 .clip(androidx.compose.foundation.shape.CircleShape)
                 .background(Sanatan.hero)
-                .border(3.dp, Sanatan.Card, androidx.compose.foundation.shape.CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.35f), androidx.compose.foundation.shape.CircleShape)
                 .clickable(interactionSource = press, indication = androidx.compose.foundation.LocalIndication.current,
                     role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
                 .semantics { contentDescription = str.addEventShort },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Outlined.Add, null, tint = Color.White, modifier = Modifier.size(30.dp))
+            Icon(Icons.Outlined.Add, null, tint = Color.White, modifier = Modifier.size(28.dp))
         }
     }
 }
