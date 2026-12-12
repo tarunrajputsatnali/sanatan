@@ -29,6 +29,8 @@ object GazettedHolidays {
         Row("Ram Navami", "राम नवमी", null, 3 to 26, 4 to 15),
         Row("Mahavir Jayanti", "महावीर जयंती", 4 to 10, 3 to 31, 4 to 19),
         Row("Good Friday", "गुड फ्राइडे", 4 to 18, 4 to 3, 3 to 26),
+        // Added for 2026 by a later memorandum, dated 9 April 2026.
+        Row("Dr. B.R. Ambedkar Jayanti", "डॉ. अंबेडकर जयंती", null, 4 to 14, null),
         Row("Buddha Purnima", "बुद्ध पूर्णिमा", 5 to 12, 5 to 1, 5 to 20),
         Row("Id-ul-Zuha (Bakrid)", "ईद-उल-ज़ुहा (बकरीद)", 6 to 7, 5 to 27, 5 to 17, moon = true),
         Row("Muharram", "मुहर्रम", 7 to 6, 6 to 26, 6 to 16, moon = true),
