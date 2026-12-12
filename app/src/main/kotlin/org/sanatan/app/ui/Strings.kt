@@ -319,10 +319,7 @@ class Strings(val lang: Lang) {
         "Panchangs differ on this date in some years. Check with your family's Panchang.",
         "कुछ वर्षों में इस तिथि पर पंचांगों में मतभेद होता है। अपने पारिवारिक पंचांग से मिलान करें।",
     )
-    val highlight get() = s("Filters", "फ़िल्टर")
-    val highlightTitle get() = s("Show on calendar", "कैलेंडर पर क्या दिखाएँ")
-    val alwaysShown get() = s("Always shown", "हमेशा दिखते हैं")
-    val addOneMore get() = s("Add one more", "एक और जोड़ें")
+    val addMore get() = s("Add more", "और जोड़ें")
     val noneChoice get() = s("None", "कोई नहीं")
     val festivalOrVrat get() = s("Festival or vrat", "त्योहार या व्रत")
     val ksLegend get() = s("K Krishna · S Shukla", "कृ कृष्ण · शु शुक्ल")

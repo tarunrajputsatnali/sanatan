@@ -1,9 +1,9 @@
 package org.sanatan.app.ui.screens
 
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.scaleIn
@@ -151,7 +151,6 @@ fun CalendarScreen(nav: NavController) {
     // Holidays, My events and Cycle are always on; the user may add one more kind, or none.
     var extra by remember { mutableStateOf(Highlight.entries.firstOrNull { it.name == uiPrefs.getString("month_extra", null) && it !in Highlight.DEFAULT }) }
     val shown = Highlight.DEFAULT + setOfNotNull(extra)
-    var choosing by remember { mutableStateOf(false) }
     val quickIds = shown.filter { it.quick }.map { it.id }.toSet()
     val quickDays by androidx.compose.runtime.produceState(emptyMap<String, Set<LocalDate>>(), s.place, quickIds, year, month) {
         if (quickIds.isEmpty()) { value = emptyMap(); return@produceState }
@@ -168,10 +167,6 @@ fun CalendarScreen(nav: NavController) {
         Highlight.FESTIVALS -> f.str.festivalOrVrat
         else -> QUICK.first { it.id == h.id }.let { if (f.lang == org.sanatan.core.i18n.Lang.HI) it.hi else it.en }
     }
-    if (choosing) HighlightDialog(offered, extra, ::label, onPick = { h ->
-        extra = h
-        uiPrefs.edit().putString("month_extra", h?.name).apply()
-    }, onDismiss = { choosing = false })
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     var direction by remember { mutableIntStateOf(1) }
     // Looking at another month: same slim bar as the year overview.
@@ -304,17 +299,17 @@ fun CalendarScreen(nav: NavController) {
                     Column {
                         MonthGrid(list, today, sel, if (Highlight.CYCLE in shown) cycleDays else emptySet(), dayMarks, Highlight.FESTIVALS in shown,
                             { Highlight.HOLIDAYS in shown && s.isHoliday(it) }) { selected = it.toString() }
-                        CalendarLegend(Highlight.HOLIDAYS in shown, Highlight.CYCLE in shown && cycleDays.isNotEmpty(), Highlight.FESTIVALS in shown, marks)
+                        CalendarLegend(cycle = cycle?.active == true)
                     }
                 }
-                // Legend on the left, the filter button alone in the card's bottom-right corner.
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { choosing = true }) {
-                        Box(Modifier.size(36.dp).border(1.dp, Sanatan.Blue400, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.Tune, f.str.highlight, tint = Sanatan.Blue600, modifier = Modifier.size(18.dp))
-                        }
+                // The fourth key entry is the choice itself; what K and S mean sits beside it.
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ExtraPicker(offered.filter { it !in Highlight.DEFAULT }, extra, ::label) { h ->
+                        extra = h
+                        uiPrefs.edit().putString("month_extra", h?.name).apply()
                     }
+                    Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f).padding(start = 8.dp))
                 }
               }
               }
@@ -328,43 +323,36 @@ private fun plainMonth(year: Int, month: Int): List<MonthCell> =
     generateSequence(LocalDate(year, month, 1)) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it.month.number == month }
         .map { MonthCell(it, null, false) }.toList()
 
-/** The three fixed highlights, then a single choice of one more. Changes apply at once. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** The one extra kind the user can ring on the calendar: shows the choice with its colour, and drops a list to change it. */
 @Composable
-private fun HighlightDialog(offered: List<Highlight>, extra: Highlight?, label: (Highlight) -> String, onPick: (Highlight?) -> Unit, onDismiss: () -> Unit) {
+private fun ExtraPicker(choices: List<Highlight>, extra: Highlight?, label: (Highlight) -> String, onPick: (Highlight?) -> Unit) {
     val f = LocalFormat.current
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(f.str.done) } },
-        title = { Text(f.str.highlightTitle) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(f.str.alwaysShown, style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted)
-                androidx.compose.foundation.layout.FlowRow(
-                    Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    for (h in offered.filter { it in Highlight.DEFAULT }) Row(verticalAlignment = Alignment.CenterVertically) {
-                        LegendSwatch(h.color, number = h == Highlight.HOLIDAYS)
-                        Spacer(Modifier.width(6.dp))
-                        Text(label(h), style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Sanatan.Border))
-                Text(f.str.addOneMore, style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
-                for (h in listOf<Highlight?>(null) + offered.filter { it !in Highlight.DEFAULT }) Row(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
-                        .selectable(selected = h == extra, role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(h) },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    androidx.compose.material3.RadioButton(selected = h == extra, onClick = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(if (h == null) f.str.noneChoice else label(h), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    if (h != null) LegendSwatch(h.color)
-                }
-            }
-        },
-    )
+    var open by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(20.dp)
+    Box {
+        Row(
+            Modifier.clip(shape).border(1.dp, Sanatan.Blue400, shape)
+                .clickable(role = androidx.compose.ui.semantics.Role.DropdownList) { open = true }
+                .heightIn(min = 40.dp).widthIn(max = 220.dp).padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (extra == null) Icon(Icons.Outlined.Add, null, tint = Sanatan.Blue600, modifier = Modifier.size(20.dp))
+            else LegendSwatch(extra.color)
+            Spacer(Modifier.width(6.dp))
+            Text(if (extra == null) f.str.addMore else label(extra), style = MaterialTheme.typography.labelLarge,
+                color = Sanatan.Text, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
+            Icon(Icons.Outlined.ArrowDropDown, null, tint = Sanatan.Blue600)
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            for (h in listOf<Highlight?>(null) + choices) androidx.compose.material3.DropdownMenuItem(
+                text = { Text(if (h == null) f.str.noneChoice else label(h), style = MaterialTheme.typography.bodyLarge) },
+                leadingIcon = { if (h != null) LegendSwatch(h.color) else Spacer(Modifier.size(22.dp)) },
+                trailingIcon = if (h == extra) ({ Icon(Icons.Outlined.Check, null, tint = Sanatan.Blue600) }) else null,
+                onClick = { open = false; onPick(h) },
+                modifier = Modifier.semantics { this.selected = h == extra },
+            )
+        }
+    }
 }
 
 /** The key for one kind of date, drawn as it looks on the calendar: a coloured number for holidays, a ring otherwise. */
@@ -375,21 +363,19 @@ private fun LegendSwatch(color: Color, number: Boolean = false) {
     }
 }
 
-/** What the highlights mean, for the types that are on and present this month. */
+/** What the three fixed highlights mean. Cycle appears only when tracking is set up. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun CalendarLegend(holidays: Boolean, cycle: Boolean, festivals: Boolean, marks: List<Mark>) {
+private fun CalendarLegend(cycle: Boolean) {
     val f = LocalFormat.current
     // A tidy grid: equal columns, dot then label, left-aligned. Two columns when text is large.
     val cols = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 2 else 3
     // Each entry: colour, full name, and whether it is shown as a coloured number.
     val items = buildList {
-        if (holidays) add(Triple(Highlight.HOLIDAYS.color, f.str.holidayLegend, true))
+        add(Triple(Highlight.HOLIDAYS.color, f.str.holidayLegend, true))
         if (cycle) add(Triple(Highlight.CYCLE.color, f.str.cycleChip, false))
-        for (m in marks) add(Triple(m.color, m.label, false))
-        if (festivals) add(Triple(Highlight.FESTIVALS.color, f.str.festivalOrVrat, false))
+        add(Triple(Highlight.EVENTS.color, f.str.myEvents, false))
     }
-    if (items.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(top = 10.dp, start = 8.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (row in items.chunked(cols)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
