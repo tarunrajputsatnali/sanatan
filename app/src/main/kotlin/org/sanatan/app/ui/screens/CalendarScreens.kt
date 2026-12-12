@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import org.sanatan.app.ui.Motion
 import org.sanatan.app.ui.pressScale
 import org.sanatan.app.ui.go
@@ -293,7 +294,7 @@ fun CalendarScreen(nav: NavController) {
                     val marks = remember(quickDays, events, ym, shown, f.lang, dark) {
                         offered.filter { it in shown && it != Highlight.HOLIDAYS && it != Highlight.CYCLE && it != Highlight.FESTIVALS }.map { h ->
                             val days = if (h == Highlight.EVENTS) events.flatMap { it.occurrences(start, end) } else quickDays[h.id].orEmpty()
-                            Mark(label(h), h.code(f.lang == org.sanatan.core.i18n.Lang.HI), h.color, days.filter { it in start..end }.toSet())
+                            Mark(label(h), h.color, days.filter { it in start..end }.toSet())
                         }.filter { it.dates.isNotEmpty() }
                     }
                     val dayMarks = remember(marks) {
@@ -341,7 +342,7 @@ private fun HighlightDialog(offered: List<Highlight>, shown: Set<Highlight>, lab
                         .toggleable(value = h in shown, role = androidx.compose.ui.semantics.Role.Checkbox) { onToggle(h) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    LegendSwatch(h.color, h.code(f.lang == org.sanatan.core.i18n.Lang.HI))
+                    LegendSwatch(h.color, number = h == Highlight.HOLIDAYS)
                     Spacer(Modifier.width(12.dp))
                     Text(label(h), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     androidx.compose.material3.Checkbox(checked = h in shown, onCheckedChange = null)
@@ -351,11 +352,12 @@ private fun HighlightDialog(offered: List<Highlight>, shown: Set<Highlight>, lab
     )
 }
 
-/** The key for one kind of date: its word on its colour, or a plain block of the colour. */
+/** The key for one kind of date, drawn as it looks on the calendar: a coloured number for holidays, a ring otherwise. */
 @Composable
-private fun LegendSwatch(color: Color, code: String) {
-    if (code.isEmpty()) Box(Modifier.size(width = 36.dp, height = 15.dp).clip(RoundedCornerShape(5.dp)).background(color))
-    else MarkBadge(code, color, Modifier.widthIn(min = 36.dp))
+private fun LegendSwatch(color: Color, number: Boolean = false) {
+    Box(Modifier.size(22.dp).drawBehind { if (!number) drawDayMark(listOf(color), 0.22f) }, contentAlignment = Alignment.Center) {
+        if (number) Text(LocalFormat.current.num(15), color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
 }
 
 /** What the highlights mean, for the types that are on and present this month. */
@@ -365,13 +367,12 @@ private fun CalendarLegend(holidays: Boolean, cycle: Boolean, festivals: Boolean
     val f = LocalFormat.current
     // A tidy grid: equal columns, dot then label, left-aligned. Two columns when text is large.
     val cols = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 2 else 3
-    val hindi = f.lang == org.sanatan.core.i18n.Lang.HI
-    // Each entry: colour, the word shown on the dates (none for holidays and cycle), and the full name.
+    // Each entry: colour, full name, and whether it is shown as a coloured number.
     val items = buildList {
-        if (holidays) add(Triple(Highlight.HOLIDAYS.color, "", f.str.holidayLegend))
-        if (cycle) add(Triple(Highlight.CYCLE.color, "", f.str.cycleChip))
-        for (m in marks) add(Triple(m.color, m.code, m.label))
-        if (festivals) add(Triple(Highlight.FESTIVALS.color, Highlight.FESTIVALS.code(hindi), f.str.festivalOrVrat))
+        if (holidays) add(Triple(Highlight.HOLIDAYS.color, f.str.holidayLegend, true))
+        if (cycle) add(Triple(Highlight.CYCLE.color, f.str.cycleChip, false))
+        for (m in marks) add(Triple(m.color, m.label, false))
+        if (festivals) add(Triple(Highlight.FESTIVALS.color, f.str.festivalOrVrat, false))
     }
     if (items.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(top = 10.dp, start = 8.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -381,9 +382,9 @@ private fun CalendarLegend(holidays: Boolean, cycle: Boolean, festivals: Boolean
                     val it = row.getOrNull(i)
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         if (it != null) {
-                            LegendSwatch(it.first, it.second)
+                            LegendSwatch(it.first, number = it.third)
                             Spacer(Modifier.width(6.dp))
-                            Text(it.third, style = MaterialTheme.typography.labelMedium, color = Sanatan.Text, maxLines = 2)
+                            Text(it.second, style = MaterialTheme.typography.labelMedium, color = Sanatan.Text, maxLines = 2)
                         }
                     }
                 }
@@ -398,8 +399,8 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     val lead = cells.first().date.dayOfWeek.isoDayNumber % 7
     val slots: List<MonthCell?> = List(lead) { null } + cells
-    // Taller cells with large text, so the date and its words still fit.
-    val cellHeight = 58.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.3f)
+    // Taller cells with large text, so the date and its tithi still fit.
+    val cellHeight = 61.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.3f)
     for (row in slots.chunked(7)) {
         Row(Modifier.fillMaxWidth()) {
             for (i in 0 until 7) {
@@ -415,10 +416,15 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                         val base = if (isHoliday(c.date)) Sanatan.Holiday else Sanatan.Text
                         val numColor by animateColorAsState(if (isSel) Color.White else base, Motion.medium(reduced), label = "selText")
                         val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        // Read out by screen readers, since the rings carry no words.
+                        val names = buildList {
+                            if (c.date in cycleDays) add(f.str.cycleChip)
+                            marks[c.date].orEmpty().forEach { add(it.label) }
+                            if (festivals && c.hasObservance) add(f.str.festivalOrVrat)
+                        }.joinToString()
                         Column(
                             Modifier.fillMaxSize().pressScale(press, 0.94f).clip(shape)
                                 .then(if (isToday) Modifier.background(Sanatan.Blue50.copy(alpha = 0.75f)).border(2.dp, Sanatan.Text.copy(alpha = 0.75f), shape)
-                                    else if (c.date in cycleDays) Modifier.background(Highlight.CYCLE.color.copy(alpha = if (Sanatan.dark) 0.34f else 0.20f))
                                     else Modifier)
                                 .drawBehind {
                                     if (selA > 0f) {
@@ -431,36 +437,33 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                                     }
                                 }
                                 .clickable(interactionSource = press, indication = androidx.compose.foundation.LocalIndication.current) { onPick(c.date) }
-                                .semantics { this.selected = isSel }
+                                .semantics { this.selected = isSel; if (names.isNotEmpty()) stateDescription = names }
                                 .padding(top = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(f.num(c.date.day), fontSize = 17.sp, fontWeight = if (isSel || isToday || isHoliday(c.date)) FontWeight.Bold else FontWeight.Medium,
-                                color = numColor, style = MaterialTheme.typography.bodyLarge)
-                            // A marked day shows its coloured words in place of the tithi; two fit, more fold into "+N".
+                            // The kinds that fall on this day, in the same order as the key.
                             val own = marks[c.date].orEmpty()
-                            val words = own.map { it.code to it.color } +
-                                (if (festivals && c.hasObservance && own.none { m -> Highlight.entries.any { it.quick && it.color == m.color } })
-                                    listOf(Highlight.FESTIVALS.code(f.lang == org.sanatan.core.i18n.Lang.HI) to Highlight.FESTIVALS.color) else emptyList())
+                            val colors = buildList {
+                                if (c.date in cycleDays) add(Highlight.CYCLE.color)
+                                own.forEach { add(it.color) }
+                                if (festivals && c.hasObservance && own.none { m -> Highlight.entries.any { it.quick && it.color == m.color } })
+                                    add(Highlight.FESTIVALS.color)
+                            }
+                            val fill = if (Sanatan.dark) 0.34f else 0.20f
+                            val chosen = isSel && colors.isNotEmpty()
+                            Box(
+                                Modifier.size(32.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.3f))
+                                    .drawBehind { drawDayMark(colors, fill, backing = if (chosen) Sanatan.Card else null) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(f.num(c.date.day), fontSize = 17.sp, fontWeight = if (isSel || isToday || isHoliday(c.date)) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (chosen) base else numColor, style = MaterialTheme.typography.bodyLarge)
+                            }
                             val t = c.tithi
-                            val label = if (t == null) "" else when (t.number) {
-                                15 -> if (f.lang.name == "HI") "पूर्णिमा" else "Purn."
-                                30 -> if (f.lang.name == "HI") "अमा." else "Amav."
-                                else -> "${Names.pakshaShort(t.paksha, f.lang)} ${f.num(t.inPaksha)}"
-                            }
-                            if (words.isEmpty()) Text(label, fontSize = 10.sp, maxLines = 1,
-                                color = if (isSel) Sanatan.OnHeroSoft else if (t?.inPaksha == 15) Sanatan.Text else Sanatan.Muted,
-                                fontWeight = if (t?.inPaksha == 15) FontWeight.SemiBold else FontWeight.Normal, style = MaterialTheme.typography.labelSmall)
-                            else {
-                                for ((code, color) in if (words.size > 2) words.take(1) else words) {
-                                    Spacer(Modifier.height(1.dp))
-                                    MarkBadge(code, color, Modifier.fillMaxWidth().padding(horizontal = 1.dp), outlined = isSel)
-                                }
-                                if (words.size > 2) {
-                                    Spacer(Modifier.height(1.dp))
-                                    MarkBadge("+" + f.num(words.size - 1), Sanatan.Border, Modifier.fillMaxWidth().padding(horizontal = 1.dp), outlined = isSel)
-                                }
-                            }
+                            val label = if (t == null) "" else "${Names.pakshaShort(t.paksha, f.lang)} ${f.num(t.inPaksha)}"
+                            Spacer(Modifier.height(1.dp))
+                            Text(label, fontSize = 10.sp, maxLines = 1, color = if (isSel) Sanatan.OnHeroSoft else Sanatan.Muted,
+                                style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
