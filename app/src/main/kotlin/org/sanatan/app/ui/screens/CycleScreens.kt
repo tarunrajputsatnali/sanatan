@@ -39,8 +39,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Female
 import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.EditCalendar
-import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.AlertDialog
@@ -182,10 +180,11 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                             Text(longDate(last), style = MaterialTheme.typography.headlineSmall, color = CycleColors.RoseText,
                                 modifier = Modifier.fillMaxWidth().clickable { picking = true }, textAlign = TextAlign.Center)
                             Spacer(Modifier.height(14.dp))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 val chips = listOf(str.today to now, str.cycleYesterday to now.minus(DatePeriod(days = 1)))
                                 for ((label, d) in chips) org.sanatan.app.ui.components.Chip(label, last == d, { last = d }, rose = true)
-                                org.sanatan.app.ui.components.Chip(str.cycleLogOther, chips.none { it.second == last }, { picking = true }, rose = true)
+                                org.sanatan.app.ui.components.Chip(str.cycleOtherDate, chips.none { it.second == last }, { picking = true }, rose = true)
                             }
                         }
                     }
@@ -262,7 +261,7 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Lock, null, tint = Sanatan.Muted, modifier = Modifier.size(13.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(str.cyclePrivacy, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
+                    Text(str.cyclePrivacyShort, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
                 }
             }
         }
@@ -672,66 +671,36 @@ internal fun CycleRow(r: CycleRange, today: LocalDate, first: Boolean) {
     }
 }
 
-/** Soft rose card in onboarding: cycle tracking as a special feature for women, with a small tag. */
+/** Cycle tracking introduced in onboarding: a short banner and four one-line points, small enough to fit one screen. */
 @Composable
 fun CycleFeatureCard() {
     val str = LocalFormat.current.str
-    val hero = RoundedCornerShape(28.dp)
-    val icons = listOf(Icons.Outlined.CalendarMonth, Icons.Outlined.NotificationsNone, Icons.Outlined.QuestionAnswer,
-        Icons.Outlined.EditCalendar, Icons.Outlined.Insights, Icons.Outlined.Lock)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        // Premium hero: indigo to orchid, soft halo around the emblem, champagne badge.
+    val hero = RoundedCornerShape(24.dp)
+    val icons = listOf(Icons.Outlined.CalendarMonth, Icons.Outlined.NotificationsNone, Icons.Outlined.Insights, Icons.Outlined.Lock)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(
             Modifier.fillMaxWidth().clip(hero)
                 .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(CycleColors.HeroTop, CycleColors.HeroBottom)))
-                .drawBehind {
-                    drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), center = Offset(size.width / 2f, size.height * 0.34f), radius = size.width * 0.5f),
-                        radius = size.width * 0.5f, center = Offset(size.width / 2f, size.height * 0.34f))
-                }
-                .border(1.dp, Color.White.copy(alpha = 0.22f), hero).padding(horizontal = 22.dp, vertical = 26.dp)
-                .riseIn(0),
+                .border(1.dp, Color.White.copy(alpha = 0.22f), hero).padding(18.dp).riseIn(0),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(
-                Modifier.clip(RoundedCornerShape(20.dp)).background(CycleColors.Champagne.copy(alpha = 0.16f))
-                    .border(1.dp, CycleColors.Champagne.copy(alpha = 0.7f), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.AutoAwesome, null, tint = Color(0xFFE8CF9C), modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(str.cycleExclusive, style = MaterialTheme.typography.labelLarge, color = Color(0xFFF3E3C0))
-            }
-            Spacer(Modifier.height(22.dp))
             androidx.compose.foundation.layout.Box(
-                Modifier.size(104.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f))
+                Modifier.size(56.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
                     .border(1.dp, Color(0xFFE8CF9C).copy(alpha = 0.6f), CircleShape),
                 contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.foundation.layout.Box(
-                    Modifier.size(78.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Outlined.Female, null, tint = Color(0xFFF3E3C0), modifier = Modifier.size(46.dp)) }
-            }
-            Spacer(Modifier.height(20.dp))
-            Text(str.cycleFeatureTitle, style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(8.dp))
-            Text(str.cycleFeatureBody, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.82f), textAlign = TextAlign.Center)
+            ) { Icon(Icons.Outlined.Female, null, tint = Color(0xFFF3E3C0), modifier = Modifier.size(30.dp)) }
+            Spacer(Modifier.height(10.dp))
+            Text(str.cycleExclusive, style = MaterialTheme.typography.labelLarge, color = Color(0xFFF3E3C0))
+            Spacer(Modifier.height(4.dp))
+            Text(str.cycleFeatureTitle, style = MaterialTheme.typography.titleLarge, color = Color.White, textAlign = TextAlign.Center)
         }
-        str.cycleFeatures.forEachIndexed { i, (title, line) ->
-            val shape = RoundedCornerShape(20.dp)
-            Row(
-                Modifier.fillMaxWidth().riseIn(i + 1).clip(shape).glass(shape).padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                androidx.compose.foundation.layout.Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(CycleColors.RoseBg)
-                        .border(1.dp, CycleColors.Champagne.copy(alpha = 0.5f), RoundedCornerShape(14.dp)),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(icons[i], null, tint = CycleColors.Rose, modifier = Modifier.size(22.dp)) }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleSmall, color = CycleColors.RoseText)
-                    Text(line, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+        val shape = RoundedCornerShape(20.dp)
+        Column(Modifier.fillMaxWidth().riseIn(1).clip(shape).glass(shape).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            str.cycleFeatures.forEachIndexed { i, line ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(icons[i], null, tint = CycleColors.Rose, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Text(line, style = MaterialTheme.typography.titleSmall, color = Sanatan.Text, modifier = Modifier.weight(1f))
                 }
             }
         }

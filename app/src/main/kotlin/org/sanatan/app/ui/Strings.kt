@@ -402,28 +402,19 @@ class Strings(val lang: Lang) {
     val forWomen get() = s("For women", "महिलाओं के लिए")
     val cycleExclusive get() = s("Exclusive for women", "सिर्फ़ महिलाओं के लिए")
     val cycleFeatureTitle get() = s("Your private cycle companion", "आपकी निजी चक्र साथी")
-    val cycleFeatureBody get() = s("Made only for women. Everything stays on this phone.", "सिर्फ़ महिलाओं के लिए बना। सब कुछ इसी फ़ोन पर रहता है।")
-    /** Title and one line each, in the order of the icons in the feature card. */
-    val cycleFeatures: List<Pair<String, String>> get() = if (lang == Lang.HI) listOf(
-        "कैलेंडर पर अपेक्षित तिथियाँ" to "अगला मासिक धर्म कब अपेक्षित है, हल्के रंग के दिनों में दिखता है।",
-        "पहले से हल्का रिमाइंडर" to "कुछ दिन पहले एक निजी सूचना, चुने हुए समय पर।",
-        "छोटा चेक-इन" to "शुरू हुआ या नहीं, सूचना में एक टैप से बताएँ।",
-        "हर शुरुआत दर्ज करें" to "तारीख़ें सहेजें, अनुमान और सटीक होते जाते हैं।",
-        "चक्र डैशबोर्ड" to "औसत, सबसे छोटा और सबसे लंबा चक्र, नियमित या बदलता, और हाल के चक्र।",
-        "निजी और आपके हाथ में" to "सिर्फ़ इस फ़ोन पर, कभी साझा नहीं। निजी शब्दों में सूचनाएँ। कभी भी बंद करें।",
+    /** One line each, in the order of the icons in the feature card. */
+    val cycleFeatures: List<String> get() = if (lang == Lang.HI) listOf(
+        "कैलेंडर पर अपेक्षित तारीख़ें", "पहले से निजी रिमाइंडर", "आपके चक्र का सार", "सिर्फ़ इसी फ़ोन पर",
     ) else listOf(
-        "Expected dates on your calendar" to "Softly marked days show when your next period is expected.",
-        "A gentle reminder before" to "A discreet heads-up a few days earlier, at the time you choose.",
-        "Quick check-in" to "Tell us if it started with one tap on the notification.",
-        "Log every start" to "Save the dates and the estimates keep getting better.",
-        "Cycle dashboard" to "Average, shortest and longest cycle, regular or varying, and recent cycles.",
-        "Private and in your hands" to "Only on this phone, never shared. Discreet wording. Turn it off any time.",
+        "Expected dates on your calendar", "A private reminder before", "Simple insights on your cycle", "Stays only on this phone",
     )
     fun cycleStepOf(n: String, total: String) = s("Step $n of $total", "चरण $n / $total")
     val cycleYesterday get() = s("Yesterday", "कल")
-    val cycleLastStartHint get() = s("Roughly is fine. Tap a quick choice or pick a date.", "मोटा अंदाज़ा भी ठीक है। एक विकल्प चुनें या तारीख़ चुनें।")
+    val cycleLastStartHint get() = s("Roughly is fine.", "मोटा अंदाज़ा भी ठीक है।")
+    val cycleOtherDate get() = s("Other date", "और तारीख़")
+    val cyclePrivacyShort get() = s("Stays only on this phone.", "सिर्फ़ इसी फ़ोन पर रहता है।")
     val cycleLengthsTitle get() = s("Your usual cycle", "आपका सामान्य चक्र")
-    val cycleLengthsHint get() = s("We start with common values. Change them if yours differ.", "हम आम मान से शुरू करते हैं। अलग हों तो बदलें।")
+    val cycleLengthsHint get() = s("Change if yours differ.", "अलग हों तो बदलें।")
     val daysUnit get() = s("days", "दिन")
     val cycleRemindHint get() = s("A discreet heads-up before it is expected.", "अपेक्षित दिन से पहले एक निजी सूचना।")
     val cycleSummaryTitle get() = s("All set?", "सब ठीक है?")
@@ -522,7 +513,7 @@ class Strings(val lang: Lang) {
     val notForMe get() = s("Not for me", "मेरे लिए नहीं")
     val cycleLaterNote get() = s("You can turn it on later in Settings.", "आप इसे बाद में सेटिंग्स में चालू कर सकती हैं।")
     val cycleEarlier get() = s("Add past periods", "पिछले मासिक धर्म जोड़ें")
-    val cycleEarlierNote get() = s("The more dates you add, the sharper your predictions. Go back as far as you remember.", "जितनी ज़्यादा तारीख़ें जोड़ेंगी, अनुमान उतने सटीक होंगे। जितना याद हो, उतना पीछे जाएँ।")
+    val cycleEarlierNote get() = s("Optional. More dates, better estimates.", "ज़रूरी नहीं। ज़्यादा तारीख़ें, बेहतर अनुमान।")
     val cycleAddEarlier get() = s("Add another date", "एक और तारीख़ जोड़ें")
     val cycleEarlierMustBeBefore get() = s("Pick a date before the one above.", "ऊपर वाली तिथि से पहले की तिथि चुनें।")
     val dashTitle get() = s("Your cycle dashboard", "आपका चक्र डैशबोर्ड")

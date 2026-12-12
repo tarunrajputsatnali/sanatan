@@ -104,15 +104,16 @@ fun OnboardingScreen() {
             2 -> NotificationStep(onNext = { step = 5 })
             5 -> AlarmReadyStep(onNext = { afterNotifications() })
             // Presented as a special feature for women, never as a question to everyone; "Not for me" skips it.
-            3 -> Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-                verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                CycleFeatureCard()
-                Spacer(Modifier.height(24.dp))
+            // The buttons stay at the bottom; the text above scrolls only if very large text needs it.
+            3 -> Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 12.dp), verticalArrangement = Arrangement.Center) {
+                    CycleFeatureCard()
+                }
+                Spacer(Modifier.height(10.dp))
                 PrimaryButton(f.str.cycleSetUpForMe, onClick = { step = 4 }, modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = { finish() }) { Text(f.str.notForMe) }
                 Text(f.str.cycleLaterNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
             }
             else -> Column(Modifier.fillMaxSize()) {
                 Text(f.str.cycleTitle, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp))
