@@ -9,6 +9,17 @@ import org.sanatan.app.ui.components.caption
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import android.Manifest
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.outlined.Cake
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.WaterDrop
+import org.sanatan.app.ui.LocalSettings
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,7 +40,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AlarmOn
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.LockClock
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsNone
@@ -57,44 +67,38 @@ import org.sanatan.app.ui.components.SCard
 import org.sanatan.app.ui.rememberResumeTick
 import org.sanatan.app.ui.riseIn
 import org.sanatan.app.ui.theme.Sanatan
-import org.sanatan.app.ui.theme.glass
 
 /**
- * Onboarding step: shows what notifications will look like, then asks. The system prompt only comes after the
- * person has seen the value. [onNext] runs after any answer, Skip, or the note about turning them on later.
+ * Onboarding step: a bell, one line, and a phone with example notifications, then asks. The system prompt only comes
+ * after the person has seen the value. [onNext] runs after any answer, Skip, or the note about turning them on later.
  */
 @Composable
 fun NotificationStep(onNext: () -> Unit) {
     val ctx = LocalContext.current
     val str = LocalFormat.current.str
+    // The cycle example is never shown to men; they see a puja alarm instead.
+    val cycle = LocalSettings.current.cycleAllowed
     var denied by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) onNext() else denied = true
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onNext) { Text(str.skip, color = Sanatan.Muted) }
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        StepHeader(onNext)
+        // Scrolls only on small screens or with large text; the button below stays in view.
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(16.dp))
+            IconBadge(Icons.Outlined.NotificationsActive, tint = Sanatan.Blue700, bg = Sanatan.Blue50, size = 80.dp)
+            Spacer(Modifier.height(16.dp))
+            Text(str.permTitle, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(6.dp))
+            Text(str.permBody, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(24.dp))
+            PhoneExamples(cycle)
+            Spacer(Modifier.height(12.dp))
         }
-        Spacer(Modifier.height(8.dp))
-        IconBadge(Icons.Outlined.NotificationsActive, size = 88.dp)
-        Spacer(Modifier.height(20.dp))
-        Text(str.permTitle, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Text(str.permBody, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(28.dp))
-        SampleNotification(Icons.Outlined.NotificationsNone, str.sample1Title, str.sample1Body, 0)
-        Spacer(Modifier.height(10.dp))
-        SampleNotification(Icons.Outlined.Alarm, str.sample2Title, str.sample2Body, 1)
-        Spacer(Modifier.height(10.dp))
-        SampleNotification(Icons.Outlined.Event, str.sample3Title, str.sample3Body, 2)
-        Spacer(Modifier.height(28.dp))
         if (denied) {
-            SCard {
-                Text(str.permDeniedTitle, style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(4.dp))
-                Text(str.permDeniedBody, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
-            }
-            Spacer(Modifier.height(14.dp))
+            Text(str.permDeniedBody, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
             PrimaryButton(str.continueLabel, onClick = onNext, modifier = Modifier.fillMaxWidth())
             TextButton(onClick = { openNotificationSettings(ctx) }) { Text(str.openPhoneSettings) }
         } else {
@@ -102,46 +106,135 @@ fun NotificationStep(onNext: () -> Unit) {
                 if (hasNotificationPermission(ctx) || Build.VERSION.SDK_INT < 33) onNext()
                 else launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(20.dp))
         }
     }
 }
 
-/** One fake notification in the app's glass style. */
+/** The top of a phone, fading out downwards, with one-line example notifications lying a little wider than it. */
 @Composable
-private fun SampleNotification(icon: ImageVector, title: String, body: String, index: Int) {
+private fun PhoneExamples(cycle: Boolean) {
     val str = LocalFormat.current.str
+    PhoneFrame(318.dp) {
+        Column(Modifier.fillMaxWidth().padding(top = 52.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val pink = if (Sanatan.dark) Color(0xFFF29AC0) else Color(0xFFC93D7C)
+            val pinkBg = if (Sanatan.dark) Color(0xFF45203A) else Color(0xFFFCE4EF)
+            Example(Icons.Outlined.Cake, str.sampleBirthday, 0)
+            Example(Icons.Outlined.TaskAlt, str.sampleTask, 1)
+            if (cycle) Example(Icons.Outlined.WaterDrop, str.samplePeriod, 2, pink, pinkBg)
+            else Example(Icons.Outlined.Alarm, str.samplePuja, 2)
+            Example(Icons.Outlined.NotificationsNone, str.sampleEkadashi, 3)
+        }
+    }
+}
+
+@Composable
+private fun PhoneFrame(height: Dp, content: @Composable () -> Unit) {
+    val frame = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Box(
+            Modifier.fillMaxWidth(0.78f).height(height)
+                .border(5.dp, Brush.verticalGradient(listOf(Sanatan.BorderStrong, Sanatan.BorderStrong, Color.Transparent)), frame),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Box(Modifier.padding(top = 16.dp).width(72.dp).height(18.dp).clip(RoundedCornerShape(50)).background(Sanatan.BorderStrong))
+        }
+        content()
+    }
+}
+
+/** App name in the middle, Skip on the right. */
+@Composable
+private fun StepHeader(onSkip: () -> Unit) {
+    val str = LocalFormat.current.str
+    Box(Modifier.fillMaxWidth()) {
+        Text(str.brandName, style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue700, modifier = Modifier.align(Alignment.Center))
+        TextButton(onClick = onSkip, modifier = Modifier.align(Alignment.CenterEnd)) { Text(str.skip, color = Sanatan.Muted) }
+    }
+}
+
+/** One example notification: a small icon and a single line. */
+@Composable
+private fun Example(icon: ImageVector, line: String, index: Int, tint: Color = Sanatan.Blue700, bg: Color = Sanatan.Blue50) {
     val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.fillMaxWidth().riseIn(index + 1).clip(shape).glass(shape).padding(14.dp),
-        verticalAlignment = Alignment.Top,
+        Modifier.fillMaxWidth().riseIn(index + 1).shadow(6.dp, shape).background(Sanatan.Card, shape)
+            .border(1.dp, Sanatan.Border, shape).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBadge(icon, size = 40.dp)
+        IconBadge(icon, tint = tint, bg = bg, size = 38.dp)
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(str.sampleNow, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(body, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Text)
-        }
+        Text(line, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
     }
 }
 
-/** Onboarding step after notifications: exact alarms, lock-screen alarms and battery, each with its state. */
+/**
+ * Onboarding step after notifications: an example of a ringing alarm, then exact alarms, lock-screen alarms and
+ * battery, each with its state. The button opens whatever is still off, one at a time, then becomes Continue.
+ */
 @Composable
 fun AlarmReadyStep(onNext: () -> Unit) {
+    val ctx = LocalContext.current
     val str = LocalFormat.current.str
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(24.dp))
-        IconBadge(Icons.Outlined.AlarmOn, size = 88.dp)
+    val resumed = rememberResumeTick()
+    val exact = remember(resumed) { canExactAlarm(ctx) }
+    val full = remember(resumed) { Build.VERSION.SDK_INT < 34 || canFullScreenAlarm(ctx) }
+    val battery = remember(resumed) { ignoresBatteryOptimizations(ctx) }
+    // Which settings pages the button has already opened, so a "no" is not asked again.
+    var tried by rememberSaveable { mutableIntStateOf(0) }
+    val asks = listOf<Pair<Boolean, () -> Unit>>(
+        exact to { openExactAlarmSettings(ctx) },
+        full to { openFullScreenSettings(ctx); Unit },
+        battery to { openBatterySettings(ctx); Unit },
+    )
+    val next = asks.indices.firstOrNull { !asks[it].first && tried and (1 shl it) == 0 }
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        StepHeader(onNext)
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(8.dp))
+            Text(str.alarmReadyTitle, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(6.dp))
+            Text(str.alarmReadyBody, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(18.dp))
+            PhoneFrame(196.dp) { RingingExample() }
+            Spacer(Modifier.height(16.dp))
+            SCard { AlarmPermissionRows() }
+            Spacer(Modifier.height(10.dp))
+            Text(str.batteryNote, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+        }
+        PrimaryButton(if (next != null) str.allow else str.continueLabel, onClick = {
+            if (next == null) onNext() else { tried = tried or (1 shl next); asks[next].second() }
+        }, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(20.dp))
-        Text(str.alarmReadyTitle, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Text(str.alarmReadyBody, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(24.dp))
-        SCard { AlarmPermissionRows() }
-        Spacer(Modifier.height(8.dp))
-        Text(str.alarmReadyLater, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(20.dp))
-        PrimaryButton(str.continueLabel, onClick = onNext, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** A picture of an alarm going off; its Snooze and Stop do nothing. */
+@Composable
+private fun RingingExample() {
+    val str = LocalFormat.current.str
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.fillMaxWidth().padding(top = 46.dp).riseIn(1).shadow(8.dp, shape).background(Sanatan.Card, shape)
+            .border(1.dp, Sanatan.Border, shape).padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Outlined.Alarm, tint = Sanatan.Blue700, bg = Sanatan.Blue50, size = 48.dp)
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(str.sampleAlarmTime, style = MaterialTheme.typography.headlineSmall)
+                Text(str.sampleAlarmTitle, style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val pill = RoundedCornerShape(50)
+            Text(str.sampleSnooze, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).background(Sanatan.Blue50, pill).padding(vertical = 10.dp))
+            Text(str.sampleStop, style = MaterialTheme.typography.labelLarge, color = Color.White, textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).background(Sanatan.hero, pill).padding(vertical = 10.dp))
+        }
     }
 }
 
@@ -187,7 +280,7 @@ private fun PermRow(icon: ImageVector, title: String, sub: String, ok: Boolean, 
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        IconBadge(icon)
+        IconBadge(icon, tint = Sanatan.Blue700, bg = Sanatan.Blue50)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.Top) {
