@@ -581,7 +581,7 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
     val (shade, onShade) = when (mode) {
         YearMark.HOLIDAYS -> HolidayBlue to Color.White
         YearMark.CYCLE -> (if (Sanatan.dark) Color(0xFF7A3359) else Color(0xFFF9CBE1)) to Sanatan.Text
-        YearMark.EVENTS -> Highlight.EVENTS.color to Color.White
+        YearMark.EVENTS -> Highlight.EVENTS.color to Color(0xFF111827) // dark numbers read on yellow
     }
     Column(Modifier.fillMaxWidth()) {
         // "< 2027 >" on the left, the highlight choice on the right.
