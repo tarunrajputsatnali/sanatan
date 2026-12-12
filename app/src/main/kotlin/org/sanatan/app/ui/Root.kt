@@ -167,7 +167,7 @@ private fun Main(startRoute: String?) {
     val nav = rememberNavController()
     // Tapping the tab you are already in returns it to its first screen, fresh (month, filters, scroll).
     val resets = remember { mutableStateMapOf<String, Int>() }
-    val extra = startRoute?.takeIf { it != Routes.TODAY && it != Routes.CALENDAR && it.isNotBlank() }
+    val extra = org.sanatan.core.text.SafeRoute.check(startRoute)?.takeIf { it != Routes.TODAY && it != Routes.CALENDAR && it.isNotBlank() }
     LaunchedEffect(extra) { if (extra != null) nav.navigate(extra) { launchSingleTop = true } }
     val reduced = LocalReducedMotion.current
     // The bar floats over the screens, which run underneath it and show through its glass.

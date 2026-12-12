@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Cycle data is promised to stay on the phone, so it is never backed up. -->
+<full-backup-content>
+    <exclude domain="file" path="datastore/cycle.preferences_pb" />
+</full-backup-content>
