@@ -1,6 +1,13 @@
 package org.sanatan.app.ui.screens
 
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.activity.compose.BackHandler
+import org.sanatan.app.ui.riseIn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -144,6 +151,10 @@ fun CalendarScreen(nav: NavController) {
     }
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     var direction by remember { mutableIntStateOf(1) }
+    // Tapping the month name turns the calendar card into a year overview, in place (no new screen).
+    var yearView by rememberSaveable { mutableStateOf(false) }
+    var viewYear by rememberSaveable { mutableIntStateOf(year) }
+    BackHandler(enabled = yearView) { yearView = false }
 
     fun shift(by: Int) {
         direction = by
@@ -166,7 +177,6 @@ fun CalendarScreen(nav: NavController) {
                 Text(f.str.calendar, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f, fill = true))
                 CityChip { nav.go(Routes.CITY) }
-                PrimaryButton(f.str.year, onClick = { nav.go(Routes.annual(year)) }, icon = Icons.Outlined.GridView, light = true, onHero = false)
             }
             Spacer(Modifier.height(12.dp))
             val d = selData
@@ -189,11 +199,30 @@ fun CalendarScreen(nav: NavController) {
             }
             Spacer(Modifier.height(16.dp))
             Column(Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(24.dp)).padding(8.dp)) {
+              // The month minimises towards its own place among the twelve; the other months appear around it.
+              val origin = TransformOrigin(((month - 1) % 3 + 0.5f) / 3f, ((month - 1) / 3 + 0.5f) / 4f)
+              androidx.compose.animation.AnimatedContent(
+                targetState = yearView,
+                transitionSpec = {
+                    if (reduced) (fadeIn(tween(Motion.FAST)) togetherWith fadeOut(tween(Motion.FAST)))
+                    else (scaleIn(Motion.bouncy(false), initialScale = 0.3f, transformOrigin = origin) + fadeIn(tween(Motion.MEDIUM)))
+                        .togetherWith(scaleOut(tween(Motion.MEDIUM), targetScale = 0.3f, transformOrigin = origin) + fadeOut(tween(Motion.FAST)))
+                        .using(SizeTransform(clip = false))
+                },
+                label = "yearView",
+              ) { isYear ->
+              if (isYear) YearOverview(viewYear, today, year * 100 + month, { viewYear += it }, { m -> year = viewYear; month = m; direction = 1
+                    selected = (if (year == today.year && m == today.month.number) today else LocalDate(year, m, 1)).toString(); yearView = false }, { yearView = false })
+              else Column {
                 Box(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { shift(-1) }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousMonth, tint = Sanatan.Blue700) }
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(f.monthTitle(year, month), style = MaterialTheme.typography.titleLarge)
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { viewYear = year; yearView = true },
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(f.monthTitle(year, month), style = MaterialTheme.typography.titleLarge)
+                            Icon(Icons.Outlined.ExpandMore, null, tint = Sanatan.Blue600, modifier = Modifier.size(20.dp))
+                        }
                         selData?.let {
                             Text("${f.hinduMonth(it.day)} · ${f.samvat(it.day)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue600, fontWeight = FontWeight.Medium)
                         }
@@ -286,6 +315,8 @@ fun CalendarScreen(nav: NavController) {
                     }
                     Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, textAlign = TextAlign.End)
                 }
+              }
+              }
             }
         }
     }
@@ -459,8 +490,51 @@ fun AnnualScreen(nav: NavController, year: Int) {
     }
 }
 
+/** The year overview inside the calendar card: twelve small months with festival marks; tap one to open it. */
 @Composable
-private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: LocalDate, spans: List<org.sanatan.app.data.HinduSpan>, onPick: (LocalDate) -> Unit) {
+private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (Int) -> Unit, onPick: (Int) -> Unit, onClose: () -> Unit) {
+    val a = app()
+    val s = LocalSettings.current
+    val f = LocalFormat.current
+    val obs by produceState<List<Observance>?>(null, s.place, year) { value = a.panchang.observances(s.place, year) }
+    val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
+    val marked = remember(obs, events, year) {
+        val fest = obs.orEmpty().filter { it.category != Category.PERIOD && !it.minor }.map { it.date }
+        (fest + events.flatMap { it.occurrences(LocalDate(year, 1, 1), LocalDate(year, 12, 31)) }).toSet()
+    }
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onShift(-1) }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousYear, tint = Sanatan.Blue700) }
+            Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClose).padding(vertical = 6.dp),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Text(f.num(year), style = MaterialTheme.typography.titleLarge)
+                Icon(Icons.Outlined.ExpandLess, null, tint = Sanatan.Blue600, modifier = Modifier.size(20.dp))
+            }
+            IconButton(onClick = { onShift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextYear, tint = Sanatan.Blue700) }
+        }
+        Spacer(Modifier.height(6.dp))
+        for (rowMonths in (1..12).chunked(3)) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (m in rowMonths) {
+                    val current = year * 100 + m == currentYm
+                    Column(
+                        Modifier.weight(1f).riseIn(m - 1).clip(RoundedCornerShape(14.dp))
+                            .then(if (current) Modifier.background(Sanatan.Blue50).border(1.dp, Sanatan.Blue400, RoundedCornerShape(14.dp)) else Modifier)
+                            .clickable { onPick(m) }.padding(horizontal = 4.dp, vertical = 6.dp),
+                    ) {
+                        Text(f.str.monthsGregorian[m - 1], style = MaterialTheme.typography.labelLarge,
+                            color = if (current) Sanatan.Blue700 else Sanatan.Text, modifier = Modifier.padding(start = 3.dp, bottom = 3.dp), maxLines = 1)
+                        MiniMonth(year, m, marked, today, emptyList(), 7, 1.45f) { onPick(m) }
+                    }
+                }
+            }
+        }
+        Text(f.str.yearTapHint, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 2.dp))
+    }
+}
+
+@Composable
+private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: LocalDate, spans: List<org.sanatan.app.data.HinduSpan>, fontSp: Int = 9, ratio: Float = 1f, onPick: (LocalDate) -> Unit) {
     val f = LocalFormat.current
     val first = LocalDate(year, month, 1)
     val lead = first.dayOfWeek.isoDayNumber % 7
@@ -470,7 +544,7 @@ private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: Loca
         Row(Modifier.fillMaxWidth()) {
             for (i in 0 until 7) {
                 val d = row.getOrNull(i)
-                Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).aspectRatio(ratio), contentAlignment = Alignment.Center) {
                     if (d != null) {
                         val sp = spans.firstOrNull { d >= it.start && d <= it.end }
                         if (sp != null) {
@@ -486,7 +560,7 @@ private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: Loca
                                 .clickable { onPick(d) },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(f.num(d.day), fontSize = 9.sp, style = MaterialTheme.typography.labelSmall,
+                            Text(f.num(d.day), fontSize = fontSp.sp, style = MaterialTheme.typography.labelSmall,
                                 color = if (d == today) Color.White else if (isMarked) Sanatan.Blue900 else Sanatan.Text)
                         }
                     }

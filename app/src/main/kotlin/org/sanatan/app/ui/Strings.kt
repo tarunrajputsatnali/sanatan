@@ -425,6 +425,7 @@ class Strings(val lang: Lang) {
         else -> s("Dates covering 6 months open your dashboard. Yours cover $months so far. Keep going!", "6 महीने की तारीख़ें डैशबोर्ड खोलती हैं। आपकी अब तक $months महीने की हैं। जारी रखें!")
     }
     fun cycleDatesAdded(n: String) = s(if (n == "1") "1 date added" else "$n dates added", "$n तारीख़ें जोड़ी गईं")
+    val yearTapHint get() = s("Tap a month to open it. Shaded days have a festival or an event.", "किसी महीने पर टैप करें। रंगीन दिनों में त्योहार या इवेंट है।")
     val cycleEstimateNote get() = s("Dates are estimates, not medical advice.", "तिथियाँ अनुमान हैं, चिकित्सकीय सलाह नहीं।")
     val cycleSetUpForMe get() = s("Set it up for me", "मेरे लिए सेट करें")
     val notForMe get() = s("Not for me", "मेरे लिए नहीं")
