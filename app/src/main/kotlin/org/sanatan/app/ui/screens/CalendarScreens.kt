@@ -305,23 +305,17 @@ fun CalendarScreen(nav: NavController) {
                         CalendarLegend(Highlight.HOLIDAYS in shown, Highlight.CYCLE in shown && cycleDays.isNotEmpty(), Highlight.FESTIVALS in shown, marks)
                     }
                 }
-                Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, textAlign = TextAlign.End,
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp, end = 8.dp, bottom = 2.dp))
-              }
-              }
-            }
-            androidx.compose.animation.AnimatedVisibility(visible = !yearView, enter = fadeIn(), exit = fadeOut()) {
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.Center) {
-                    Row(
-                        Modifier.glassPanel(RoundedCornerShape(20.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button) { choosing = true }
-                            .heightIn(min = 40.dp).padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Outlined.Tune, null, tint = Sanatan.Blue600, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(f.str.highlight, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, maxLines = 1)
+                // Legend on the left, the filter button alone in the card's bottom-right corner.
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { choosing = true }) {
+                        Box(Modifier.size(36.dp).border(1.dp, Sanatan.Blue400, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.Tune, f.str.highlight, tint = Sanatan.Blue600, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
+              }
+              }
             }
         }
     }
