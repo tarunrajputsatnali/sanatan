@@ -185,6 +185,7 @@ fun CalendarScreen(nav: NavController) {
             Spacer(Modifier.height(12.dp))
             val d = selData
             // The selected day: big date and the Moon, tags for tithi, month and festivals, sun times, then actions.
+            val specials = d?.observances.orEmpty().filter { it.recurring?.name != "PANCHAK" && !it.minor }
             HeroCard {
                 // With the year overview open the bar shrinks to the date; "Go to today" takes the place of the Moon.
                 DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty(),
@@ -227,7 +228,6 @@ fun CalendarScreen(nav: NavController) {
                         }
                     }) else null)
                 // Slim bar, but the selected day has a festival, vrat or event: the bar opens just enough for its tags.
-                val specials = d?.observances.orEmpty().filter { it.recurring?.name != "PANCHAK" && !it.minor }
                 androidx.compose.animation.AnimatedVisibility(
                     visible = (yearView || otherMonth) && (specials.isNotEmpty() || selEvents.isNotEmpty()),
                     enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
@@ -235,13 +235,14 @@ fun CalendarScreen(nav: NavController) {
                 ) {
                   Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp)) {
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.18f)))
-                    androidx.compose.foundation.layout.FlowRow(
-                        Modifier.fillMaxWidth().padding(top = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        for (o in specials) HeroTag(o.title(f.lang), org.sanatan.app.ui.components.DetailIcons.category(o.category.name), strong = true)
-                        for (e in selEvents) HeroTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, onClick = { nav.go(Routes.editEvent(e.id)) })
-                    }
+                    val DI = org.sanatan.app.ui.components.DetailIcons
+                    CappedTags(
+                        buildList {
+                            for (o in specials) add(BarTag(o.title(f.lang), DI.category(o.category.name), true, null))
+                            for (e in selEvents) add(BarTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, false) { nav.go(Routes.editEvent(e.id)) })
+                        },
+                        Modifier.padding(top = 12.dp),
+                    ) { nav.go(Routes.day(sel)) }
                   }
                 }
                 androidx.compose.animation.AnimatedVisibility(
@@ -251,11 +252,16 @@ fun CalendarScreen(nav: NavController) {
                 ) {
                   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
-                    HeroTags(d.day, d.observances)
-                }
-                if (selCycle != null) HeroTag(f.str.cycleCalendarLine, Icons.Outlined.Female)
-                for (e in selEvents) {
-                    HeroTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, onClick = { nav.go(Routes.editEvent(e.id)) })
+                    // At most three tags; the rest fold into "+N", which opens the full Panchang.
+                    val DI = org.sanatan.app.ui.components.DetailIcons
+                    val items = buildList {
+                        for (o in specials) add(BarTag(o.title(f.lang), DI.category(o.category.name), true, null))
+                        for (e in selEvents) add(BarTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, false) { nav.go(Routes.editEvent(e.id)) })
+                        add(BarTag("${Names.paksha(d.day.paksha, f.lang)} ${Names.tithi(d.day.tithis.first().value, f.lang)}", DI.tithi, false, null))
+                        add(BarTag(f.hinduMonth(d.day), DI.month, false, null))
+                        if (selCycle != null) add(BarTag(f.str.cycleCalendarLine, Icons.Outlined.Female, false, null))
+                    }
+                    CappedTags(items) { nav.go(Routes.day(sel)) }
                 }
                 Box(Modifier.fillMaxWidth().padding(vertical = 2.dp).height(1.dp).background(Color.White.copy(alpha = 0.18f)))
                 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -578,6 +584,22 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
             }
         }
         Text(f.str.yearTapHint, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 2.dp))
+    }
+}
+
+private class BarTag(val text: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val strong: Boolean, val onClick: (() -> Unit)?)
+
+/** Shows at most [max] tags on the blue bar; the rest fold into a "+N" tag that runs [onMore]. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun CappedTags(items: List<BarTag>, modifier: Modifier = Modifier, max: Int = 3, onMore: () -> Unit) {
+    val f = LocalFormat.current
+    val extra = items.size - max
+    // Two tags keep room for "+N" without it wrapping alone onto a third line.
+    val shown = if (extra > 0) items.take(max) else items
+    androidx.compose.foundation.layout.FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (i in shown) HeroTag(i.text, i.icon, strong = i.strong, onClick = i.onClick)
+        if (extra > 0) HeroTag("+" + f.num(extra), strong = false, onClick = onMore)
     }
 }
 
