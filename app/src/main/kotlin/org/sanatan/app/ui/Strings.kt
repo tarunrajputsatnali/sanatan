@@ -240,6 +240,7 @@ class Strings(val lang: Lang) {
     fun days(n: String) = s("$n days", "$n दिन")
     val cycleRemind get() = s("Remind me before it starts", "शुरू होने से पहले याद दिलाएँ")
     val cycleSetUp get() = s("Set up", "सेट करें")
+    val cycleViewData get() = s("View dashboard and data", "डैशबोर्ड और जानकारी देखें")
     val cycleEdit get() = s("Edit details", "विवरण बदलें")
     val cycleTurnOff get() = s("Turn off", "बंद करें")
     val cycleOffTitle get() = s("Turn off cycle tracking?", "मासिक चक्र ट्रैकिंग बंद करें?")

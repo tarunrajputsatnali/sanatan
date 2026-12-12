@@ -217,6 +217,7 @@ private fun Main(startRoute: String?) {
             composable("event/new/{d}") { EventEditScreen(nav, null, LocalDate.parse(it.arguments?.getString("d")!!)) }
             composable("event/edit/{id}") { EventEditScreen(nav, it.arguments?.getString("id")!!, null) }
             composable(org.sanatan.app.ui.screens.CYCLE_SETUP_ROUTE) { org.sanatan.app.ui.screens.CycleSetupScreen(nav) }
+            composable(org.sanatan.app.ui.screens.CYCLE_DASHBOARD_ROUTE) { org.sanatan.app.ui.screens.CycleDashboardScreen(nav) }
             composable(org.sanatan.app.notify.CycleReminder.LOG_ROUTE) { org.sanatan.app.ui.screens.CycleLogScreen(nav) }
             composable("festival/{k}") { FestivalDetailScreen(nav, it.arguments?.getString("k")!!) }
         }

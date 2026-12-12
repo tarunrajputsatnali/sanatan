@@ -2,6 +2,7 @@ package org.sanatan.app.ui.screens
 
 import androidx.compose.ui.draw.alpha
 import org.sanatan.app.ui.components.SoftButton
+import androidx.compose.foundation.layout.WindowInsets
 import org.sanatan.app.ui.components.caption
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.statusBars
@@ -110,6 +111,7 @@ object CycleColors {
 }
 
 const val CYCLE_SETUP_ROUTE = "cycle/setup"
+const val CYCLE_DASHBOARD_ROUTE = "cycle/dashboard"
 
 private fun today(): LocalDate = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
 private fun LocalDate.toPickerMillis() = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
@@ -498,6 +500,10 @@ fun CycleSettingsCard(nav: NavController) {
             }
         }
         Spacer(Modifier.height(12.dp))
+        if (s.active) {
+            SoftButton(str.cycleViewData, { nav.go(CYCLE_DASHBOARD_ROUTE) }, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+        }
         // Two equal halves, so the pair reads as one control row.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SoftButton(if (s.active) str.cycleEdit else str.cycleSetUp, { nav.go(CYCLE_SETUP_ROUTE) }, Modifier.weight(1f))
@@ -520,6 +526,18 @@ fun CycleSettingsCard(nav: NavController) {
         }) { Text(str.cycleOffKeep) } },
         containerColor = Sanatan.Card,
     )
+}
+
+/** Settings > Cycle tracking > View dashboard and data: the same list as Upcoming's Cycle view, with back to Settings. */
+@Composable
+fun CycleDashboardScreen(nav: NavController) {
+    val f = LocalFormat.current
+    Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(f.str.cycleTitle, onBack = { nav.back() })
+            CycleList(nav, org.sanatan.app.ui.todayIn(org.sanatan.app.ui.LocalSettings.current.place.timeZone))
+        }
+    }
 }
 
 /** Occasions > Cycle: expected periods for the next 12 months, plus "started today". */
