@@ -203,6 +203,7 @@ fun CalendarScreen(nav: NavController) {
                             if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
                                 val DI = org.sanatan.app.ui.components.DetailIcons
                                 val items = buildList {
+                                    for (h in org.sanatan.core.festival.GazettedHolidays.on(sel)) add(BarTag(f.str.govtHoliday + ": " + if (f.lang == org.sanatan.core.i18n.Lang.HI) h.nameHi else h.nameEn, DI.category("GREGORIAN"), true, null))
                                     for (o in specials) add(BarTag(o.title(f.lang), DI.category(o.category.name), true, null))
                                     for (e in selEvents) add(BarTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, false) { nav.go(Routes.editEvent(e.id)) })
                                     add(BarTag("${Names.paksha(d.day.paksha, f.lang)} ${Names.tithi(d.day.tithis.first().value, f.lang)}", DI.tithi, false, null))
@@ -288,7 +289,7 @@ fun CalendarScreen(nav: NavController) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp)) {
                     f.str.weekdaysShort.forEachIndexed { i, w ->
                         Text(w, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
-                            color = if (i == 0) Sanatan.Sunday else Sanatan.Muted)
+                            color = if (i == 0 || (i == 6 && s.saturdayHoliday)) Sanatan.Holiday else Sanatan.Muted)
                     }
                 }
                 // Months slide sideways in the direction of travel; swipe left or right to change month.
@@ -334,8 +335,8 @@ fun CalendarScreen(nav: NavController) {
                         buildMap<LocalDate, Color> { for (m in marks) for (d in m.dates) putIfAbsent(d, m.color) }
                     }
                     Column {
-                        MonthGrid(list.map { c -> if (c.date in eventDays) c.copy(hasObservance = true) else c }, today, sel, cycleDays, markColors) { selected = it.toString() }
-                        if (cycleDays.isNotEmpty() || marks.isNotEmpty()) CalendarLegend(cycleDays.isNotEmpty(), marks)
+                        MonthGrid(list.map { c -> if (c.date in eventDays) c.copy(hasObservance = true) else c }, today, sel, cycleDays, markColors, { s.isHoliday(it) }) { selected = it.toString() }
+                        CalendarLegend(cycleDays.isNotEmpty(), marks)
                     }
                 }
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp, start = 8.dp, end = 8.dp).height(1.dp).background(Sanatan.Border))
@@ -366,6 +367,7 @@ private fun CalendarLegend(cycle: Boolean, marks: List<Mark>) {
     // A tidy grid: equal columns, dot then label, left-aligned. Two columns when text is large.
     val cols = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 2 else 3
     val items = buildList {
+        add(Sanatan.Holiday to f.str.holidayLegend)
         if (cycle) add(CycleColors.RoseDay to f.str.cycleChip)
         for (m in marks) add(m.color to m.label)
     }
@@ -388,7 +390,7 @@ private fun CalendarLegend(cycle: Boolean, marks: List<Mark>) {
 }
 
 @Composable
-private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalDate, cycleDays: Set<LocalDate> = emptySet(), marks: Map<LocalDate, Color> = emptyMap(), onPick: (LocalDate) -> Unit) {
+private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalDate, cycleDays: Set<LocalDate> = emptySet(), marks: Map<LocalDate, Color> = emptyMap(), isHoliday: (LocalDate) -> Boolean = { false }, onPick: (LocalDate) -> Unit) {
     val f = LocalFormat.current
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     val lead = cells.first().date.dayOfWeek.isoDayNumber % 7
@@ -405,8 +407,7 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                         // The blue selection fades and grows into place, and fades from the day left behind.
                         val selK by animateFloatAsState(if (isSel) 1f else 0f, if (reduced) androidx.compose.animation.core.snap() else Motion.bouncy(false), label = "sel")
                         val selA = selK.coerceIn(0f, 1f)
-                        val sunday = c.date.dayOfWeek.isoDayNumber == 7
-                        val base = if (sunday) Sanatan.Sunday else Sanatan.Text
+                        val base = if (isHoliday(c.date)) Sanatan.Holiday else Sanatan.Text
                         val numColor by animateColorAsState(if (isSel) Color.White else base, Motion.medium(reduced), label = "selText")
                         val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         Column(
@@ -521,8 +522,10 @@ fun AnnualScreen(nav: NavController, year: Int) {
     }
 }
 
+private val HolidayGreen = Color(0xFF1E8E4E) // fill behind a white number in the year view
+
 /** What the year view shades. One at a time; the last choice is remembered on the phone. */
-private enum class YearMark { FESTIVALS, HOLIDAYS, CYCLE, EVENTS }
+private enum class YearMark { HOLIDAYS, CYCLE, EVENTS }
 
 /** The year overview inside the calendar card: twelve small months with one kind of day shaded; tap a month to open it. */
 @Composable
@@ -537,22 +540,21 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
     val cycle = cycleState?.takeIf { s.cycleAllowed && it.active }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("ui_state", android.content.Context.MODE_PRIVATE) }
-    var saved by remember { mutableStateOf(runCatching { YearMark.valueOf(prefs.getString("year_mark", null)!!) }.getOrDefault(YearMark.FESTIVALS)) }
+    var saved by remember { mutableStateOf(runCatching { YearMark.valueOf(prefs.getString("year_mark", null)!!) }.getOrDefault(YearMark.HOLIDAYS)) }
     val choices = YearMark.entries.filter { it != YearMark.CYCLE || cycle != null }
-    val mode = if (saved in choices) saved else YearMark.FESTIVALS
+    val mode = if (saved in choices) saved else YearMark.HOLIDAYS
     var menu by remember { mutableStateOf(false) }
     fun label(m: YearMark) = when (m) {
-        YearMark.FESTIVALS -> f.str.festivalsFilter
         YearMark.HOLIDAYS -> f.str.holidays
         YearMark.CYCLE -> f.str.cycleChip
         YearMark.EVENTS -> f.str.myEvents
     }
-    val marked = remember(mode, obs, events, cycle, year) {
+    val official = org.sanatan.core.festival.GazettedHolidays.year(year) != null
+    val marked = remember(mode, events, cycle, year, s.saturdayHoliday) {
         val first = LocalDate(year, 1, 1); val last = LocalDate(year, 12, 31)
         when (mode) {
-            YearMark.FESTIVALS -> obs.orEmpty().filter { it.category == Category.FESTIVAL && !it.minor }.map { it.date }.toSet()
-            // Only the three national holidays: the app has no list of public holidays.
-            YearMark.HOLIDAYS -> setOf(LocalDate(year, 1, 26), LocalDate(year, 8, 15), LocalDate(year, 10, 2))
+            YearMark.HOLIDAYS -> generateSequence(first) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it <= last }
+                .filter { s.isHoliday(it) }.toSet()
             YearMark.CYCLE -> cycle?.periods(first, last).orEmpty().flatMap { r ->
                 generateSequence(r.start) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it <= r.end }.toList()
             }.toSet()
@@ -560,10 +562,9 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
         }
     }
     val (shade, onShade) = when (mode) {
-        YearMark.FESTIVALS -> Sanatan.Blue100 to Sanatan.Blue900
-        YearMark.HOLIDAYS -> (if (Sanatan.dark) Color(0xFF7A4B12) else Color(0xFFFFD9A0)) to Sanatan.Text
+        YearMark.HOLIDAYS -> HolidayGreen to Color.White
         YearMark.CYCLE -> (if (Sanatan.dark) Color(0xFF4B3A8A) else Color(0xFFD9C8F2)) to Sanatan.Text
-        YearMark.EVENTS -> (if (Sanatan.dark) Color(0xFF135C52) else Color(0xFFB7E8DF)) to Sanatan.Text
+        YearMark.EVENTS -> Sanatan.Blue100 to Sanatan.Blue900
     }
     Column(Modifier.fillMaxWidth()) {
         // "< 2027 >" on the left, the highlight choice on the right.
@@ -595,13 +596,13 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
             }
         }
         Text(
-            when (mode) {
-                YearMark.FESTIVALS -> f.str.yearLegendFestivals
-                YearMark.HOLIDAYS -> f.str.yearLegendHolidays
-                YearMark.CYCLE -> f.str.yearLegendCycle
-                YearMark.EVENTS -> if (marked.isEmpty()) f.str.yearLegendNoEvents else f.str.yearLegendEvents
+            when {
+                mode == YearMark.HOLIDAYS -> f.str.yearLegendHolidays(s.saturdayHoliday, official)
+                mode == YearMark.CYCLE -> f.str.yearLegendCycle
+                marked.isEmpty() -> f.str.yearLegendNoEvents
+                else -> f.str.yearLegendEvents
             },
-            style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 2.dp),
+            style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp),
         )
         Spacer(Modifier.height(6.dp))
         for (rowMonths in (1..12).chunked(2)) {

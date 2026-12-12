@@ -10,8 +10,11 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.sanatan.core.festival.GazettedHolidays
 import org.sanatan.core.i18n.Lang
 import org.sanatan.core.panchang.MonthSystem
 import org.sanatan.core.panchang.Place
@@ -54,7 +57,11 @@ data class AppSettings(
     val gender: Gender? = null,
     /** The Name / Language / Gender screen was shown (new installs in onboarding, older installs once after updating). */
     val profileAsked: Boolean = false,
+    /** Sundays are always holidays; Saturdays only when the user turns this on. */
+    val saturdayHoliday: Boolean = false,
 ) {
+    /** A weekend day off or a government holiday: shown in green on the calendars. */
+    fun isHoliday(d: LocalDate) = d.dayOfWeek == DayOfWeek.SUNDAY || (saturdayHoliday && d.dayOfWeek == DayOfWeek.SATURDAY) || d in GazettedHolidays.dates(d.year)
     /** The cycle feature (setup, filter, dashboard, calendar days, reminders) is never shown to men. */
     val cycleAllowed get() = gender != Gender.MALE
     fun notifies(t: NotifyType) = t !in notifyOff
@@ -123,6 +130,7 @@ class SettingsStore(private val context: Context) {
         val name = stringPreferencesKey("name")
         val gender = stringPreferencesKey("gender")
         val profileAsked = booleanPreferencesKey("profile_asked")
+        val saturdayHoliday = booleanPreferencesKey("saturday_holiday")
     }
 
     private fun read(p: Preferences) = AppSettings(
@@ -143,6 +151,7 @@ class SettingsStore(private val context: Context) {
         gender = p[K.gender]?.let { runCatching { Gender.valueOf(it) }.getOrNull() },
         // Anyone who finished onboarding before this screen existed is asked once.
         profileAsked = p[K.profileAsked] ?: false,
+        saturdayHoliday = p[K.saturdayHoliday] ?: false,
     )
 
     val settings: Flow<AppSettings> = context.dataStore.data.map(::read)
@@ -151,6 +160,7 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setLang(l: Lang) = context.dataStore.edit { it[K.lang] = l.name }
     suspend fun setMonthSystem(m: MonthSystem) = context.dataStore.edit { it[K.month] = m.name }
+    suspend fun setSaturdayHoliday(v: Boolean) { context.dataStore.edit { it[K.saturdayHoliday] = v } }
     suspend fun setUse24h(v: Boolean) = context.dataStore.edit { it[K.use24h] = v }
     suspend fun setDevanagariDigits(v: Boolean) = context.dataStore.edit { it[K.digits] = v }
     suspend fun setNotify(t: NotifyType, on: Boolean) = context.dataStore.edit { prefs ->

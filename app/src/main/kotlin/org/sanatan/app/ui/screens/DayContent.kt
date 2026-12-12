@@ -135,7 +135,7 @@ private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday:
     Spacer(Modifier.height(12.dp))
     HeroCard {
         DateHeadline(date, isToday, p.tithis.first().value.number, data.observances)
-        HeroTags(p, data.observances)
+        HeroTags(p, data.observances, org.sanatan.core.festival.GazettedHolidays.on(date))
         Text("${f.samvat(p)} · ${str.shakaSamvat} ${f.num(p.shakaSamvat)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.OnHeroSoft)
     }
 
@@ -409,11 +409,13 @@ fun HeroSunTimes(p: DayPanchang) {
 /** The day's tithi and Hindu month, then its festivals, as tags. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun HeroTags(p: DayPanchang, observances: List<Observance>) {
+fun HeroTags(p: DayPanchang, observances: List<Observance>, holidays: List<org.sanatan.core.festival.GazettedHolidays.Holiday> = emptyList()) {
     val f = LocalFormat.current
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         HeroTag("${Names.paksha(p.paksha, f.lang)} ${Names.tithi(p.tithis.first().value, f.lang)}", DetailIcons.tithi)
         HeroTag(f.hinduMonth(p), DetailIcons.month)
+        for (h in holidays) HeroTag(f.str.govtHoliday + ": " + (if (f.lang == org.sanatan.core.i18n.Lang.HI) h.nameHi else h.nameEn) +
+            (if (h.moonSighting) " (" + f.str.moonSighting + ")" else ""), DetailIcons.category("GREGORIAN"), strong = true)
         for (o in observances.filter { it.recurring?.name != "PANCHAK" && !it.minor }) HeroTag(o.title(f.lang), DetailIcons.category(o.category.name), strong = true)
     }
 }

@@ -428,9 +428,16 @@ class Strings(val lang: Lang) {
     val checkPanchang get() = s("Check Panchang", "पंचांग देखें")
     val yearTapHint get() = s("Tap a month to open it.", "किसी महीने को खोलने के लिए टैप करें।")
     val holidays get() = s("Holidays", "छुट्टियाँ")
-    val yearLegendFestivals get() = s("Shaded: Hindu festivals. Vrats are not included.", "रंगीन दिन: हिंदू त्योहार। व्रत शामिल नहीं हैं।")
-    val yearLegendHolidays get() = s("Shaded: the three national holidays (26 Jan, 15 Aug, 2 Oct). Other public holidays are not in the app yet.",
-        "रंगीन दिन: तीन राष्ट्रीय अवकाश (26 जनवरी, 15 अगस्त, 2 अक्तूबर)। अन्य सरकारी छुट्टियाँ अभी ऐप में नहीं हैं।")
+    val govtHoliday get() = s("Govt holiday", "सरकारी अवकाश")
+    val moonSighting get() = s("date may change", "तारीख बदल सकती है")
+    val saturdayHoliday get() = s("Count Saturdays as holidays", "शनिवार को भी अवकाश गिनें")
+    val holidayLegend get() = s("Holiday", "अवकाश")
+    fun yearLegendHolidays(saturdays: Boolean, fullList: Boolean): String {
+        val weekend = if (saturdays) s("Saturdays, Sundays", "शनिवार, रविवार") else s("Sundays", "रविवार")
+        val days = if (fullList) s("government holidays (Central Government, Delhi, 2027)", "सरकारी अवकाश (केंद्र सरकार, दिल्ली, 2027)")
+            else s("the 3 national holidays (full government list: 2027 only)", "3 राष्ट्रीय अवकाश (पूरी सरकारी सूची केवल 2027 के लिए)")
+        return s("Shaded: $weekend and $days.", "रंगे हुए दिन: $weekend और $days।")
+    }
     val yearLegendCycle get() = s("Shaded: expected period days (estimates).", "रंगीन दिन: पीरियड के अनुमानित दिन।")
     val yearLegendEvents get() = s("Shaded: days with your events.", "रंगीन दिन: आपके इवेंट वाले दिन।")
     val yearLegendNoEvents get() = s("You have no events in this year.", "इस वर्ष आपका कोई इवेंट नहीं है।")

@@ -86,6 +86,7 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Pin
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Weekend
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.sanatan.app.ui.components.Divider
@@ -155,6 +156,8 @@ Column(Modifier.riseIn(2)) {
                 }
                 Spacer(Modifier.height(12.dp)); Divider(); Spacer(Modifier.height(12.dp))
                 ToggleRow(Icons.Outlined.Schedule, f.str.timeFormat, s.use24h) { scope.launch { a.settings.setUse24h(it) } }
+                Divider()
+                ToggleRow(Icons.Outlined.Weekend, f.str.saturdayHoliday, s.saturdayHoliday) { scope.launch { a.settings.setSaturdayHoliday(it) } }
                 if (s.lang == Lang.HI) {
                     Divider()
                     ToggleRow(Icons.Outlined.Pin, f.str.devanagariDigits, s.devanagariDigits) { scope.launch { a.settings.setDevanagariDigits(it) } }

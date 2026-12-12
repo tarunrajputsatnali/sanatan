@@ -56,7 +56,10 @@ object Sanatan {
     val BorderStrong get() = c(0xFFCBD5E1, 0xFF3A4A66)
     val Text get() = c(0xFF0F172A, 0xFFE8EDF7)
     val Muted get() = c(0xFF64748B, 0xFF9AA8BF)
+    /** Red used for warnings and delete actions. */
     val Sunday get() = c(0xFFB42318, 0xFFFF8A80)
+    /** Sundays, chosen Saturdays and government holidays. */
+    val Holiday get() = c(0xFF157A41, 0xFF6DD79A)
     val Warn get() = c(0xFFB45309, 0xFFFBBF24)
     val Good get() = c(0xFF047857, 0xFF4ADE9C)
     /** Soft text on the blue hero card (the hero stays blue in both modes). */
