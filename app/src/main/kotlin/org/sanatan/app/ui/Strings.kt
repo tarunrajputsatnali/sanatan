@@ -69,6 +69,8 @@ class Strings(val lang: Lang) {
     val vrats get() = s("Vrats", "व्रत")
     val jayantis get() = s("Jayantis", "जयंती")
     val periods get() = s("Hindu months", "हिंदू मास")
+    val amavasya get() = s("Amavasya", "अमावस्या")
+    val purnima get() = s("Purnima", "पूर्णिमा")
     val parana get() = s("Parana (break fast)", "पारण")
     val rule get() = s("How the date is set", "तिथि कैसे तय होती है")
     val tithiTime get() = s("Tithi time", "तिथि का समय")

@@ -109,7 +109,7 @@ fun FestivalsScreen(nav: NavController) {
     val today = todayIn(s.place.timeZone)
     var filter by rememberSaveable { mutableIntStateOf(0) } // 0 all, 1 cycle, 2 my events, 3 customised view
     // The customised view: what to show together. 1 festivals, 2 vrats, 3 jayantis, 4 national and global, 5 Hindu months,
-    // 6 monthly vrats, 7 cycle, 8 my events. Remembered on the phone.
+    // 6 monthly vrats, 7 cycle, 8 my events, 9 Amavasya, 10 Purnima. Remembered on the phone.
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("ui_state", android.content.Context.MODE_PRIVATE) }
     var picked by remember { mutableStateOf(prefs.getString("planner_view", "1,2")!!.split(',').mapNotNull { it.toIntOrNull() }.toSet()) }
@@ -335,7 +335,10 @@ private fun inView(o: Observance, picked: Set<Int>): Boolean {
         (3 in picked && o.category == Category.JAYANTI) ||
         (4 in picked && o.category == Category.GREGORIAN) ||
         (5 in picked && o.category == Category.PERIOD) ||
-        (6 in picked && o.id in monthly && !o.minor)
+        (6 in picked && o.id in monthly && !o.minor) ||
+        // A named day replaces the plain monthly entry (Diwali is an Amavasya, Holika Dahan a Purnima), so match those too.
+        (9 in picked && (o.recurring?.name == "AMAVASYA" || o.id == "diwali" || "Amavasya" in o.nameEn)) ||
+        (10 in picked && (o.recurring?.name == "PURNIMA" || o.id == "holika_dahan" || "Purnima" in o.nameEn))
 }
 
 /** Popup: tick any mix of festivals, vrats, jayantis, national and global days, Hindu months, monthly vrats, cycle and my events. */
@@ -344,7 +347,7 @@ private fun inView(o: Observance, picked: Set<Int>): Boolean {
 private fun CustomViewDialog(picked: Set<Int>, cycleOn: Boolean, onDismiss: () -> Unit, onChange: (Set<Int>) -> Unit) {
     val f = LocalFormat.current
     val items = listOf(1 to f.str.festivalsFilter, 2 to f.str.vrats, 3 to f.str.jayantis, 4 to f.str.national, 5 to f.str.periods,
-        6 to f.str.monthlyVrats, 8 to f.str.myEvents) + (if (cycleOn) listOf(7 to f.str.cycleChip) else emptyList())
+        6 to f.str.monthlyVrats, 9 to f.str.amavasya, 10 to f.str.purnima, 8 to f.str.myEvents) + (if (cycleOn) listOf(7 to f.str.cycleChip) else emptyList())
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(f.str.customViewTitle) },
