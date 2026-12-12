@@ -9,7 +9,7 @@ import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.FlightTakeoff
 import org.sanatan.app.ui.components.caption
 import org.sanatan.app.ui.components.SoftButton
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
@@ -41,10 +41,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -136,7 +136,7 @@ fun HolidaySettingsScreen(nav: NavController) {
                             Text(f.str.suggestedLeaves, style = MaterialTheme.typography.titleSmall)
                             Text(f.str.suggestedLeavesNote, style = MaterialTheme.typography.caption, color = Sanatan.Muted)
                         }
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Sanatan.Muted)
                     }
                 }
                 Column(Modifier.riseIn(0)) {
@@ -205,12 +205,12 @@ fun HolidaySettingsScreen(nav: NavController) {
                                     Text(if (h.yearly) "${f.shortDate(h.day)} · ${f.str.everyYear}" else f.longDate(h.day),
                                         style = MaterialTheme.typography.caption, color = Sanatan.Muted)
                                 }
-                                IconButton(onClick = { editing = h.id }) { Icon(Icons.Outlined.Edit, f.str.edit, tint = Sanatan.Blue600) }
-                                IconButton(onClick = { deleting = h }) { Icon(Icons.Outlined.Delete, f.str.delete, tint = Sanatan.Muted) }
+                                IconButton(onClick = { editing = h.id }) { Icon(Icons.Rounded.Edit, f.str.edit, tint = Sanatan.Blue600) }
+                                IconButton(onClick = { deleting = h }) { Icon(Icons.Rounded.Delete, f.str.delete, tint = Sanatan.Muted) }
                             }
                         }
                         Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                            SoftButton(f.str.addHoliday, { editing = "" }, icon = Icons.Outlined.Add)
+                            SoftButton(f.str.addHoliday, { editing = "" }, icon = Icons.Rounded.Add)
                         }
                     }
                 }
@@ -276,7 +276,7 @@ private fun HolidayEditor(old: CustomHoliday?, today: LocalDate, onDismiss: () -
                 OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, singleLine = true, label = { Text(f.str.holidayName) },
                     placeholder = { Text(f.str.holidayNameHint) }, shape = RoundedCornerShape(14.dp))
                 Row(Modifier.fillMaxWidth().clickable { picking = true }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.CalendarMonth, null, tint = Sanatan.Blue600)
+                    Icon(Icons.Rounded.CalendarMonth, null, tint = Sanatan.Blue600)
                     Spacer(Modifier.width(10.dp))
                     Text(f.longDate(LocalDate.parse(date)), style = MaterialTheme.typography.bodyLarge)
                 }

@@ -5,8 +5,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.imePadding
 import org.sanatan.app.ui.go
 import org.sanatan.app.ui.back
-import androidx.compose.material.icons.outlined.AlarmOn
-import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.rounded.AlarmOn
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,7 +14,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -30,11 +30,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,8 +79,8 @@ import org.sanatan.app.ui.components.DetailIcons
 import org.sanatan.app.ui.components.DetailRow
 import org.sanatan.app.ui.components.ExpandableCard
 import org.sanatan.app.ui.components.IconTint
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Restaurant
 import org.sanatan.app.ui.components.Divider
 import org.sanatan.app.ui.components.HeroCard
 import org.sanatan.app.ui.components.InfoRow
@@ -129,7 +129,7 @@ fun FestivalsScreen(nav: NavController) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
                 placeholder = { Text(f.str.search) },
-                leadingIcon = { Icon(Icons.Outlined.Search, null, tint = Sanatan.Muted) },
+                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Sanatan.Muted) },
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Sanatan.Card, unfocusedContainerColor = Sanatan.Card,
                     unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
@@ -185,7 +185,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
             val obs = o
             TopBar(obs?.title(f.lang) ?: "", onBack = { nav.back() }) {
                 if (obs != null) IconButton(onClick = { ShareCards.shareObservance(ctx, s, obs) }) {
-                    Icon(Icons.Outlined.Share, f.str.share, tint = Sanatan.Blue700)
+                    Icon(Icons.Rounded.Share, f.str.share, tint = Sanatan.Blue700)
                 }
             }
             if (obs == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(2, 3) }; return@Column }
@@ -223,7 +223,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                             Icon(DetailIcons.category(obs.category.name), null, tint = Color.White, modifier = Modifier.size(24.dp))
                         }
                     }
-                    HeroTag(f.longDate(obs.date) + (obs.endDate?.let { " – ${f.longDate(it)}" } ?: ""), Icons.Outlined.CalendarMonth)
+                    HeroTag(f.longDate(obs.date) + (obs.endDate?.let { " – ${f.longDate(it)}" } ?: ""), Icons.Rounded.CalendarMonth)
                     Text(if (f.lang == Lang.HI) obs.aboutHi else obs.aboutEn, style = MaterialTheme.typography.bodyMedium, color = Sanatan.OnHeroSoft)
                     // Two choices for every festival and vrat: a notification, an alarm, or both.
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -235,7 +235,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                                 AlertStyle.REMIND -> if (on) f.str.reminderOn else f.str.remindMe
                             }
                             Column(Modifier.weight(1f)) {
-                                PrimaryButton(label, icon = if (on) Icons.Outlined.CheckCircle else alertIcon(style), light = true,
+                                PrimaryButton(label, icon = if (on) Icons.Rounded.CheckCircle else alertIcon(style), light = true,
                                     modifier = Modifier.fillMaxWidth(), onClick = { editingAlert = style })
                                 if (existing != null) Text(alertWhenLabel(existing.offset, existing.minutes, f), style = MaterialTheme.typography.bodySmall,
                                     color = Sanatan.OnHeroSoft, maxLines = 1, modifier = Modifier.padding(top = 4.dp, start = 6.dp))
@@ -253,13 +253,13 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                         DetailRow(DetailIcons.sunSign, if (f.lang == Lang.HI) "संक्रांति क्षण" else "Sankranti moment", f.timeOn(obs.start!!, obs.date), tint = IconTint.Sun, bg = IconTint.SunBg)
                     }
                     if (obs.paranaStart != null && obs.paranaEnd != null) {
-                        DetailRow(Icons.Outlined.Restaurant, f.str.parana, "${f.weekday(obs.paranaStart!!)}, ${f.range(obs.paranaStart!!, obs.paranaEnd!!)}", tint = IconTint.Good, bg = IconTint.GoodBg)
+                        DetailRow(Icons.Rounded.Restaurant, f.str.parana, "${f.weekday(obs.paranaStart!!)}, ${f.range(obs.paranaStart!!, obs.paranaEnd!!)}", tint = IconTint.Good, bg = IconTint.GoodBg)
                     }
                     DetailRow(DetailIcons.category(obs.category.name), if (f.lang == Lang.HI) "दिन" else "Day", f.longDate(obs.date))
                 }
                 val ruleText = if (f.lang == Lang.HI && obs.ruleHi.isNotBlank()) obs.ruleHi else obs.ruleEn
                 if (ruleText.isNotBlank()) Spacer(Modifier.height(12.dp))
-                if (ruleText.isNotBlank()) ExpandableCard(title = f.str.rule, icon = Icons.Outlined.Info) {
+                if (ruleText.isNotBlank()) ExpandableCard(title = f.str.rule, icon = Icons.Rounded.Info) {
                     Text(ruleText, style = MaterialTheme.typography.bodyMedium)
                 }
                 if (obs.id in DISPUTED) {

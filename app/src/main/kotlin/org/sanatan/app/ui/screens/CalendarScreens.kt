@@ -2,15 +2,15 @@ package org.sanatan.app.ui.screens
 
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.activity.compose.BackHandler
 import org.sanatan.app.ui.theme.glass
 import org.sanatan.app.ui.riseIn
@@ -59,8 +59,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Female
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.Female
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.datetime.minus
 import androidx.compose.foundation.layout.statusBars
@@ -70,10 +70,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -212,7 +212,7 @@ fun CalendarScreen(nav: NavController) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(f.str.checkPanchang, style = MaterialTheme.typography.labelMedium, color = tint, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Icon(Icons.Outlined.ChevronRight, null, tint = tint, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.ChevronRight, null, tint = tint, modifier = Modifier.size(16.dp))
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -234,18 +234,18 @@ fun CalendarScreen(nav: NavController) {
               else Column {
                 Box(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { shift(-1) }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousMonth, tint = Sanatan.Blue700) }
+                    IconButton(onClick = { shift(-1) }) { Icon(Icons.Rounded.ChevronLeft, f.str.previousMonth, tint = Sanatan.Blue700) }
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { viewYear = year; yearView = true },
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(f.monthTitle(year, month), style = MaterialTheme.typography.titleLarge)
-                            Icon(Icons.Outlined.ExpandMore, null, tint = Sanatan.Blue600, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.ExpandMore, null, tint = Sanatan.Blue600, modifier = Modifier.size(20.dp))
                         }
                         selData?.let {
                             Text("${f.hinduMonth(it.day)} · ${f.samvat(it.day)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue600, fontWeight = FontWeight.Medium)
                         }
                         }
-                    IconButton(onClick = { shift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextMonth, tint = Sanatan.Blue700) }
+                    IconButton(onClick = { shift(1) }) { Icon(Icons.Rounded.ChevronRight, f.str.nextMonth, tint = Sanatan.Blue700) }
                 }
                 }
 
@@ -334,17 +334,17 @@ private fun ExtraPicker(choices: List<Highlight>, extra: Highlight?, label: (Hig
                 .heightIn(min = 40.dp).padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (extra == null) Icon(Icons.Outlined.Add, null, tint = Sanatan.Muted, modifier = Modifier.size(20.dp))
+            if (extra == null) Icon(Icons.Rounded.Add, null, tint = Sanatan.Muted, modifier = Modifier.size(20.dp))
             else LegendSwatch(extra.color)
             Spacer(Modifier.width(6.dp))
             Text(if (extra == null) f.str.addMore else label(extra), style = MaterialTheme.typography.labelLarge,
                 color = if (extra == null) Sanatan.Muted else Sanatan.Text, maxLines = 2, modifier = Modifier.weight(1f))
-            Icon(Icons.Outlined.ArrowDropDown, null, tint = Sanatan.Muted)
+            Icon(Icons.Rounded.ArrowDropDown, null, tint = Sanatan.Muted)
         }
         androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for (h in listOf<Highlight?>(null) + choices) androidx.compose.material3.DropdownMenuItem(
                 text = { Text(if (h == null) f.str.noneChoice else label(h), style = MaterialTheme.typography.bodyLarge) },
-                trailingIcon = if (h == extra) ({ Icon(Icons.Outlined.Check, null, tint = Sanatan.Blue600) }) else null,
+                trailingIcon = if (h == extra) ({ Icon(Icons.Rounded.Check, null, tint = Sanatan.Blue600) }) else null,
                 onClick = { open = false; onPick(h) },
                 modifier = Modifier.semantics { this.selected = h == extra },
             )
@@ -498,8 +498,8 @@ fun AnnualScreen(nav: NavController, year: Int) {
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
             TopBar(f.num(year), onBack = { nav.back() }) {
-                IconButton(onClick = { nav.go(Routes.annual(year - 1)) { popUpTo("annual/{y}") { inclusive = true } } }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousYear, tint = Sanatan.Blue700) }
-                IconButton(onClick = { nav.go(Routes.annual(year + 1)) { popUpTo("annual/{y}") { inclusive = true } } }) { Icon(Icons.Outlined.ChevronRight, f.str.nextYear, tint = Sanatan.Blue700) }
+                IconButton(onClick = { nav.go(Routes.annual(year - 1)) { popUpTo("annual/{y}") { inclusive = true } } }) { Icon(Icons.Rounded.ChevronLeft, f.str.previousYear, tint = Sanatan.Blue700) }
+                IconButton(onClick = { nav.go(Routes.annual(year + 1)) { popUpTo("annual/{y}") { inclusive = true } } }) { Icon(Icons.Rounded.ChevronRight, f.str.nextYear, tint = Sanatan.Blue700) }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip(f.str.all, filter == 0, { filter = 0 })
@@ -599,10 +599,10 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
     Column(Modifier.fillMaxWidth()) {
         // "< 2027 >" on the left, the highlight choice on the right.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onShift(-1) }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousYear, tint = Sanatan.Blue700) }
+            IconButton(onClick = { onShift(-1) }) { Icon(Icons.Rounded.ChevronLeft, f.str.previousYear, tint = Sanatan.Blue700) }
             Text(f.num(year), style = MaterialTheme.typography.titleLarge, maxLines = 1,
                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClose).padding(horizontal = 4.dp, vertical = 6.dp))
-            IconButton(onClick = { onShift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextYear, tint = Sanatan.Blue700) }
+            IconButton(onClick = { onShift(1) }) { Icon(Icons.Rounded.ChevronRight, f.str.nextYear, tint = Sanatan.Blue700) }
             Spacer(Modifier.weight(1f))
             Box(Modifier.padding(end = 4.dp)) {
                 val pill = RoundedCornerShape(16.dp)
@@ -614,12 +614,12 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
                     Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(shade))
                     Spacer(Modifier.width(6.dp))
                     Text(label(mode), style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, maxLines = 1)
-                    Icon(Icons.Outlined.ExpandMore, null, tint = Sanatan.Blue600, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.ExpandMore, null, tint = Sanatan.Blue600, modifier = Modifier.size(18.dp))
                 }
                 androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     for (m in choices) androidx.compose.material3.DropdownMenuItem(
                         text = { Text(label(m), fontWeight = if (m == mode) FontWeight.Bold else FontWeight.Normal) },
-                        trailingIcon = if (m == mode) ({ Icon(Icons.Outlined.Check, null, tint = Sanatan.Blue600) }) else null,
+                        trailingIcon = if (m == mode) ({ Icon(Icons.Rounded.Check, null, tint = Sanatan.Blue600) }) else null,
                         onClick = { saved = m; prefs.edit().putString("year_mark", m.name).apply(); menu = false },
                     )
                 }

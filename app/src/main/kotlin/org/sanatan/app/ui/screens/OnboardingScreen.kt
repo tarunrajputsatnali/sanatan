@@ -1,7 +1,7 @@
 package org.sanatan.app.ui.screens
 
 import androidx.compose.animation.togetherWith
-import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column

@@ -19,10 +19,10 @@ import kotlinx.datetime.plus
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
-import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import org.sanatan.app.ui.components.Chip
@@ -46,8 +46,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -203,7 +203,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
         Column(Modifier.fillMaxSize().padding(bottom = org.sanatan.app.ui.LocalBarSpace.current)) {
             TopBar(if (eventId == null) str.addEventShort else str.editEvent, onBack = { nav.back() }) {
                 if (existing != null) IconButton(onClick = { confirmDelete = true }) {
-                    androidx.compose.material3.Icon(Icons.Outlined.Delete, str.delete, tint = Sanatan.Sunday)
+                    androidx.compose.material3.Icon(Icons.Rounded.Delete, str.delete, tint = Sanatan.Sunday)
                 }
             }
             if (!loaded) return@Column
@@ -254,7 +254,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                     Text(str.whenToRepeat, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Text(if (repeat == Repeat.NEVER) str.repeatNever else str.repeatShort(repeat),
                         style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
-                    androidx.compose.material3.Icon(Icons.Outlined.ExpandMore, null, tint = Sanatan.Blue600, modifier = Modifier.padding(start = 6.dp))
+                    androidx.compose.material3.Icon(Icons.Rounded.ExpandMore, null, tint = Sanatan.Blue600, modifier = Modifier.padding(start = 6.dp))
                 }
                 val repeatNote = str.repeatDetail(repeat, f.weekday(date), f.num(date.day),
                     "${f.num(date.day)} ${str.monthsGregorian[date.month.number - 1]}").ifEmpty { null }
@@ -292,7 +292,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                 Text(if (r == Repeat.NEVER) str.repeatNever else str.repeatShort(r), style = MaterialTheme.typography.bodyLarge,
                     color = if (r == repeat) Sanatan.Blue700 else Color.Unspecified,
                     fontWeight = if (r == repeat) androidx.compose.ui.text.font.FontWeight.SemiBold else null, modifier = Modifier.weight(1f))
-                if (r == repeat) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Check, null, tint = Sanatan.Blue600)
+                if (r == repeat) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Check, null, tint = Sanatan.Blue600)
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -370,14 +370,13 @@ private fun AlertField(
         Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        org.sanatan.app.ui.components.IconBadge(alertIcon(style), if (alarm) Color.White else Sanatan.Blue700,
-            if (alarm) Color(0xFF1D4ED8) else Sanatan.Blue50, 34.dp)
+        org.sanatan.app.ui.components.IconBadge(alertIcon(style), size = 40.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             if (value != null) Text(alertWhenLabel(value.offset, value.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700)
         }
-        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.ExpandMore, null, tint = Sanatan.Blue600,
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.ExpandMore, null, tint = Sanatan.Blue600,
             modifier = Modifier.graphicsLayer { rotationZ = angle })
     }
     androidx.compose.animation.AnimatedVisibility(open, enter = org.sanatan.app.ui.components.expandSection(reduced), exit = org.sanatan.app.ui.components.collapseSection(reduced)) {
@@ -430,7 +429,7 @@ fun PersonalEventList(nav: NavController, events: List<PersonalEvent>, date: Loc
                 Modifier.fillMaxWidth().clickable { nav.go(org.sanatan.app.ui.Routes.editEvent(e.id)) }.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                org.sanatan.app.ui.components.IconBadge(Icons.Outlined.Event, size = 32.dp)
+                org.sanatan.app.ui.components.IconBadge(Icons.Rounded.EventNote, size = 32.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(e.name, style = MaterialTheme.typography.titleSmall)
@@ -464,7 +463,7 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
     }
     if (all.isEmpty()) {
         Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            org.sanatan.app.ui.components.IconBadge(Icons.Outlined.Event, size = 56.dp)
+            org.sanatan.app.ui.components.IconBadge(Icons.Rounded.EventNote, size = 56.dp)
             Spacer(Modifier.height(14.dp))
             Text(str.noEvents, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(6.dp))

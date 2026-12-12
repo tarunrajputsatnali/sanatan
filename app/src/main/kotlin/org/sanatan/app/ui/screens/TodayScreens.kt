@@ -7,8 +7,8 @@ import kotlinx.datetime.DatePeriod
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
@@ -44,8 +44,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -107,7 +107,7 @@ fun ShareDayButton(date: LocalDate) {
                 ShareCards.shareDay(ctx, s, d, o)
             } finally { busy = false }
         }
-    }) { Icon(Icons.Outlined.Share, contentDescription = LocalFormat.current.str.share, tint = Sanatan.Blue700) }
+    }) { Icon(Icons.Rounded.Share, contentDescription = LocalFormat.current.str.share, tint = Sanatan.Blue700) }
 }
 
 @Composable
@@ -120,7 +120,7 @@ fun CityChip(onClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.LocationOn, null, tint = Sanatan.Blue700, modifier = Modifier.size(16.dp))
+        Icon(Icons.Rounded.LocationOn, null, tint = Sanatan.Blue700, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(4.dp))
         Text(name, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -159,8 +159,8 @@ fun DayScreen(nav: NavController, date: LocalDate) {
                 val d = LocalDate.parse(key)
                 DayBody(nav, d, isToday = d == today) { data ->
                     DayBar(nav, d, today, data, expanded = expanded, onToday = { show(today) }, onMore = { expanded = !expanded }) {
-                        BarArrow(Icons.Outlined.ChevronLeft, f.str.previousDayLabel) { show(d.minus(DatePeriod(days = 1))) }
-                        BarArrow(Icons.Outlined.ChevronRight, f.str.nextDayLabel) { show(d.plus(DatePeriod(days = 1))) }
+                        BarArrow(Icons.Rounded.ChevronLeft, f.str.previousDayLabel) { show(d.minus(DatePeriod(days = 1))) }
+                        BarArrow(Icons.Rounded.ChevronRight, f.str.nextDayLabel) { show(d.plus(DatePeriod(days = 1))) }
                     }
                 }
             }

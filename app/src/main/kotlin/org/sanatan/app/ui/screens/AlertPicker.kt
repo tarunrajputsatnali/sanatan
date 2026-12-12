@@ -19,10 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +59,7 @@ import org.sanatan.app.ui.theme.Sanatan
 import org.sanatan.core.events.AlertTime
 
 /** Icon of each alert style: a bell for a reminder (notification), an alarm clock for an alarm. */
-fun alertIcon(style: AlertStyle): ImageVector = if (style == AlertStyle.NOTIFY) Icons.Outlined.NotificationsNone else Icons.Outlined.Alarm
+fun alertIcon(style: AlertStyle): ImageVector = if (style == AlertStyle.NOTIFY) Icons.Rounded.NotificationsActive else Icons.Rounded.Alarm
 
 /** "1 day before · 7:00 PM", "On the day · 6:00 AM", "2 days after · 9:00 AM". [offset]: negative before. */
 fun alertWhenLabel(offset: Int, minutes: Int, f: Format): String {
@@ -116,10 +116,10 @@ fun AlertWhenPicker(offset: Int, minutes: Int?, onChange: (offset: Int, minutes:
         val n = abs(offset).coerceAtLeast(1)
         val sign = if (offset < 0) -1 else 1
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            SmallRound(Icons.Outlined.Remove, str.alertBefore, n > 1) { lastDays = n - 1; onChange(sign * (n - 1), minutes) }
+            SmallRound(Icons.Rounded.Remove, str.alertBefore, n > 1) { lastDays = n - 1; onChange(sign * (n - 1), minutes) }
             Text(if (sign < 0) str.daysBefore(n, f.num(n)) else str.daysAfter(n, f.num(n)),
                 style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            SmallRound(Icons.Outlined.Add, str.alertAfter, n < maxDays) { lastDays = n + 1; onChange(sign * (n + 1), minutes) }
+            SmallRound(Icons.Rounded.Add, str.alertAfter, n < maxDays) { lastDays = n + 1; onChange(sign * (n + 1), minutes) }
         }
     }
     Spacer(Modifier.height(12.dp))

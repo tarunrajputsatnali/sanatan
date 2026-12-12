@@ -39,8 +39,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -263,7 +263,7 @@ fun MuhuratSummary(p: DayPanchang, f: Format) {
     }
     Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(f.str.allMuhurats, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700)
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Blue700)
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Sanatan.Blue700)
     }
 }
 
@@ -277,7 +277,7 @@ private fun NowCard(nav: NavController, p: DayPanchang) {
     val title = current.firstOrNull()?.let { "${f.str.now}: ${Names.muhurat(it.kind, f.lang)}" }
         ?: (if (f.lang == Lang.HI) "इस समय कोई विशेष काल नहीं" else "No special period right now")
     val subtitle = next?.let { "${f.str.next}: ${Names.muhurat(it.kind, f.lang)} ${f.range(it.start, it.end)}" }
-    ExpandableCard(title = title, icon = Icons.Outlined.Schedule, subtitle = subtitle, moreLabel = f.str.keyMuhurats, lessLabel = f.str.showLess) {
+    ExpandableCard(title = title, icon = Icons.Rounded.Schedule, subtitle = subtitle, moreLabel = f.str.keyMuhurats, lessLabel = f.str.showLess) {
         for (m in current.drop(1)) {
             Text("${Names.muhurat(m.kind, f.lang)} · ${f.range(m.start, m.end)}", style = MaterialTheme.typography.bodySmall,
                 color = if (m.kind.auspicious) Sanatan.Good else Sanatan.Sunday)
@@ -305,13 +305,13 @@ fun ObservanceList(nav: NavController, list: List<Observance>, showDate: Boolean
                     else o.endDate?.let { Text("${f.shortDate(o.date)} – ${f.shortDate(it)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted) }
                     if (!showDate) observanceWindow(o, f)?.let {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Schedule, null, tint = Sanatan.Blue600, modifier = Modifier.size(13.dp))
+                            Icon(Icons.Rounded.Schedule, null, tint = Sanatan.Blue600, modifier = Modifier.size(13.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(it, style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700)
                         }
                     }
                 }
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Sanatan.Muted)
             }
         }
     }

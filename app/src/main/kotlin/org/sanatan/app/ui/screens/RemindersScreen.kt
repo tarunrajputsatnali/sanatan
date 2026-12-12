@@ -34,11 +34,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AlarmOff
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Female
+import androidx.compose.material.icons.rounded.AlarmOff
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.EventNote
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -66,7 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -241,7 +241,7 @@ fun RemindersScreen(nav: NavController) {
                 ) {
                     Text(f.str.quickAdd, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     if (active > 0) Text(f.str.quickOn(f.num(active)), style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
-                    Icon(Icons.Outlined.ExpandMore, f.str.expand, tint = Sanatan.Blue600, modifier = Modifier.padding(start = 6.dp))
+                    Icon(Icons.Rounded.ExpandMore, f.str.expand, tint = Sanatan.Blue600, modifier = Modifier.padding(start = 6.dp))
                 }
             }
             applied?.let { msg ->
@@ -251,7 +251,7 @@ fun RemindersScreen(nav: NavController) {
                             .padding(horizontal = 16.dp, vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Outlined.CheckCircle, null, tint = Sanatan.Blue700, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.CheckCircle, null, tint = Sanatan.Blue700, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
                         Text(msg, style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
                     }
@@ -364,7 +364,7 @@ fun RemindersScreen(nav: NavController) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 androidx.compose.animation.AnimatedVisibility(on, enter = androidx.compose.animation.scaleIn(Motion.bouncy(LocalReducedMotion.current)) + androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
-                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Check, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp))
+                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Check, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp))
                                 }
                             }
                         }
@@ -510,8 +510,8 @@ private fun AlertRow(e: Entry, highlight: Boolean, onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (e.event != null) { Icon(Icons.Outlined.Event, null, tint = Sanatan.Blue600, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(6.dp)) }
-                if (e.cycle) { Icon(Icons.Outlined.Female, null, tint = CycleColors.RoseText, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(6.dp)) }
+                if (e.event != null) { org.sanatan.app.ui.components.IconBadge(Icons.Rounded.EventNote, size = 26.dp); Spacer(Modifier.width(8.dp)) }
+                if (e.cycle) { org.sanatan.app.ui.components.IconBadge(Icons.Rounded.WaterDrop, CycleColors.RoseText, size = 26.dp); Spacer(Modifier.width(8.dp)) }
                 Text(e.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (alarm) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
@@ -586,7 +586,7 @@ private fun AlarmHealth(hasAlarms: Boolean, notificationsOnly: Boolean = false) 
         Spacer(Modifier.height(10.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Sanatan.NoteBg).padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.Top) {
-                Icon(Icons.Outlined.AlarmOff, null, tint = Sanatan.Warn, modifier = Modifier.padding(top = 2.dp).size(18.dp))
+                Icon(Icons.Rounded.AlarmOff, null, tint = Sanatan.Warn, modifier = Modifier.padding(top = 2.dp).size(18.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(text, style = MaterialTheme.typography.bodySmall, color = Sanatan.Warn)
             }

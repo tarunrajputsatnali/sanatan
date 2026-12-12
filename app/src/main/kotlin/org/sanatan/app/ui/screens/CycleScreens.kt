@@ -29,18 +29,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.Female
-import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Female
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -235,12 +236,12 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                                     Spacer(Modifier.weight(1f))
                                     androidx.compose.material3.IconButton(onClick = {
                                         earlierText = earlier.filterIndexed { j, _ -> j != i }.joinToString(",")
-                                    }) { Icon(Icons.Outlined.Close, str.remove, tint = Sanatan.Muted, modifier = Modifier.size(18.dp)) }
+                                    }) { Icon(Icons.Rounded.Close, str.remove, tint = Sanatan.Muted, modifier = Modifier.size(18.dp)) }
                                 }
                             }
                             if (earlier.size < org.sanatan.core.cycle.CycleHistory.SETUP_LOGS - 1) {
                                 TextButton(onClick = { pickingEarlier = earlier.size }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                                    Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.Add, null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(str.cycleAddEarlier)
                                 }
@@ -259,7 +260,7 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Lock, null, tint = Sanatan.Muted, modifier = Modifier.size(13.dp))
+                    Icon(Icons.Rounded.Lock, null, tint = Sanatan.Muted, modifier = Modifier.size(13.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(str.cyclePrivacyShort, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
                 }
@@ -298,7 +299,7 @@ private fun AccuracyMeter(n: Int, months: Int, unlocked: Boolean) {
     val progress by androidx.compose.animation.core.animateFloatAsState(target.coerceIn(0.05f, 1f), org.sanatan.app.ui.Motion.medium(org.sanatan.app.ui.LocalReducedMotion.current), label = "acc")
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(if (unlocked) Icons.Outlined.AutoAwesome else Icons.Outlined.Insights, null, tint = CycleColors.Champagne, modifier = Modifier.size(18.dp))
+            Icon(if (unlocked) Icons.Rounded.AutoAwesome else Icons.Rounded.Insights, null, tint = CycleColors.Champagne, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(str.cycleAccuracyTitle(n, unlocked), style = MaterialTheme.typography.titleSmall, color = CycleColors.RoseText, modifier = Modifier.weight(1f))
             Text(str.cycleDatesAdded(f.num(n)), style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted)
@@ -333,12 +334,12 @@ private fun BigStepper(label: String?, value: String, unit: String, canDec: Bool
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         if (label != null) { Text(label, style = MaterialTheme.typography.titleSmall, color = CycleColors.RoseText); Spacer(Modifier.height(8.dp)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundButton(Icons.Outlined.Remove, canDec, onDec)
+            RoundButton(Icons.Rounded.Remove, canDec, onDec)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(value, style = MaterialTheme.typography.displaySmall, color = Sanatan.Text)
                 Text(unit, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, textAlign = TextAlign.Center)
             }
-            RoundButton(Icons.Outlined.Add, canInc, onInc)
+            RoundButton(Icons.Rounded.Add, canInc, onInc)
         }
     }
 }
@@ -388,7 +389,7 @@ fun CycleLogScreen(nav: NavController) {
             TopBar(str.cycleLogTitle, onBack = { nav.back() })
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).padding(bottom = org.sanatan.app.ui.LocalBarSpace.current), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(24.dp))
-                IconBadge(Icons.Outlined.Female, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 64.dp)
+                IconBadge(Icons.Rounded.WaterDrop, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 64.dp)
                 Spacer(Modifier.height(16.dp))
                 if (done) {
                     Text(str.cycleLogged, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
@@ -419,7 +420,7 @@ private fun PrivacyNote() {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CycleColors.RoseDay).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.Lock, null, tint = CycleColors.RoseText, modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.Lock, null, tint = CycleColors.RoseText, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(10.dp))
         Text(LocalFormat.current.str.cyclePrivacy, style = MaterialTheme.typography.bodySmall, color = CycleColors.RoseText)
     }
@@ -433,9 +434,9 @@ private fun StepperRow(label: String?, value: String, canDec: Boolean, canInc: B
             Spacer(Modifier.height(6.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundButton(Icons.Outlined.Remove, canDec, onDec)
+            RoundButton(Icons.Rounded.Remove, canDec, onDec)
             Text(value, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
-            RoundButton(Icons.Outlined.Add, canInc, onInc)
+            RoundButton(Icons.Rounded.Add, canInc, onInc)
         }
     }
 }
@@ -490,7 +491,7 @@ fun CycleSettingsCard(nav: NavController) {
     var confirmOff by remember { mutableStateOf(false) }
     SCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Outlined.Female, tint = CycleColors.Rose, bg = CycleColors.RoseBg)
+            IconBadge(Icons.Rounded.WaterDrop, tint = CycleColors.Rose, bg = CycleColors.RoseBg)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(str.cycleTitle, style = MaterialTheme.typography.titleSmall)
@@ -591,7 +592,7 @@ fun CycleList(nav: NavController, today: LocalDate) {
     }
     if (!s.active) {
         Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            IconBadge(Icons.Outlined.Female, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 56.dp)
+            IconBadge(Icons.Rounded.WaterDrop, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 56.dp)
             Spacer(Modifier.height(14.dp))
             Text(str.cycleNotSet, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, textAlign = TextAlign.Center)
             Spacer(Modifier.height(18.dp))
@@ -632,7 +633,7 @@ fun CycleList(nav: NavController, today: LocalDate) {
                     Text(longDate(d), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     if (len != null) Text(str.days(f.num(len)), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                     androidx.compose.material3.IconButton(onClick = { removing = d }) {
-                        Icon(Icons.Outlined.Close, str.remove, tint = Sanatan.Muted, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Close, str.remove, tint = Sanatan.Muted, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -676,7 +677,7 @@ internal fun CycleRow(r: CycleRange, today: LocalDate, first: Boolean) {
 fun CycleFeatureCard() {
     val str = LocalFormat.current.str
     val hero = RoundedCornerShape(24.dp)
-    val icons = listOf(Icons.Outlined.CalendarMonth, Icons.Outlined.NotificationsNone, Icons.Outlined.Insights, Icons.Outlined.Lock)
+    val icons = listOf(Icons.Rounded.CalendarMonth, Icons.Rounded.NotificationsNone, Icons.Rounded.Insights, Icons.Rounded.Lock)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(
             Modifier.fillMaxWidth().clip(hero)
@@ -688,7 +689,7 @@ fun CycleFeatureCard() {
                 Modifier.size(56.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
                     .border(1.dp, Color(0xFFE8CF9C).copy(alpha = 0.6f), CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.Female, null, tint = Color(0xFFF3E3C0), modifier = Modifier.size(30.dp)) }
+            ) { Icon(Icons.Rounded.Female, null, tint = Color(0xFFF3E3C0), modifier = Modifier.size(30.dp)) }
             Spacer(Modifier.height(10.dp))
             Text(str.cycleExclusive, style = MaterialTheme.typography.labelLarge, color = Color(0xFFF3E3C0))
             Spacer(Modifier.height(4.dp))
@@ -718,7 +719,7 @@ private fun CycleDashboard(s: CycleSettings, today: LocalDate) {
     if (!org.sanatan.core.cycle.CycleHistory.dashboardUnlocked(s.history, today)) {
         SCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBadge(Icons.Outlined.Lock, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 36.dp)
+                IconBadge(Icons.Rounded.Lock, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 36.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(str.dashTitle, style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted)

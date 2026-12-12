@@ -16,9 +16,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.shadow
-import androidx.compose.material.icons.outlined.Cake
-import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.rounded.Cake
+import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.WaterDrop
 import org.sanatan.app.ui.LocalSettings
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,13 +37,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AlarmOn
-import androidx.compose.material.icons.outlined.BatteryChargingFull
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.LockClock
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.rounded.AlarmOn
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.LockClock
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.TempleHindu
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -87,7 +87,7 @@ fun NotificationStep(onNext: () -> Unit) {
         // Scrolls only on small screens or with large text; the button below stays in view.
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(16.dp))
-            IconBadge(Icons.Outlined.NotificationsActive, tint = Sanatan.Blue700, bg = Sanatan.Blue50, size = 80.dp)
+            IconBadge(Icons.Rounded.NotificationsActive, size = 80.dp)
             Spacer(Modifier.height(16.dp))
             Text(str.permTitle, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
@@ -117,13 +117,11 @@ private fun PhoneExamples(cycle: Boolean) {
     val str = LocalFormat.current.str
     PhoneFrame(318.dp) {
         Column(Modifier.fillMaxWidth().padding(top = 52.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            val pink = if (Sanatan.dark) Color(0xFFF29AC0) else Color(0xFFC93D7C)
-            val pinkBg = if (Sanatan.dark) Color(0xFF45203A) else Color(0xFFFCE4EF)
-            Example(Icons.Outlined.Cake, str.sampleBirthday, 0)
-            Example(Icons.Outlined.TaskAlt, str.sampleTask, 1)
-            if (cycle) Example(Icons.Outlined.WaterDrop, str.samplePeriod, 2, pink, pinkBg)
-            else Example(Icons.Outlined.Alarm, str.samplePuja, 2)
-            Example(Icons.Outlined.NotificationsNone, str.sampleEkadashi, 3)
+            Example(Icons.Rounded.Cake, str.sampleBirthday, 0)
+            Example(Icons.Rounded.TaskAlt, str.sampleTask, 1)
+            if (cycle) Example(Icons.Rounded.WaterDrop, str.samplePeriod, 2)
+            else Example(Icons.Rounded.Alarm, str.samplePuja, 2)
+            Example(Icons.Rounded.TempleHindu, str.sampleEkadashi, 3)
         }
     }
 }
@@ -155,14 +153,14 @@ private fun StepHeader(onSkip: () -> Unit) {
 
 /** One example notification: a small icon and a single line. */
 @Composable
-private fun Example(icon: ImageVector, line: String, index: Int, tint: Color = Sanatan.Blue700, bg: Color = Sanatan.Blue50) {
+private fun Example(icon: ImageVector, line: String, index: Int) {
     val shape = RoundedCornerShape(18.dp)
     Row(
         Modifier.fillMaxWidth().riseIn(index + 1).shadow(6.dp, shape).background(Sanatan.Card, shape)
             .border(1.dp, Sanatan.Border, shape).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBadge(icon, tint = tint, bg = bg, size = 38.dp)
+        IconBadge(icon, size = 40.dp)
         Spacer(Modifier.width(12.dp))
         Text(line, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
     }
@@ -220,7 +218,7 @@ private fun RingingExample() {
             .border(1.dp, Sanatan.Border, shape).padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Outlined.Alarm, tint = Sanatan.Blue700, bg = Sanatan.Blue50, size = 48.dp)
+            IconBadge(Icons.Rounded.Alarm, size = 48.dp)
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(str.sampleAlarmTime, style = MaterialTheme.typography.headlineSmall)
@@ -259,13 +257,13 @@ fun AlarmPermissionRows() {
     val full = remember(resumed) { canFullScreenAlarm(ctx) }
     val battery = remember(resumed) { ignoresBatteryOptimizations(ctx) }
     Column {
-        PermRow(Icons.Outlined.AlarmOn, str.permExactTitle, str.permExactSub, exact) { openExactAlarmSettings(ctx) }
+        PermRow(Icons.Rounded.AlarmOn, str.permExactTitle, str.permExactSub, exact) { openExactAlarmSettings(ctx) }
         if (Build.VERSION.SDK_INT >= 34) {
             Divider()
-            PermRow(Icons.Outlined.LockClock, str.permFullTitle, str.permFullSub, full) { openFullScreenSettings(ctx) }
+            PermRow(Icons.Rounded.LockClock, str.permFullTitle, str.permFullSub, full) { openFullScreenSettings(ctx) }
         }
         Divider()
-        PermRow(Icons.Outlined.BatteryChargingFull, str.permBatteryTitle, str.permBatterySub, battery) { openBatterySettings(ctx) }
+        PermRow(Icons.Rounded.BatteryChargingFull, str.permBatteryTitle, str.permBatterySub, battery) { openBatterySettings(ctx) }
     }
 }
 
@@ -280,7 +278,7 @@ private fun PermRow(icon: ImageVector, title: String, sub: String, ok: Boolean, 
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        IconBadge(icon, tint = Sanatan.Blue700, bg = Sanatan.Blue50)
+        IconBadge(icon)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.Top) {
@@ -292,7 +290,7 @@ private fun PermRow(icon: ImageVector, title: String, sub: String, ok: Boolean, 
                         .padding(horizontal = 10.dp, vertical = 3.dp),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (ok) { Icon(Icons.Outlined.Check, null, tint = Sanatan.Good, modifier = Modifier.width(14.dp)); Spacer(Modifier.width(4.dp)) }
+                    if (ok) { Icon(Icons.Rounded.Check, null, tint = Sanatan.Good, modifier = Modifier.width(14.dp)); Spacer(Modifier.width(4.dp)) }
                     Text(if (ok) str.permOn else str.permTurnOn, style = MaterialTheme.typography.labelLarge,
                         color = if (ok) Sanatan.Good else Color.White, maxLines = 1)
                 }

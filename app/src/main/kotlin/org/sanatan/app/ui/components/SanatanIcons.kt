@@ -25,27 +25,38 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.TempleHindu
+import androidx.compose.material.icons.rounded.HourglassBottom
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.DoNotDisturbOn
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AllInclusive
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Celebration
-import androidx.compose.material.icons.outlined.Contrast
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material.icons.outlined.LocalFlorist
-import androidx.compose.material.icons.outlined.ReportGmailerrorred
-import androidx.compose.material.icons.outlined.SelfImprovement
-import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material.icons.outlined.Stars
-import androidx.compose.material.icons.outlined.Timelapse
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.ViewWeek
-import androidx.compose.material.icons.outlined.WbTwilight
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.HourglassEmpty
+import androidx.compose.material.icons.rounded.LocalFlorist
+import androidx.compose.material.icons.rounded.ReportGmailerrorred
+import androidx.compose.material.icons.rounded.SelfImprovement
+import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.Stars
+import androidx.compose.material.icons.rounded.Timelapse
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.ViewWeek
+import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -77,51 +88,65 @@ import kotlin.math.sin
 
 /** Accent colours for icon badges. Blue stays the brand; sun and moon get their own warm and cool tints. */
 object IconTint {
-    val Sun = Color(0xFFF59E0B); val SunBg = Color(0xFFFFF4DB)
-    val Moon = Color(0xFF6366F1); val MoonBg = Color(0xFFEEF0FF)
-    val Blue = Sanatan.Blue600; val BlueBg = Sanatan.Blue50
-    val Good = Sanatan.Good; val GoodBg = Color(0xFFE7F6EF)
-    val Bad = Sanatan.Sunday; val BadBg = Color(0xFFFDECEA)
+    val Sun = Color(0xFFF59E0B); val SunBg = Sun.copy(alpha = 0.15f)
+    val Moon = Color(0xFF6366F1); val MoonBg = Moon.copy(alpha = 0.15f)
+    val Blue get() = Sanatan.Blue600; val BlueBg get() = Sanatan.Blue600.copy(alpha = 0.15f)
+    val Good get() = Sanatan.Good; val GoodBg get() = Sanatan.Good.copy(alpha = 0.15f)
+    val Bad get() = Sanatan.Sunday; val BadBg get() = Sanatan.Sunday.copy(alpha = 0.15f)
 }
 
 /** Panchang detail icons. */
 object DetailIcons {
-    val tithi: ImageVector = Icons.Outlined.DarkMode
-    val nakshatra: ImageVector = Icons.Outlined.AutoAwesome
-    val yoga: ImageVector = Icons.Outlined.AllInclusive
-    val karana: ImageVector = Icons.Outlined.HourglassEmpty
-    val vara: ImageVector = Icons.Outlined.ViewWeek
-    val month: ImageVector = Icons.Outlined.DateRange
-    val paksha: ImageVector = Icons.Outlined.Contrast
-    val sunSign: ImageVector = Icons.Outlined.WbSunny
-    val moonSign: ImageVector = Icons.Outlined.DarkMode
+    val tithi: ImageVector = Icons.Rounded.Bedtime
+    val nakshatra: ImageVector = Icons.Rounded.AutoAwesome
+    val yoga: ImageVector = Icons.Rounded.AllInclusive
+    val karana: ImageVector = Icons.Rounded.HourglassTop
+    val vara: ImageVector = Icons.Rounded.Today
+    val month: ImageVector = Icons.Rounded.CalendarMonth
+    val paksha: ImageVector = Icons.Rounded.Contrast
+    val sunSign: ImageVector = Icons.Rounded.WbSunny
+    val moonSign: ImageVector = Icons.Rounded.NightsStay
 
     fun muhurat(k: MuhuratKind): ImageVector = when (k) {
-        MuhuratKind.BRAHMA_MUHURTA -> Icons.Outlined.SelfImprovement
-        MuhuratKind.ABHIJIT -> Icons.Outlined.Stars
-        MuhuratKind.VIJAYA -> Icons.Outlined.AutoAwesome
-        MuhuratKind.GODHULI -> Icons.Outlined.WbTwilight
-        MuhuratKind.RAHU_KAAL -> Icons.Outlined.Block
-        MuhuratKind.YAMAGANDA, MuhuratKind.GULIKA -> Icons.Outlined.ReportGmailerrorred
-        MuhuratKind.DUR_MUHURTA, MuhuratKind.VARJYAM -> Icons.Outlined.Timelapse
+        MuhuratKind.BRAHMA_MUHURTA -> Icons.Rounded.SelfImprovement
+        MuhuratKind.ABHIJIT -> Icons.Rounded.Stars
+        MuhuratKind.VIJAYA -> Icons.Rounded.EmojiEvents
+        MuhuratKind.GODHULI -> Icons.Rounded.WbTwilight
+        MuhuratKind.RAHU_KAAL -> Icons.Rounded.DoNotDisturbOn
+        MuhuratKind.YAMAGANDA, MuhuratKind.GULIKA -> Icons.Rounded.Warning
+        MuhuratKind.DUR_MUHURTA, MuhuratKind.VARJYAM -> Icons.Rounded.HourglassBottom
     }
 
     fun category(name: String): ImageVector = when (name) {
-        "VRAT" -> Icons.Outlined.Spa
-        "JAYANTI" -> Icons.Outlined.Stars
-        "PERIOD" -> Icons.Outlined.DateRange
-        "SANKRANTI" -> Icons.Outlined.WbSunny
-        "FESTIVAL" -> Icons.Outlined.Celebration
-        "GREGORIAN" -> Icons.Outlined.Event
-        else -> Icons.Outlined.LocalFlorist
+        "VRAT" -> Icons.Rounded.Spa
+        "JAYANTI" -> Icons.Rounded.TempleHindu
+        "PERIOD" -> Icons.Rounded.DateRange
+        "SANKRANTI" -> Icons.Rounded.WbSunny
+        "FESTIVAL" -> Icons.Rounded.Celebration
+        "GREGORIAN" -> Icons.Rounded.Public
+        else -> Icons.Rounded.LocalFlorist
     }
 }
 
-/** A round tinted badge holding an icon. */
+/** Each kind of icon has its own colour, so the same thing looks the same on every screen. */
+private val iconColours: Map<String, Long> = mapOf(
+    "Face" to 0xFFEC4899, "Cake" to 0xFFEC4899, "Celebration" to 0xFFEC4899, "LocalFlorist" to 0xFFEC4899, "WaterDrop" to 0xFFDB2777,
+    "Translate" to 0xFF0D9488, "Pin" to 0xFF0D9488, "Public" to 0xFF0D9488, "FlightTakeoff" to 0xFF0D9488,
+    "BeachAccess" to 0xFFF97316, "Alarm" to 0xFFF97316, "TempleHindu" to 0xFFF97316,
+    "NotificationsActive" to 0xFFF59E0B, "Star" to 0xFFF59E0B, "Stars" to 0xFFF59E0B, "WbSunny" to 0xFFF59E0B, "EmojiEvents" to 0xFFF59E0B,
+    "LocationOn" to 0xFFEF4444,
+    "GppGood" to 0xFF10B981, "TaskAlt" to 0xFF10B981, "Spa" to 0xFF10B981, "AlarmOn" to 0xFF10B981, "BatteryChargingFull" to 0xFF10B981,
+    "CalendarMonth" to 0xFF8B5CF6, "DateRange" to 0xFF8B5CF6, "AutoAwesome" to 0xFF8B5CF6, "LockClock" to 0xFF8B5CF6, "SelfImprovement" to 0xFF8B5CF6,
+    "Bedtime" to 0xFF6366F1, "NightsStay" to 0xFF6366F1, "Contrast" to 0xFF6366F1, "Schedule" to 0xFF6366F1,
+)
+
+/** A round tinted badge holding an icon. Without a [tint] the icon's own colour is used. */
 @Composable
-fun IconBadge(icon: ImageVector, tint: Color = IconTint.Blue, bg: Color = IconTint.BlueBg, size: Dp = 36.dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(bg).border(1.dp, tint.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.55f))
+fun IconBadge(icon: ImageVector, tint: Color = Color.Unspecified, bg: Color = Color.Unspecified, size: Dp = 40.dp) {
+    val colour = if (tint != Color.Unspecified) tint else iconColours[icon.name.substringAfterLast('.')]?.let { Color(it) } ?: Sanatan.Blue600
+    val fill = if (bg != Color.Unspecified) bg else colour.copy(alpha = 0.15f)
+    Box(Modifier.size(size).clip(CircleShape).background(fill).border(1.dp, colour.copy(alpha = 0.22f), CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = colour, modifier = Modifier.size(size * 0.58f))
     }
 }
 
@@ -254,7 +279,7 @@ fun ExpandableCard(
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 1)
             }
-            Icon(Icons.Outlined.ExpandMore, contentDescription = if (open) lessLabel else moreLabel, tint = Sanatan.Blue600, modifier = Modifier.rotate(angle))
+            Icon(Icons.Rounded.ExpandMore, contentDescription = if (open) lessLabel else moreLabel, tint = Sanatan.Blue600, modifier = Modifier.rotate(angle))
         }
         if (preview != null) Column(Modifier.padding(horizontal = 16.dp).padding(bottom = if (open) 0.dp else 12.dp)) { preview() }
         AnimatedVisibility(open, enter = expandSection(reduced), exit = collapseSection(reduced)) {

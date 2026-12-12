@@ -28,9 +28,9 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.NotificationAdd
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.NotificationAdd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -200,7 +200,7 @@ private fun BestBreak(b: LeaveBreak, modifier: Modifier) {
         modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Sanatan.hero).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.AutoAwesome, null, tint = Color(0xFFFDE68A), modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.AutoAwesome, null, tint = Color(0xFFFDE68A), modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(10.dp))
         Text(f.str.bestBreak(f.range(b.start, b.end), f.num(b.days)), style = MaterialTheme.typography.titleSmall, color = Color.White)
     }
@@ -251,7 +251,7 @@ private fun LeaveRow(b: LeaveBreak, added: Boolean, onRemind: () -> Unit) {
             Modifier.size(48.dp).clip(CircleShape).background(tint.copy(alpha = 0.10f)).clickable(enabled = !added, role = Role.Button, onClick = onRemind),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (added) Icons.Outlined.Check else Icons.Outlined.NotificationAdd, if (added) str.leaveReminderAdded else str.addLeaveReminder,
+            Icon(if (added) Icons.Rounded.Check else Icons.Rounded.NotificationAdd, if (added) str.leaveReminderAdded else str.addLeaveReminder,
                 tint = tint, modifier = Modifier.size(22.dp))
         }
     }

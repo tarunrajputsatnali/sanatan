@@ -1,6 +1,6 @@
 package org.sanatan.app.ui.screens
 
-import androidx.compose.material.icons.outlined.BeachAccess
+import androidx.compose.material.icons.rounded.BeachAccess
 import androidx.compose.foundation.layout.imePadding
 import org.sanatan.app.ui.go
 import org.sanatan.app.ui.back
@@ -39,12 +39,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import org.sanatan.app.ui.riseIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.MyLocation
-import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.GppGood
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -79,18 +79,18 @@ import org.sanatan.app.ui.components.DetailIcons
 import org.sanatan.app.ui.components.ExpandableCard
 import org.sanatan.app.ui.components.IconBadge
 import org.sanatan.app.ui.components.IconTint
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
 import org.sanatan.app.ui.components.PrimaryButton
-import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.rounded.Bedtime
 import org.sanatan.app.notify.DailyNotifier
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.Pin
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Pin
+import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.sanatan.app.ui.components.Divider
 import org.sanatan.app.ui.components.Page
@@ -116,7 +116,7 @@ fun SettingsScreen(nav: NavController) {
             // Name, gender, city, month system and the clock are set once, so they have a page of their own.
             Column(Modifier.riseIn(0)) {
                 SCard(onClick = { nav.go(Routes.PROFILE) }) {
-                    LinkRow(Icons.Outlined.Person, f.str.profile, f.str.profileSummary)
+                    LinkRow(Icons.Rounded.Face, f.str.profile, f.str.profileSummary)
                 }
             }
             // Language stays here for a quick change: the label on the left, the two choices on the same line.
@@ -124,7 +124,7 @@ fun SettingsScreen(nav: NavController) {
                 Spacer(Modifier.height(12.dp))
                 SCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Outlined.Translate)
+                        IconBadge(Icons.Rounded.Translate)
                         Spacer(Modifier.width(12.dp))
                         Text(f.str.language, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -134,14 +134,14 @@ fun SettingsScreen(nav: NavController) {
                     }
                     if (s.lang == Lang.HI) {
                         Spacer(Modifier.height(12.dp)); Divider()
-                        ToggleRow(Icons.Outlined.Pin, f.str.devanagariDigits, s.devanagariDigits) { scope.launch { a.settings.setDevanagariDigits(it) } }
+                        ToggleRow(Icons.Rounded.Pin, f.str.devanagariDigits, s.devanagariDigits) { scope.launch { a.settings.setDevanagariDigits(it) } }
                     }
                 }
             }
             Column(Modifier.riseIn(2)) {
                 Spacer(Modifier.height(12.dp))
                 SCard(onClick = { nav.go(Routes.HOLIDAY_SETTINGS) }) {
-                    LinkRow(Icons.Outlined.BeachAccess, f.str.holidaySettings)
+                    LinkRow(Icons.Rounded.BeachAccess, f.str.holidaySettings)
                 }
                 if (s.cycleAllowed) {
                     Spacer(Modifier.height(12.dp))
@@ -149,11 +149,11 @@ fun SettingsScreen(nav: NavController) {
                 }
                 Spacer(Modifier.height(12.dp))
                 SCard(onClick = { nav.go(Routes.PERMISSIONS) }) {
-                    LinkRow(Icons.Outlined.Lock, f.str.permissions, f.str.permissionsSummary)
+                    LinkRow(Icons.Rounded.GppGood, f.str.permissions, f.str.permissionsSummary)
                 }
             }
             Spacer(Modifier.height(12.dp))
-            ExpandableCard(title = f.str.about, icon = Icons.Outlined.Info, subtitle = (if (f.lang == Lang.HI) "संस्करण " else "Version ") + versionName(ctx)) {
+            ExpandableCard(title = f.str.about, icon = Icons.Rounded.Info, subtitle = (if (f.lang == Lang.HI) "संस्करण " else "Version ") + versionName(ctx)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // The app icon, as on the home screen.
                     Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(
@@ -177,7 +177,7 @@ fun SettingsScreen(nav: NavController) {
                 Spacer(Modifier.height(14.dp))
                 Text(f.str.aboutShareLine, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))
-                PrimaryButton(f.str.shareApp, icon = Icons.Outlined.Share, modifier = Modifier.fillMaxWidth(), onClick = {
+                PrimaryButton(f.str.shareApp, icon = Icons.Rounded.Share, modifier = Modifier.fillMaxWidth(), onClick = {
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, f.str.shareAppMessage + APP_DOWNLOAD_URL)
                     ctx.startActivity(Intent.createChooser(send, f.str.shareApp))
                 })
@@ -186,7 +186,7 @@ fun SettingsScreen(nav: NavController) {
             }
             Spacer(Modifier.height(12.dp))
             SCard(onClick = { openStoreListing(ctx) }) {
-                LinkRow(Icons.Outlined.StarOutline, f.str.rateApp, f.str.rateAppNote)
+                LinkRow(Icons.Rounded.Star, f.str.rateApp, f.str.rateAppNote)
             }
         }
     }
@@ -202,7 +202,7 @@ private fun LinkRow(icon: ImageVector, title: String, note: String? = null) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Sanatan.Muted)
     }
 }
 
@@ -229,7 +229,7 @@ fun PermissionsScreen(nav: NavController) {
                     // Read again whenever the app comes back (the user may have changed it in system settings).
                     val resumed = org.sanatan.app.ui.rememberResumeTick()
                     val allowed = remember(resumed) { notificationsAllowed(ctx) }
-                    ToggleRow(Icons.Outlined.NotificationsNone, f.str.allowNotificationsToggle, allowed) {
+                    ToggleRow(Icons.Rounded.NotificationsActive, f.str.allowNotificationsToggle, allowed) {
                         if (it) AlertGate.ensure(ctx) {}
                         else ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
                     }
@@ -255,7 +255,7 @@ fun ProfileScreen(nav: NavController) {
                 ProfileCard()
                 SectionTitle(f.str.city)
                 SCard(onClick = { nav.go(Routes.CITY) }) {
-                    LinkRow(Icons.Outlined.LocationOn, placeName(s.place, f.lang), "${a.cities.countryName(s.place.country)} · ${s.place.timeZone}")
+                    LinkRow(Icons.Rounded.LocationOn, placeName(s.place, f.lang), "${a.cities.countryName(s.place.country)} · ${s.place.timeZone}")
                 }
                 SectionTitle(f.str.display)
                 SCard {
@@ -271,7 +271,7 @@ fun ProfileScreen(nav: NavController) {
                         }
                     }
                     Spacer(Modifier.height(12.dp)); Divider()
-                    ToggleRow(Icons.Outlined.Schedule, f.str.timeFormat, s.use24h) { scope.launch { a.settings.setUse24h(it) } }
+                    ToggleRow(Icons.Rounded.Schedule, f.str.timeFormat, s.use24h) { scope.launch { a.settings.setUse24h(it) } }
                 }
             }
         }
@@ -289,7 +289,7 @@ fun ProfileCard() {
     var editingName by remember { mutableStateOf(false) }
     SCard {
         Row(Modifier.fillMaxWidth().clickable { editingName = true }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Outlined.Person)
+            IconBadge(Icons.Rounded.Face)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(f.str.yourName, style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted)
@@ -469,7 +469,7 @@ fun CityPickerScreen(onDone: () -> Unit, showTopBar: Boolean = true) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
                 placeholder = { Text(f.str.searchCity) },
-                leadingIcon = { Icon(Icons.Outlined.Search, null, tint = Sanatan.Muted) },
+                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Sanatan.Muted) },
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Sanatan.Card, unfocusedContainerColor = Sanatan.Card,
                     unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
@@ -477,17 +477,17 @@ fun CityPickerScreen(onDone: () -> Unit, showTopBar: Boolean = true) {
             )
             LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
                 item {
-                    CityRow(Icons.Outlined.MyLocation, f.str.useLocation, status) {
+                    CityRow(Icons.Rounded.MyLocation, f.str.useLocation, status) {
                         if (hasCoarseLocation(ctx)) locate() else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                     }
                 }
                 if (query.isBlank() && s.recent.isNotEmpty()) {
                     item { Text(f.str.recent, style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)) }
-                    items(s.recent) { p -> CityRow(Icons.Outlined.History, placeName(p, f.lang), a.cities.countryName(p.country)) { choose(p) } }
+                    items(s.recent) { p -> CityRow(Icons.Rounded.History, placeName(p, f.lang), a.cities.countryName(p.country)) { choose(p) } }
                     item { Spacer(Modifier.height(8.dp)) }
                 }
                 items(results) { p ->
-                    CityRow(Icons.Outlined.LocationOn, placeName(p, f.lang),
+                    CityRow(Icons.Rounded.LocationOn, placeName(p, f.lang),
                         listOfNotNull(if (f.lang == Lang.HI) p.name else p.nameHi, a.cities.countryName(p.country)).joinToString(" · ")) { choose(p) }
                 }
             }

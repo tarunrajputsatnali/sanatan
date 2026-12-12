@@ -1,15 +1,15 @@
 package org.sanatan.app.ui.screens
 
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.activity.compose.BackHandler
 import org.sanatan.app.ui.theme.glass
 import org.sanatan.app.ui.riseIn
@@ -57,8 +57,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Female
+import androidx.compose.material.icons.rounded.EventNote
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.datetime.minus
 import androidx.compose.foundation.layout.statusBars
@@ -68,10 +68,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -117,8 +117,6 @@ import org.sanatan.core.festival.Observance
 import org.sanatan.core.i18n.Names
 import org.sanatan.core.panchang.Paksha
 import org.sanatan.core.panchang.MonthSystem
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
 private class BarTag(val text: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val strong: Boolean, val onClick: (() -> Unit)?)
 
@@ -157,12 +155,12 @@ internal fun DayBar(
                     val icons = org.sanatan.app.ui.components.DetailIcons
                     val items = buildList {
                         for (h in org.sanatan.core.festival.GazettedHolidays.on(date)) add(BarTag(f.str.govtHoliday + ": " + if (f.lang == org.sanatan.core.i18n.Lang.HI) h.nameHi else h.nameEn, icons.category("GREGORIAN"), true, null))
-                        for (h in s.customHolidaysOn(date)) add(BarTag(f.str.myHoliday + ": " + h.name, Icons.Outlined.Event, true) { nav.go(Routes.HOLIDAY_SETTINGS) })
+                        for (h in s.customHolidaysOn(date)) add(BarTag(f.str.myHoliday + ": " + h.name, Icons.Rounded.EventNote, true) { nav.go(Routes.HOLIDAY_SETTINGS) })
                         for (o in specials) add(BarTag(o.title(f.lang), icons.category(o.category.name), true, null))
-                        for (e in dayEvents) add(BarTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, false) { nav.go(Routes.editEvent(e.id)) })
+                        for (e in dayEvents) add(BarTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Rounded.EventNote, false) { nav.go(Routes.editEvent(e.id)) })
                         add(BarTag("${Names.paksha(data.day.paksha, f.lang)} ${Names.tithi(data.day.tithis.first().value, f.lang)}", icons.tithi, false, null))
                         add(BarTag(f.hinduMonth(data.day), icons.month, false, null))
-                        if (inCycle) add(BarTag(f.str.cycleCalendarLine, Icons.Outlined.Female, false, null))
+                        if (inCycle) add(BarTag(f.str.cycleCalendarLine, Icons.Rounded.WaterDrop, false, null))
                     }
                     CappedTags(items, expanded = expanded, onMore = onMore)
                 }
@@ -176,10 +174,10 @@ internal fun DayBar(
                         .clickable(onClick = onToday).padding(horizontal = 11.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.Today, null, tint = Color.White, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Rounded.Today, null, tint = Color.White, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(5.dp))
                     Text(f.str.goToday, style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Icon(Icons.Outlined.ChevronRight, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.ChevronRight, null, tint = Color.White, modifier = Modifier.size(16.dp))
                 }
             } else {
                 // On today's date a plain "Today" label takes the button's place: outlined, not tappable.
@@ -188,7 +186,7 @@ internal fun DayBar(
                         .padding(horizontal = 11.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.Today, null, tint = Color.White, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Rounded.Today, null, tint = Color.White, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(5.dp))
                     Text(f.str.today, style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }

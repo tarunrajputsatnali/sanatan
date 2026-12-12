@@ -6,10 +6,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.Arrangement
 import org.sanatan.app.ui.theme.softGlow
 import androidx.compose.material.icons.outlined.Assignment
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Assignment
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.spring
@@ -55,7 +55,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -156,10 +156,10 @@ private val tabRoutes = setOf(Routes.CALENDAR, Routes.FESTIVALS, Routes.REMINDER
 
 /** Two tabs each side of the raised + button. Today's Panchang is reached from the Calendar. */
 private val tabs = listOf(
-    Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth) { it.calendar },
-    Tab(Routes.FESTIVALS, Icons.Outlined.Assignment, Icons.Filled.Assignment) { it.occasions },
-    Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone, Icons.Filled.Notifications) { it.alertsTab },
-    Tab(Routes.SETTINGS, Icons.Outlined.Settings, Icons.Filled.Settings) { it.settings },
+    Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth, Icons.Rounded.CalendarMonth) { it.calendar },
+    Tab(Routes.FESTIVALS, Icons.Outlined.Assignment, Icons.Rounded.Assignment) { it.occasions },
+    Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone, Icons.Rounded.Notifications) { it.alertsTab },
+    Tab(Routes.SETTINGS, Icons.Outlined.Settings, Icons.Rounded.Settings) { it.settings },
 )
 
 @Composable
@@ -362,7 +362,7 @@ private fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
                 .semantics { contentDescription = str.addEventShort },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Outlined.Add, null, tint = Color.White, modifier = Modifier.size(28.dp))
+            Icon(Icons.Rounded.Add, null, tint = Color.White, modifier = Modifier.size(28.dp))
         }
     }
 }

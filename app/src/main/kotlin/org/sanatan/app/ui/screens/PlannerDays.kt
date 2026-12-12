@@ -19,10 +19,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AlarmOn
-import androidx.compose.material.icons.outlined.BeachAccess
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Female
+import androidx.compose.material.icons.rounded.AlarmOn
+import androidx.compose.material.icons.rounded.BeachAccess
+import androidx.compose.material.icons.rounded.EventNote
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -140,9 +140,9 @@ private fun DayCard(nav: NavController, date: LocalDate, all: List<DayEntry>, to
                 if (i > 0) Divider()
                 val dim = if (faded(e)) Modifier.alpha(0.6f) else Modifier
                 when (e) {
-                    is DayEntry.Govt -> EntryRow(Icons.Outlined.BeachAccess, if (f.lang == Lang.HI) e.holiday.nameHi else e.holiday.nameEn,
+                    is DayEntry.Govt -> EntryRow(Icons.Rounded.BeachAccess, if (f.lang == Lang.HI) e.holiday.nameHi else e.holiday.nameEn,
                         str.govtHoliday, dim, tint = Sanatan.Holiday) { nav.go(Routes.day(date)) }
-                    is DayEntry.Own -> EntryRow(Icons.Outlined.BeachAccess, e.name, str.myHoliday, dim, tint = Sanatan.Holiday) { nav.go(Routes.HOLIDAY_SETTINGS) }
+                    is DayEntry.Own -> EntryRow(Icons.Rounded.BeachAccess, e.name, str.myHoliday, dim, tint = Sanatan.Holiday) { nav.go(Routes.HOLIDAY_SETTINGS) }
                     is DayEntry.Occasion -> {
                         val o = e.obs
                         val sub = o.endDate?.let { "${f.shortDate(o.date)} – ${f.shortDate(it)}" } ?: (if (f.lang == Lang.HI) o.aboutHi else o.aboutEn)
@@ -157,12 +157,12 @@ private fun DayCard(nav: NavController, date: LocalDate, all: List<DayEntry>, to
                             str.repeatShort(ev.repeat).ifEmpty { null },
                             ev.notes.trim().lineSequence().firstOrNull()?.ifEmpty { null },
                         ).joinToString(" · ").ifEmpty { str.myEvents }
-                        EntryRow(Icons.Outlined.Event, ev.name, sub, dim, alarm = ev.remind) { nav.go(Routes.editEvent(ev.id)) }
+                        EntryRow(Icons.Rounded.EventNote, ev.name, sub, dim, alarm = ev.remind) { nav.go(Routes.editEvent(ev.id)) }
                     }
                     is DayEntry.Period -> {
                         val r = e.range
                         val label = when { today in r -> str.cycleInProgress; e.first -> str.cycleNext; else -> str.cycleExpected }
-                        EntryRow(Icons.Outlined.Female, label, "${f.shortDate(r.start)} – ${f.shortDate(r.end)} · ${str.days(f.num(r.days))}",
+                        EntryRow(Icons.Rounded.WaterDrop, label, "${f.shortDate(r.start)} – ${f.shortDate(r.end)} · ${str.days(f.num(r.days))}",
                             dim, tint = CycleColors.RoseText, onClick = null)
                     }
                 }
@@ -174,7 +174,7 @@ private fun DayCard(nav: NavController, date: LocalDate, all: List<DayEntry>, to
 @Composable
 private fun EntryRow(
     icon: ImageVector, title: String, sub: String, modifier: Modifier = Modifier,
-    tint: Color = Sanatan.Blue600, alarm: Boolean = false, tag: String? = null, onClick: (() -> Unit)?,
+    tint: Color = Color.Unspecified, alarm: Boolean = false, tag: String? = null, onClick: (() -> Unit)?,
 ) {
     Row(
         modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -183,8 +183,8 @@ private fun EntryRow(
     ) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, tint = tint, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(6.dp))
+                org.sanatan.app.ui.components.IconBadge(icon, tint, size = 26.dp)
+                Spacer(Modifier.width(8.dp))
                 Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false),
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (tag != null) {
@@ -195,6 +195,6 @@ private fun EntryRow(
             }
             Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (alarm) Icon(Icons.Outlined.AlarmOn, null, tint = Sanatan.Blue600, modifier = Modifier.padding(start = 8.dp).size(18.dp))
+        if (alarm) Icon(Icons.Rounded.AlarmOn, null, tint = Sanatan.Blue600, modifier = Modifier.padding(start = 8.dp).size(18.dp))
     }
 }
