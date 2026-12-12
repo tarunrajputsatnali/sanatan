@@ -223,6 +223,7 @@ fun CalendarScreen(nav: NavController) {
                             Icon(Icons.Outlined.Today, null, tint = Color(0xFF1E3FAE), modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(5.dp))
                             Text(f.str.goToday, style = MaterialTheme.typography.labelMedium, color = Color(0xFF1E3FAE), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Icon(Icons.Outlined.ChevronRight, null, tint = Color(0xFF1E3FAE), modifier = Modifier.size(16.dp))
                         }
                   } else {
                         // On today's date a plain "Today" label takes the button's place: outlined, not tappable.
