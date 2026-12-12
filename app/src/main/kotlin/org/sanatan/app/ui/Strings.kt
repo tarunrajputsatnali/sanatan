@@ -413,13 +413,25 @@ class Strings(val lang: Lang) {
     fun cycleDaysBeforeUnit(n: Int) = if (n == 0) s("on the expected day", "अपेक्षित दिन पर") else s("days before", "दिन पहले")
     val cycleSummaryTitle get() = s("All set?", "सब ठीक है?")
     val cycleSummaryHint get() = s("Tap any line to change it.", "बदलने के लिए किसी भी पंक्ति पर टैप करें।")
+    fun cycleAccuracyTitle(n: Int, unlocked: Boolean) = when {
+        unlocked -> s("Dashboard unlocked", "डैशबोर्ड खुल गया")
+        n <= 1 -> s("Basic estimate", "सामान्य अनुमान")
+        n == 2 -> s("Getting sharper", "अनुमान सटीक हो रहे हैं")
+        else -> s("Your personal average", "आपका अपना औसत")
+    }
+    fun cycleAccuracyBody(n: Int, months: String, unlocked: Boolean) = when {
+        unlocked -> s("Great! Your dashboard is ready with your average, regularity and history.", "बहुत बढ़िया! आपके औसत, नियमितता और इतिहास के साथ डैशबोर्ड तैयार है।")
+        n <= 1 -> s("Based on your usual cycle. Add one more date to start learning your pattern.", "आपके सामान्य चक्र पर आधारित। आपका पैटर्न समझने के लिए एक और तारीख़ जोड़ें।")
+        else -> s("Dates covering 6 months open your dashboard. Yours cover $months so far. Keep going!", "6 महीने की तारीख़ें डैशबोर्ड खोलती हैं। आपकी अब तक $months महीने की हैं। जारी रखें!")
+    }
+    fun cycleDatesAdded(n: String) = s(if (n == "1") "1 date added" else "$n dates added", "$n तारीख़ें जोड़ी गईं")
     val cycleEstimateNote get() = s("Dates are estimates, not medical advice.", "तिथियाँ अनुमान हैं, चिकित्सकीय सलाह नहीं।")
     val cycleSetUpForMe get() = s("Set it up for me", "मेरे लिए सेट करें")
     val notForMe get() = s("Not for me", "मेरे लिए नहीं")
     val cycleLaterNote get() = s("You can turn it on later in Settings.", "आप इसे बाद में सेटिंग्स में चालू कर सकती हैं।")
-    val cycleEarlier get() = s("Earlier periods (optional)", "पिछले मासिक धर्म (वैकल्पिक)")
-    val cycleEarlierNote get() = s("Add up to 2 earlier start dates for better estimates from day one.", "शुरुआत से बेहतर अनुमान के लिए 2 पिछली तिथियाँ तक जोड़ें।")
-    val cycleAddEarlier get() = s("Add an earlier start", "पिछली शुरुआत जोड़ें")
+    val cycleEarlier get() = s("Add past periods", "पिछले मासिक धर्म जोड़ें")
+    val cycleEarlierNote get() = s("The more dates you add, the sharper your predictions. Go back as far as you remember.", "जितनी ज़्यादा तारीख़ें जोड़ेंगी, अनुमान उतने सटीक होंगे। जितना याद हो, उतना पीछे जाएँ।")
+    val cycleAddEarlier get() = s("Add another date", "एक और तारीख़ जोड़ें")
     val cycleEarlierMustBeBefore get() = s("Pick a date before the one above.", "ऊपर वाली तिथि से पहले की तिथि चुनें।")
     val dashTitle get() = s("Your cycle dashboard", "आपका चक्र डैशबोर्ड")
     val dashLockedTitle get() = s("Your dashboard is on its way", "आपका डैशबोर्ड तैयार हो रहा है")

@@ -204,6 +204,20 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                     firstSetup && s == 3 -> {
                         CycleQuestion(str.cycleEarlier, str.cycleEarlierNote)
                         BigCard {
+                            val all = listOf(last) + earlier
+                            val monthsSpan = org.sanatan.core.cycle.CycleHistory.monthsLogged(all, now)
+                            val unlocked = org.sanatan.core.cycle.CycleHistory.dashboardUnlocked(all, now)
+                            AccuracyMeter(all.size, monthsSpan, unlocked)
+                            Spacer(Modifier.height(10.dp))
+                            if (earlier.size < org.sanatan.core.cycle.CycleHistory.SETUP_LOGS - 1) {
+                                TextButton(onClick = { pickingEarlier = earlier.size }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                                    Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(str.cycleAddEarlier)
+                                }
+                            }
+                            if (earlierError) Text(str.cycleEarlierMustBeBefore, style = MaterialTheme.typography.bodySmall, color = Sanatan.Sunday)
+
                             earlier.forEachIndexed { i, d ->
                                 Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(longDate(d), style = MaterialTheme.typography.titleSmall, color = CycleColors.RoseText,
@@ -215,14 +229,6 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                                     }) { Icon(Icons.Outlined.Close, str.remove, tint = Sanatan.Muted, modifier = Modifier.size(18.dp)) }
                                 }
                             }
-                            if (earlier.size < org.sanatan.core.cycle.CycleHistory.SETUP_LOGS - 1) {
-                                TextButton(onClick = { pickingEarlier = earlier.size }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                                    Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(str.cycleAddEarlier)
-                                }
-                            }
-                            if (earlierError) Text(str.cycleEarlierMustBeBefore, style = MaterialTheme.typography.bodySmall, color = Sanatan.Sunday)
                         }
                     }
                     else -> {
@@ -263,6 +269,29 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                 earlierText = next.sortedDescending().joinToString(",")
             }
         }
+    }
+}
+
+@Composable
+private fun AccuracyMeter(n: Int, months: Int, unlocked: Boolean) {
+    val f = LocalFormat.current
+    val str = f.str
+    val target = if (unlocked) 1f else (kotlin.math.min(n, 7) - 1) / 7f + 0.08f
+    val progress by androidx.compose.animation.core.animateFloatAsState(target.coerceIn(0.05f, 1f), org.sanatan.app.ui.Motion.medium(org.sanatan.app.ui.LocalReducedMotion.current), label = "acc")
+    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (unlocked) Icons.Outlined.AutoAwesome else Icons.Outlined.Insights, null, tint = CycleColors.Champagne, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(str.cycleAccuracyTitle(n, unlocked), style = MaterialTheme.typography.titleSmall, color = CycleColors.RoseText, modifier = Modifier.weight(1f))
+            Text(str.cycleDatesAdded(f.num(n)), style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted)
+        }
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(CycleColors.RoseBg)) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(progress).fillMaxHeight().clip(RoundedCornerShape(4.dp))
+                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(CycleColors.Rose, CycleColors.Champagne))))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(str.cycleAccuracyBody(n, f.num(months), unlocked), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
     }
 }
 

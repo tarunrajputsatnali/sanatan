@@ -62,8 +62,8 @@ object CycleHistory {
 
     /** The dashboard opens after this many months of logs (from the first logged start to today). */
     const val DASHBOARD_MONTHS = 6
-    /** At setup the user may enter this many past period starts. */
-    const val SETUP_LOGS = 3
+    /** At setup the user may enter this many past period starts in all (the last one and up to 11 earlier ones). */
+    const val SETUP_LOGS = 12
 
     /** Whole months from the first logged start to [today], 0 with no logs. */
     fun monthsLogged(starts: List<LocalDate>, today: LocalDate): Int {
