@@ -346,7 +346,6 @@ private fun ExtraPicker(choices: List<Highlight>, extra: Highlight?, label: (Hig
         androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for (h in listOf<Highlight?>(null) + choices) androidx.compose.material3.DropdownMenuItem(
                 text = { Text(if (h == null) f.str.noneChoice else label(h), style = MaterialTheme.typography.bodyLarge) },
-                leadingIcon = { if (h != null) LegendSwatch(h.color) else Spacer(Modifier.size(22.dp)) },
                 trailingIcon = if (h == extra) ({ Icon(Icons.Outlined.Check, null, tint = Sanatan.Blue600) }) else null,
                 onClick = { open = false; onPick(h) },
                 modifier = Modifier.semantics { this.selected = h == extra },
@@ -355,11 +354,12 @@ private fun ExtraPicker(choices: List<Highlight>, extra: Highlight?, label: (Hig
     }
 }
 
-/** The key for one kind of date, drawn as it looks on the calendar: a coloured number for holidays, a ring otherwise. */
+/** The key for one kind of date, drawn as it looks on the calendar: a rounded square, with a number inside for holidays (they colour the number). */
 @Composable
 private fun LegendSwatch(color: Color, number: Boolean = false) {
-    Box(Modifier.size(22.dp).drawBehind { if (!number) drawDayMark(listOf(color), 0.22f) }, contentAlignment = Alignment.Center) {
-        if (number) Text(LocalFormat.current.num(15), color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    val fill = if (Sanatan.dark) 0.55f else 0.34f
+    Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).drawBehind { drawDayMark(listOf(color), if (number) fill * 0.6f else fill) }, contentAlignment = Alignment.Center) {
+        if (number) Text(LocalFormat.current.num(15), color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -406,7 +406,7 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
         Row(Modifier.fillMaxWidth()) {
             for (i in 0 until 7) {
                 val c = row.getOrNull(i)
-                Box(Modifier.weight(1f).height(cellHeight).padding(1.dp)) {
+                Box(Modifier.weight(1f).height(cellHeight).padding(2.dp)) {
                     if (c != null) {
                         val isSel = c.date == selected
                         val isToday = c.date == today
@@ -417,7 +417,15 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                         val base = if (isHoliday(c.date)) Sanatan.Holiday else Sanatan.Text
                         val numColor by animateColorAsState(if (isSel) Color.White else base, Motion.medium(reduced), label = "selText")
                         val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                        // Read out by screen readers, since the rings carry no words.
+                        // The kinds that fall on this day, in the same order as the key.
+                        val own = marks[c.date].orEmpty()
+                        val colors = buildList {
+                            if (c.date in cycleDays) add(Highlight.CYCLE.color)
+                            own.forEach { add(it.color) }
+                            if (festivals && c.hasObservance) add(Highlight.FESTIVALS.color)
+                        }
+val fill = if (Sanatan.dark) 0.36f else 0.22f
+                        // Read out by screen readers, since the colours carry no words.
                         val names = buildList {
                             if (c.date in cycleDays) add(f.str.cycleChip)
                             marks[c.date].orEmpty().forEach { add(it.label) }
@@ -428,6 +436,7 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                                 .then(if (isToday) Modifier.background(Sanatan.Blue50.copy(alpha = 0.75f)).border(2.dp, Sanatan.Text.copy(alpha = 0.75f), shape)
                                     else Modifier)
                                 .drawBehind {
+                                    drawDayMark(colors, fill)
                                     if (selA > 0f) {
                                         val k = 0.80f + 0.20f * selK
                                         scale(k) {
@@ -442,29 +451,20 @@ private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalD
                                 .padding(top = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            // The kinds that fall on this day, in the same order as the key.
-                            val own = marks[c.date].orEmpty()
-                            val colors = buildList {
-                                if (c.date in cycleDays) add(Highlight.CYCLE.color)
-                                own.forEach { add(it.color) }
-                                if (festivals && c.hasObservance && own.none { m -> Highlight.entries.any { it.quick && it.color == m.color } })
-                                    add(Highlight.FESTIVALS.color)
-                            }
-                            val fill = if (Sanatan.dark) 0.34f else 0.20f
-                            val chosen = isSel && colors.isNotEmpty()
                             Box(
-                                Modifier.size(32.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.3f))
-                                    .drawBehind { drawDayMark(colors, fill, backing = if (chosen) Sanatan.Card else null) },
+                                Modifier.height(30.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.3f)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(f.num(c.date.day), fontSize = 17.sp, fontWeight = if (isSel || isToday || isHoliday(c.date)) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (chosen) base else numColor, style = MaterialTheme.typography.bodyLarge)
+                                    color = numColor, style = MaterialTheme.typography.bodyLarge)
                             }
                             val t = c.tithi
                             val label = if (t == null) "" else "${Names.pakshaShort(t.paksha, f.lang)} ${f.num(t.inPaksha)}"
                             Spacer(Modifier.height(1.dp))
                             Text(label, fontSize = 10.sp, maxLines = 1, color = if (isSel) Sanatan.OnHeroSoft else Sanatan.Muted,
                                 style = MaterialTheme.typography.labelSmall)
+                            if (isSel && colors.isNotEmpty()) Box(Modifier.padding(top = 3.dp).size(width = 22.dp, height = 4.dp).clip(RoundedCornerShape(2.dp))
+                                .drawBehind { drawDayMark(colors, 1f) })
                         }
                     }
                 }
@@ -602,7 +602,7 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
                         .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(shade))
+                    Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(shade))
                     Spacer(Modifier.width(6.dp))
                     Text(label(mode), style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, maxLines = 1)
                     Icon(Icons.Outlined.ExpandMore, null, tint = Sanatan.Blue600, modifier = Modifier.size(18.dp))
@@ -670,9 +670,9 @@ private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: Loca
                         val isMarked = d in marked
                         Box(
                             // Sized from the cell's height (the shorter side) so circles on neighbouring days and weeks never touch.
-                            Modifier.heightIn(max = 22.dp).fillMaxHeight(0.86f).aspectRatio(1f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(50))
+                            Modifier.heightIn(max = 22.dp).fillMaxHeight(0.86f).aspectRatio(1f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(6.dp))
                                 .then(if (isMarked) Modifier.background(markBg) else Modifier)
-                                .then(if (d == today) Modifier.border(1.5.dp, Sanatan.Text, RoundedCornerShape(50)) else Modifier)
+                                .then(if (d == today) Modifier.border(1.5.dp, Sanatan.Text, RoundedCornerShape(6.dp)) else Modifier)
                                 .clickable { onPick(d) },
                             contentAlignment = Alignment.Center,
                         ) {
