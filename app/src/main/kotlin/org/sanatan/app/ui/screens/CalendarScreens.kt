@@ -202,72 +202,19 @@ fun CalendarScreen(nav: NavController) {
                 CityChip { nav.go(Routes.CITY) }
             }
             Spacer(Modifier.height(12.dp))
-            val d = selData
-            // The selected day: big date and the Moon, tags for tithi, month and festivals, sun times, then actions.
-            // The festival that gives the day its sticker goes first, so tag and sticker agree.
-            val dayMotif = org.sanatan.app.ui.components.FestivalArt.forDay(d?.observances.orEmpty().filter { !it.minor })
-            val specials = d?.observances.orEmpty().filter { it.recurring?.name != "PANCHAK" && !it.minor }
-                .sortedBy { if (dayMotif != null && org.sanatan.app.ui.components.FestivalArt.motif(it) == dayMotif) 0 else 1 }
-            HeroCard(ambient = org.sanatan.app.ui.components.ambientFor(dayMotif, d?.day?.tithis?.first()?.value?.number)) {
-                // One bar for every state: date with the day's Moon or sticker, the top tag with "+N", then two small buttons.
-                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty(), todayTag = false)
-                // Tags across the bar; below them "Go to today" on the left and "Check Panchang" on the right, under the sticker.
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = !yearView,
-                        enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
-                        exit = androidx.compose.animation.shrinkVertically(Motion.medium(reduced)) + fadeOut(),
-                    ) {
-                        Column(Modifier.padding(top = 10.dp)) {
-                            if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
-                                val DI = org.sanatan.app.ui.components.DetailIcons
-                                val items = buildList {
-                                    for (h in org.sanatan.core.festival.GazettedHolidays.on(sel)) add(BarTag(f.str.govtHoliday + ": " + if (f.lang == org.sanatan.core.i18n.Lang.HI) h.nameHi else h.nameEn, DI.category("GREGORIAN"), true, null))
-                                    for (o in specials) add(BarTag(o.title(f.lang), DI.category(o.category.name), true, null))
-                                    for (e in selEvents) add(BarTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, false) { nav.go(Routes.editEvent(e.id)) })
-                                    add(BarTag("${Names.paksha(d.day.paksha, f.lang)} ${Names.tithi(d.day.tithis.first().value, f.lang)}", DI.tithi, false, null))
-                                    add(BarTag(f.hinduMonth(d.day), DI.month, false, null))
-                                    if (selCycle != null) add(BarTag(f.str.cycleCalendarLine, Icons.Outlined.Female, false, null))
-                                }
-                                CappedTags(items) { nav.go(Routes.day(sel)) }
-                            }
-                        }
-                    }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                  if (sel != today) {
-                        Row(
-                            Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.95f))
-                                .clickable { direction = 1; year = today.year; month = today.month.number; selected = today.toString(); yearView = false }
-                                .padding(horizontal = 11.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(Icons.Outlined.Today, null, tint = Color(0xFF1E3FAE), modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text(f.str.goToday, style = MaterialTheme.typography.labelMedium, color = Color(0xFF1E3FAE), fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            Icon(Icons.Outlined.ChevronRight, null, tint = Color(0xFF1E3FAE), modifier = Modifier.size(16.dp))
-                        }
-                  } else {
-                        // On today's date a plain "Today" label takes the button's place: outlined, not tappable.
-                        Row(
-                            Modifier.border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-                                .padding(horizontal = 11.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(Icons.Outlined.Today, null, tint = Color.White, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text(f.str.today, style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        }
-                  }
-                  Spacer(Modifier.weight(1f))
-                    Row(
-                        Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = if (sel != today) 0.16f else 0.95f))
-                            .then(if (sel != today) Modifier.border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(16.dp)) else Modifier)
-                            .clickable { nav.go(Routes.day(sel)) }.padding(horizontal = 11.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val c = if (sel != today) Color.White else Color(0xFF1E3FAE)
-                        Text(f.str.checkPanchang, style = MaterialTheme.typography.labelMedium, color = c, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        Icon(Icons.Outlined.ChevronRight, null, tint = c, modifier = Modifier.size(16.dp))
-                    }
+            DayBar(nav, sel, today, selData, showTags = !yearView,
+                onToday = { direction = 1; year = today.year; month = today.month.number; selected = today.toString(); yearView = false },
+                onMore = { nav.go(Routes.day(sel)) },
+            ) {
+                // Always the highlighted button; "Go to today" beside it is the quieter outlined one.
+                val tint = Color(0xFF1E3FAE)
+                Row(
+                    Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.95f))
+                        .clickable { nav.go(Routes.day(sel)) }.padding(horizontal = 11.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(f.str.checkPanchang, style = MaterialTheme.typography.labelMedium, color = tint, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Icon(Icons.Outlined.ChevronRight, null, tint = tint, modifier = Modifier.size(16.dp))
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -358,24 +305,23 @@ fun CalendarScreen(nav: NavController) {
                         CalendarLegend(Highlight.HOLIDAYS in shown, Highlight.CYCLE in shown && cycleDays.isNotEmpty(), Highlight.FESTIVALS in shown, marks)
                     }
                 }
-                Box(Modifier.fillMaxWidth().padding(top = 8.dp, start = 8.dp, end = 8.dp).height(1.dp).background(Sanatan.Border))
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        val pill = RoundedCornerShape(16.dp)
-                        Row(
-                            Modifier.clip(pill).border(1.dp, Sanatan.Blue400, pill).clickable(role = androidx.compose.ui.semantics.Role.Button) { choosing = true }
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(Icons.Outlined.Tune, null, tint = Sanatan.Blue600, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(f.str.highlight, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, maxLines = 1)
-                        }
+                Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp, end = 8.dp, bottom = 2.dp))
+              }
+              }
+            }
+            androidx.compose.animation.AnimatedVisibility(visible = !yearView, enter = fadeIn(), exit = fadeOut()) {
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.Center) {
+                    Row(
+                        Modifier.glassPanel(RoundedCornerShape(20.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button) { choosing = true }
+                            .heightIn(min = 40.dp).padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Outlined.Tune, null, tint = Sanatan.Blue600, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(f.str.highlight, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, maxLines = 1)
                     }
-                    Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, textAlign = TextAlign.End)
                 }
-              }
-              }
             }
         }
     }
@@ -681,22 +627,6 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
             }
         }
         Text(f.str.yearTapHint, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 2.dp))
-    }
-}
-
-private class BarTag(val text: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val strong: Boolean, val onClick: (() -> Unit)?)
-
-/** Shows at most [max] tags on the blue bar; the rest fold into a "+N" tag that runs [onMore]. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun CappedTags(items: List<BarTag>, modifier: Modifier = Modifier, max: Int = 1, onMore: () -> Unit) {
-    val f = LocalFormat.current
-    val extra = items.size - max
-    val shown = if (extra > 0) items.take(max) else items
-    // Always one line: the tag's text is cut with "..." when needed, and "+N" keeps its place beside it.
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        for (i in shown) HeroTag(i.text, i.icon, strong = i.strong, onClick = i.onClick, modifier = Modifier.weight(1f, fill = false))
-        if (extra > 0) HeroTag("+" + f.num(extra), strong = false, onClick = onMore)
     }
 }
 

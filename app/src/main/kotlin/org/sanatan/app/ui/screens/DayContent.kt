@@ -100,44 +100,37 @@ fun rememberDayData(date: LocalDate, withUpcoming: Boolean): DayData? {
 fun Observance.title(lang: Lang) = if (lang == Lang.HI) nameHi else nameEn
 
 @Composable
-fun DayBody(nav: NavController, date: LocalDate, isToday: Boolean, header: @Composable () -> Unit) {
+fun DayBody(nav: NavController, date: LocalDate, isToday: Boolean, bar: @Composable (DayData?) -> Unit) {
     val f = LocalFormat.current
     val str = f.str
     val data = rememberDayData(date, withUpcoming = isToday)
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
     ) {
-        header()
+        // Side padding sits inside the animated parts, so the bar's soft glow is never clipped into a square.
         // Placeholders cross-fade into the day's details; sections that fill in later grow into place.
         val reduced = org.sanatan.app.ui.LocalReducedMotion.current
         androidx.compose.animation.Crossfade(targetState = data != null, animationSpec = org.sanatan.app.ui.Motion.medium(reduced), label = "day") { ready ->
             val loaded = data
-            if (!ready || loaded == null) Column {
-                Spacer(Modifier.height(12.dp))
-                HeroCard {
-                    Text(f.longDate(date), style = MaterialTheme.typography.titleLarge, color = Color.White)
-                    SkeletonBar(0.6f, 16.dp, Color.White.copy(alpha = 0.25f))
-                    SkeletonBar(0.45f, 12.dp, Color.White.copy(alpha = 0.18f))
-                }
+            if (!ready || loaded == null) Column(Modifier.padding(horizontal = 16.dp)) {
+                Spacer(Modifier.height(30.dp))
+                bar(null)
                 SkeletonCards(3, 2)
-            } else Column(Modifier.animateContentSize(org.sanatan.app.ui.Motion.medium(reduced)).riseIn(0)) {
-                DayDetails(nav, date, isToday, loaded)
+            } else Column(Modifier.riseIn(0).padding(horizontal = 16.dp)) {
+                DayDetails(nav, date, isToday, loaded, bar)
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday: Boolean, data: DayData) {
+private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday: Boolean, data: DayData, bar: @Composable (DayData?) -> Unit) {
     val f = LocalFormat.current
     val str = f.str
     val p = data.day
-    Spacer(Modifier.height(12.dp))
-    HeroCard {
-        DateHeadline(date, isToday, p.tithis.first().value.number, data.observances)
-        HeroTags(p, data.observances, org.sanatan.core.festival.GazettedHolidays.on(date))
-        Text("${f.samvat(p)} · ${str.shakaSamvat} ${f.num(p.shakaSamvat)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.OnHeroSoft)
-    }
+    // Room above the bar for its glow, which the scrolling area would otherwise cut into a straight line.
+    Spacer(Modifier.height(30.dp))
+    bar(data)
 
     SunMoonCard(p, f)
 
@@ -170,6 +163,7 @@ private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday:
         DetailRow(DetailIcons.vara, str.vara, Names.vara(p.vara, f.lang))
         DetailRow(DetailIcons.month, str.month, f.hinduMonth(p), if (p.month.adhik) str.adhikMaas else null)
         DetailRow(DetailIcons.paksha, str.paksha, Names.paksha(p.paksha, f.lang))
+        DetailRow(DetailIcons.month, str.shakaSamvat, f.num(p.shakaSamvat))
         DetailRow(DetailIcons.sunSign, str.sunSign, Names.rashi(p.sunSign, f.lang), tint = IconTint.Sun, bg = IconTint.SunBg)
         DetailRow(DetailIcons.moonSign, str.moonSign, Names.rashi(p.moonSign, f.lang), tint = IconTint.Moon, bg = IconTint.MoonBg)
     }

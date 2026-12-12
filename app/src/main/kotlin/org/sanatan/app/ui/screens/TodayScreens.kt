@@ -1,5 +1,23 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.Motion
+import kotlinx.datetime.plus
+import kotlinx.datetime.minus
+import kotlinx.datetime.DatePeriod
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedContent
 import org.sanatan.app.ui.go
 import org.sanatan.app.ui.back
 import androidx.compose.ui.platform.LocalDensity
@@ -111,10 +129,41 @@ fun CityChip(onClick: () -> Unit) {
 @Composable
 fun DayScreen(nav: NavController, date: LocalDate) {
     val f = LocalFormat.current
+    val today = todayIn(LocalSettings.current.place.timeZone)
+    // The arrows and "Go to today" move the day on this same screen.
+    var shown by rememberSaveable(date.toString()) { mutableStateOf(date.toString()) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var direction by remember { mutableIntStateOf(1) }
+    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
+    val day = LocalDate.parse(shown)
+    fun show(d: LocalDate) {
+        direction = if (d > day) 1 else -1
+        expanded = false
+        shown = d.toString()
+    }
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column {
-            TopBar(f.longDate(date), onBack = { nav.back() }) { ShareDayButton(date) }
-            DayBody(nav, date, isToday = date == todayIn(LocalSettings.current.place.timeZone)) {}
+            TopBar(f.longDate(day), onBack = { nav.back() }) { ShareDayButton(day) }
+            AnimatedContent(
+                targetState = shown,
+                transitionSpec = {
+                    if (reduced) (EnterTransition.None togetherWith ExitTransition.None)
+                    else {
+                        val d = direction
+                        (slideInHorizontally(tween(Motion.MEDIUM, easing = Motion.Decelerate)) { w -> d * w / 4 } + fadeIn(tween(Motion.MEDIUM)))
+                            .togetherWith(slideOutHorizontally(tween(Motion.MEDIUM)) { w -> -d * w / 4 } + fadeOut(tween(Motion.FAST)))
+                    }
+                },
+                label = "dayMove",
+            ) { key ->
+                val d = LocalDate.parse(key)
+                DayBody(nav, d, isToday = d == today) { data ->
+                    DayBar(nav, d, today, data, expanded = expanded, onToday = { show(today) }, onMore = { expanded = !expanded }) {
+                        BarArrow(Icons.Outlined.ChevronLeft, f.str.previousDayLabel) { show(d.minus(DatePeriod(days = 1))) }
+                        BarArrow(Icons.Outlined.ChevronRight, f.str.nextDayLabel) { show(d.plus(DatePeriod(days = 1))) }
+                    }
+                }
+            }
         }
     }
 }
