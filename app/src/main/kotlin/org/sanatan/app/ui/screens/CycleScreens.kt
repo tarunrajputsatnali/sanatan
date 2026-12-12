@@ -249,7 +249,7 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
             Spacer(Modifier.width(6.dp))
             Text(str.cyclePrivacy, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted)
         }
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 34.dp), verticalAlignment = Alignment.CenterVertically) {
             if (step > 0) TextButton(onClick = { step-- }) { Text(str.back) }
             Spacer(Modifier.weight(1f))
             PrimaryButton(if (summary) saveLabel else str.next, onClick = { if (summary) save() else step++ }, modifier = Modifier.width(200.dp))
