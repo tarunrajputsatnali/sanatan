@@ -152,6 +152,8 @@ fun CalendarScreen(nav: NavController) {
     }
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     var direction by remember { mutableIntStateOf(1) }
+    // Looking at another month: same slim bar as the year overview.
+    val otherMonth = year != today.year || month != today.month.number
     // Tapping the month name turns the calendar card into a year overview, in place (no new screen).
     var yearView by rememberSaveable { mutableStateOf(false) }
     var viewYear by rememberSaveable { mutableIntStateOf(year) }
@@ -185,17 +187,25 @@ fun CalendarScreen(nav: NavController) {
             HeroCard {
                 // With the year overview open the bar shrinks to the date; "Go to today" takes the place of the Moon.
                 DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty(),
-                    trailing = if (yearView) ({
-                        Box(
-                            Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.95f))
-                                .clickable {
-                                    direction = 1; year = today.year; month = today.month.number; selected = today.toString(); yearView = false
-                                }.padding(horizontal = 12.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) { Text(f.str.goToday, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                    trailing = if (yearView || otherMonth) ({
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(
+                                Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.95f))
+                                    .clickable {
+                                        direction = 1; year = today.year; month = today.month.number; selected = today.toString(); yearView = false
+                                    }.padding(horizontal = 12.dp, vertical = 7.dp),
+                                contentAlignment = Alignment.Center,
+                            ) { Text(f.str.goToday, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                            Box(
+                                Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.2f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                                    .clickable { nav.go(Routes.day(sel)) }.padding(horizontal = 12.dp, vertical = 7.dp),
+                                contentAlignment = Alignment.Center,
+                            ) { Text(f.str.fullPanchang, style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                        }
                     }) else null)
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = !yearView,
+                    visible = !yearView && !otherMonth,
                     enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
                     exit = androidx.compose.animation.shrinkVertically(Motion.medium(reduced)) + fadeOut(),
                 ) {
@@ -248,29 +258,6 @@ fun CalendarScreen(nav: NavController) {
                         }
                     IconButton(onClick = { shift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextMonth, tint = Sanatan.Blue700) }
                 }
-                    // Away from today: a small round badge with today's date, beside the arrow that leads back to it
-                    // (right arrow when looking at the past, left arrow when looking at the future). One tap returns.
-                    val away = selected != today.toString() || year != today.year || month != today.month.number
-                    val future = year * 100 + month > today.year * 100 + today.month.number
-                    for (side in listOf(false, true)) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = away && future == side,
-                            modifier = Modifier.align(if (side) Alignment.CenterStart else Alignment.CenterEnd).padding(start = 48.dp, end = 48.dp),
-                            enter = androidx.compose.animation.scaleIn(Motion.bouncy(reduced)) + androidx.compose.animation.fadeIn(),
-                            exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut(),
-                        ) {
-                            Box(
-                                Modifier.size(36.dp).clip(CircleShape).background(Sanatan.Blue50.copy(alpha = 0.9f))
-                                    .border(1.5.dp, Sanatan.Blue500, CircleShape)
-                                    .semantics { contentDescription = f.str.goToday }
-                                    .clickable {
-                                        direction = if (future) -1 else 1
-                                        year = today.year; month = today.month.number; selected = today.toString()
-                                    },
-                                contentAlignment = Alignment.Center,
-                            ) { Text(f.num(today.day), style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold) }
-                        }
-                    }
                 }
 
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp)) {
