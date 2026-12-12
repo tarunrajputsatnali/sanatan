@@ -54,7 +54,7 @@ class CutOffTextTest {
         tab("Upcoming", "आगामी"); check("$lang upcoming")
         if (click("Kharmas", "खरमास", "Vivah Panchami", "विवाह पंचमी")) { check("$lang festival"); back() }
         tab("Alerts", "अलर्ट"); check("$lang alerts")
-        if (click("Add Event", "इवेंट जोड़ें")) { check("$lang add event"); back() }
+        if (click("Add event", "इवेंट जोड़ें")) { check("$lang add event"); back() }
         tab("Settings", "सेटिंग्स"); check("$lang settings")
         for ((name, labels) in listOf("profile" to listOf("Profile", "प्रोफ़ाइल"), "permissions" to listOf("Permissions", "अनुमतियाँ"),
             "holidays" to listOf("Holiday settings", "अवकाश सेटिंग"), "cycle" to listOf("dashboard", "डैशबोर्ड"))) {

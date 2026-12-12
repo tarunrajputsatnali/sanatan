@@ -61,14 +61,14 @@ object Names {
     fun adhik(l: Lang) = if (l == Lang.HI) "अधिक" else "Adhik"
 
     fun muhurat(k: MuhuratKind, l: Lang): String = when (k) {
-        MuhuratKind.BRAHMA_MUHURTA -> if (l == Lang.HI) "ब्रह्म मुहूर्त" else "Brahma Muhurta"
-        MuhuratKind.ABHIJIT -> if (l == Lang.HI) "अभिजित मुहूर्त" else "Abhijit Muhurta"
-        MuhuratKind.VIJAYA -> if (l == Lang.HI) "विजय मुहूर्त" else "Vijaya Muhurta"
-        MuhuratKind.GODHULI -> if (l == Lang.HI) "गोधूलि मुहूर्त" else "Godhuli Muhurta"
+        MuhuratKind.BRAHMA_MUHURTA -> if (l == Lang.HI) "ब्रह्म मुहूर्त" else "Brahma Muhurat"
+        MuhuratKind.ABHIJIT -> if (l == Lang.HI) "अभिजित मुहूर्त" else "Abhijit Muhurat"
+        MuhuratKind.VIJAYA -> if (l == Lang.HI) "विजय मुहूर्त" else "Vijaya Muhurat"
+        MuhuratKind.GODHULI -> if (l == Lang.HI) "गोधूलि मुहूर्त" else "Godhuli Muhurat"
         MuhuratKind.RAHU_KAAL -> if (l == Lang.HI) "राहु काल" else "Rahu Kaal"
         MuhuratKind.YAMAGANDA -> if (l == Lang.HI) "यमगण्ड" else "Yamaganda"
         MuhuratKind.GULIKA -> if (l == Lang.HI) "गुलिक काल" else "Gulika Kaal"
-        MuhuratKind.DUR_MUHURTA -> if (l == Lang.HI) "दुर्मुहूर्त" else "Dur Muhurta"
+        MuhuratKind.DUR_MUHURTA -> if (l == Lang.HI) "दुर्मुहूर्त" else "Dur Muhurat"
         MuhuratKind.VARJYAM -> if (l == Lang.HI) "वर्ज्यम" else "Varjyam"
     }
 
