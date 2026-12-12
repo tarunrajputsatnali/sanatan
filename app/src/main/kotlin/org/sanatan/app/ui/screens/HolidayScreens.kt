@@ -35,7 +35,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.BeachAccess
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
@@ -126,7 +128,7 @@ fun HolidaySettingsScreen(nav: NavController) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + LocalBarSpace.current)) {
                 SCard(Modifier.padding(top = 4.dp).riseIn(0), onClick = { nav.go(Routes.SUGGESTED_LEAVES) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Outlined.BeachAccess)
+                        IconBadge(Icons.Outlined.EventAvailable)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(f.str.suggestedLeaves, style = MaterialTheme.typography.titleSmall)
@@ -142,14 +144,14 @@ fun HolidaySettingsScreen(nav: NavController) {
                             scope.launch { a.settings.setSaturdays(if (it) SaturdayRule.ALL else SaturdayRule.OFF) }
                         }
                         // Which Saturdays, shown while Saturdays count at all. Indented to line up with the labels.
-                        if (s.saturdays != SaturdayRule.OFF) Column(Modifier.fillMaxWidth().selectableGroup().padding(bottom = 8.dp)) {
+                        if (s.saturdays != SaturdayRule.OFF) Column(Modifier.fillMaxWidth().selectableGroup().padding(bottom = 4.dp)) {
                             for ((rule, label) in listOf(SaturdayRule.ALL to f.str.allSaturdays,
                                 SaturdayRule.SECOND_AND_FOURTH to f.str.secondFourthSaturdays, SaturdayRule.SECOND_ONLY to f.str.secondSaturday)) {
                                 val on = s.saturdays == rule
                                 Row(
                                     Modifier.fillMaxWidth().padding(start = 48.dp).clip(RoundedCornerShape(12.dp))
                                         .selectable(selected = on, role = Role.RadioButton) { scope.launch { a.settings.setSaturdays(rule) } }
-                                        .heightIn(min = 48.dp),
+                                        .heightIn(min = 44.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     RadioButton(selected = on, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Sanatan.Blue600))
@@ -159,11 +161,17 @@ fun HolidaySettingsScreen(nav: NavController) {
                             }
                         }
                         Divider()
-                        ToggleRow(Icons.Outlined.Weekend, f.str.sundayHoliday, s.sundayHoliday) { scope.launch { a.settings.setSundayHoliday(it) } }
+                        ToggleRow(Icons.Outlined.WbSunny, f.str.sundayHoliday, s.sundayHoliday) { scope.launch { a.settings.setSundayHoliday(it) } }
                         Divider()
-                        Text(f.str.otherWeeklyOff, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
-                        Text(f.str.otherWeeklyOffNote, style = MaterialTheme.typography.caption, color = Sanatan.Muted,
-                            modifier = Modifier.padding(bottom = 8.dp))
+                        // Laid out like the switch rows above: badge, then the label with its hint.
+                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconBadge(Icons.Outlined.EventBusy)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(f.str.otherWeeklyOff, style = MaterialTheme.typography.titleSmall)
+                                Text(f.str.otherWeeklyOffNote, style = MaterialTheme.typography.caption, color = Sanatan.Muted)
+                            }
+                        }
                         // Monday to Friday in five equal parts; Saturday and Sunday have their own switches above.
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             for (i in 1..5) {

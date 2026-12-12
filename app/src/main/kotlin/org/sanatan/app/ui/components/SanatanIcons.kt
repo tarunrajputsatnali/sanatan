@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -119,7 +120,7 @@ object DetailIcons {
 /** A round tinted badge holding an icon. */
 @Composable
 fun IconBadge(icon: ImageVector, tint: Color = IconTint.Blue, bg: Color = IconTint.BlueBg, size: Dp = 36.dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(CircleShape).background(bg).border(1.dp, tint.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.55f))
     }
 }

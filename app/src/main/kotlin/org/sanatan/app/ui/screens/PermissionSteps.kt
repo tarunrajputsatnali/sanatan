@@ -1,5 +1,10 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.components.Divider
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.clickable
 import org.sanatan.app.ui.components.caption
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
@@ -145,8 +150,8 @@ fun AlarmReadyStep(onNext: () -> Unit) {
 fun AlarmPermissionsCard() {
     val str = LocalFormat.current.str
     SCard {
-        Text(str.alarmPermissionsTitle, style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(12.dp))
+        Text(str.alarmPermissionsTitle, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700)
+        Spacer(Modifier.height(4.dp))
         AlarmPermissionRows()
     }
 }
@@ -160,9 +165,13 @@ fun AlarmPermissionRows() {
     val exact = remember(resumed) { canExactAlarm(ctx) }
     val full = remember(resumed) { canFullScreenAlarm(ctx) }
     val battery = remember(resumed) { ignoresBatteryOptimizations(ctx) }
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column {
         PermRow(Icons.Outlined.AlarmOn, str.permExactTitle, str.permExactSub, exact) { openExactAlarmSettings(ctx) }
-        if (Build.VERSION.SDK_INT >= 34) PermRow(Icons.Outlined.LockClock, str.permFullTitle, str.permFullSub, full) { openFullScreenSettings(ctx) }
+        if (Build.VERSION.SDK_INT >= 34) {
+            Divider()
+            PermRow(Icons.Outlined.LockClock, str.permFullTitle, str.permFullSub, full) { openFullScreenSettings(ctx) }
+        }
+        Divider()
         PermRow(Icons.Outlined.BatteryChargingFull, str.permBatteryTitle, str.permBatterySub, battery) { openBatterySettings(ctx) }
     }
 }
@@ -170,17 +179,32 @@ fun AlarmPermissionRows() {
 @Composable
 private fun PermRow(icon: ImageVector, title: String, sub: String, ok: Boolean, onFix: () -> Unit) {
     val str = LocalFormat.current.str
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Badge, title and status start on one line; the description gets the full width below the title.
+    // While off, the whole row opens the phone's setting.
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .then(if (ok) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = str.permTurnOn, onClick = onFix))
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
         IconBadge(icon)
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(sub, style = MaterialTheme.typography.caption, color = Sanatan.Muted)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(top = 2.dp, end = 8.dp))
+                // "On" and "Turn on" are pills of one size, so the right edge reads as a column.
+                Row(
+                    Modifier.widthIn(min = 76.dp).clip(RoundedCornerShape(50))
+                        .background(if (ok) Sanatan.Good.copy(alpha = 0.12f) else Sanatan.Blue600)
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (ok) { Icon(Icons.Outlined.Check, null, tint = Sanatan.Good, modifier = Modifier.width(14.dp)); Spacer(Modifier.width(4.dp)) }
+                    Text(if (ok) str.permOn else str.permTurnOn, style = MaterialTheme.typography.labelLarge,
+                        color = if (ok) Sanatan.Good else Color.White, maxLines = 1)
+                }
+            }
+            Text(sub, style = MaterialTheme.typography.caption.copy(lineHeight = 18.sp), color = Sanatan.Muted)
         }
-        Spacer(Modifier.width(8.dp))
-        if (ok) Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Check, null, tint = Sanatan.Good, modifier = Modifier.width(18.dp))
-            Text(str.permOn, style = MaterialTheme.typography.labelLarge, color = Sanatan.Good)
-        } else org.sanatan.app.ui.components.SoftButton(str.permTurnOn, onFix, Modifier.widthIn(max = 112.dp))
     }
 }

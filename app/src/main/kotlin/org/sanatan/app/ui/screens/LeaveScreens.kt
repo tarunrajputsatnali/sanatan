@@ -90,7 +90,6 @@ import org.sanatan.app.ui.todayIn
 import org.sanatan.core.festival.GazettedHolidays
 import org.sanatan.core.festival.LeaveBreak
 import org.sanatan.core.festival.LeaveSuggester
-import org.sanatan.core.festival.LeaveSuggestion
 import org.sanatan.core.i18n.Lang
 
 /** Holiday settings > Suggested leaves: working days to take off so that holidays join into long breaks. */
@@ -105,7 +104,8 @@ fun SuggestedLeavesScreen(nav: NavController) {
     val today = todayIn(s.place.timeZone)
     var max by rememberSaveable { mutableIntStateOf(2) }
     val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
-    val eventIds = remember(events) { events.map { it.id }.toSet() }
+    // Only events that still have an alert: turning it off in Alerts brings "Add reminder" back.
+    val eventIds = remember(events) { events.filter { it.alerts.isNotEmpty() }.map { it.id }.toSet() }
     // Recomputed whenever the holiday settings change.
     val suggestions = remember(s, today, max) {
         LeaveSuggester.suggest(today, LocalDate(today.year + 1, 12, 31), max, s.holidayRules)
@@ -115,7 +115,7 @@ fun SuggestedLeavesScreen(nav: NavController) {
         val wait = today.daysUntil(first)
         val alert = EventAlert(if (wait > 7) -7 else if (wait > 1) -1 else 0, 9 * 60)
         val e = PersonalEvent(
-            id = "leave-$first", name = f.str.leaveEventName(dateList(b.leave, f)), date = first.toString(),
+            id = eventId(b), name = f.str.leaveEventName(dateList(b.leave, f)), date = first.toString(),
             remind = true, lead = if (alert.offset == 0) EventLead.ON_DAY else EventLead.SPECIFIC,
             remindMinutes = alert.minutes, remindOffsetDays = -alert.offset, style = AlertStyle.NOTIFY,
             reminder = alert, alertsV2 = true,
@@ -124,8 +124,7 @@ fun SuggestedLeavesScreen(nav: NavController) {
         AlertGate.ensure(ctx, onDeclined = { store() }) { store() }
     }
     // Most days off for each leave day; then the longer break, then the earlier one.
-    val best = suggestions.maxWithOrNull(compareBy<LeaveSuggestion>({ it.best.days.toDouble() / it.best.leave.size }, { it.best.days })
-        .thenByDescending { it.best.start })
+    val best = suggestions.maxWithOrNull(compareBy<LeaveBreak> { it.days }.thenByDescending { it.start })
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
             TopBar(f.str.suggestedLeaves, onBack = { nav.back() })
@@ -136,7 +135,7 @@ fun SuggestedLeavesScreen(nav: NavController) {
                     for (y in today.year..today.year + 1) if (GazettedHolidays.year(y) == null)
                         Text(f.str.noOfficialList(f.num(y)), style = MaterialTheme.typography.caption, color = Sanatan.Warn, modifier = Modifier.padding(top = 8.dp))
                 }
-                if (best != null) item(key = "best") { BestBreak(best.best, Modifier.padding(top = 16.dp).riseIn(0)) }
+                if (best != null) item(key = "best") { BestBreak(best, Modifier.padding(top = 16.dp).riseIn(0)) }
                 if (suggestions.isNotEmpty()) item(key = "key") {
                     FlowRow(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         KeyDot(Sanatan.Blue600, f.str.keyLeave)
@@ -145,12 +144,12 @@ fun SuggestedLeavesScreen(nav: NavController) {
                     }
                 }
                 else item(key = "none") {
-                    Text(f.str.noLeaveSuggestions, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, modifier = Modifier.padding(top = 16.dp))
+                    Text(f.str.noLeaveSuggestions(f.num(max)), style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, modifier = Modifier.padding(top = 16.dp))
                 }
-                for ((ym, month) in suggestions.groupBy { it.best.leave.first().let { d -> d.year * 100 + d.month.number } }) {
+                for ((ym, month) in suggestions.groupBy { it.leave.first().let { d -> d.year * 100 + d.month.number } }) {
                     item(key = "h$ym") { SectionTitle(f.monthTitle(ym / 100, ym % 100)) }
-                    itemsIndexed(month, key = { _, x -> x.best.leave.first().toString() }) { i, x ->
-                        LeaveCard(x, added = "leave-${x.best.leave.first()}" in eventIds, Modifier.animateItem().riseIn(i)) { addReminder(x.best) }
+                    itemsIndexed(month, key = { _, x -> x.leave.first().toString() }) { i, x ->
+                        LeaveCard(x, added = eventId(x) in eventIds, Modifier.animateItem().riseIn(i)) { addReminder(x) }
                     }
                 }
                 item(key = "basis") {
@@ -218,6 +217,9 @@ private fun KeyDot(colour: Color, label: String) {
     }
 }
 
+/** One reminder for each set of leave days, so the same first day in another choice is not confused with it. */
+private fun eventId(b: LeaveBreak) = "leave-" + b.leave.joinToString("_")
+
 /** "24 Dec", "24 & 28 Dec" or "28 Oct & 1 Nov". */
 private fun dateList(days: List<LocalDate>, f: Format): String {
     val parts = days.mapIndexed { i, d ->
@@ -229,11 +231,10 @@ private fun dateList(days: List<LocalDate>, f: Format): String {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LeaveCard(x: LeaveSuggestion, added: Boolean, modifier: Modifier, onRemind: () -> Unit) {
+private fun LeaveCard(b: LeaveBreak, added: Boolean, modifier: Modifier, onRemind: () -> Unit) {
     val f = LocalFormat.current
     val s = LocalSettings.current
     val str = f.str
-    val b = x.best
     val days = generateSequence(b.start) { it.plus(DatePeriod(days = 1)) }.takeWhile { it <= b.end }.toList()
     val holidays = days.flatMap { d ->
         GazettedHolidays.on(d).map { (if (f.lang == Lang.HI) it.nameHi else it.nameEn) + if (it.moonSighting) " (${str.moonSighting})" else "" } +
@@ -270,10 +271,6 @@ private fun LeaveCard(x: LeaveSuggestion, added: Boolean, modifier: Modifier, on
         }
         if (holidays.isNotEmpty()) Text(str.includesDays(holidays.joinToString(", ")), style = MaterialTheme.typography.caption, color = Sanatan.Muted,
             modifier = Modifier.padding(top = 8.dp))
-        x.quick?.let { q ->
-            Text(str.orOnly(dateList(q.leave, f), f.num(q.days)), style = MaterialTheme.typography.caption, color = Sanatan.Muted,
-                modifier = Modifier.padding(top = 4.dp))
-        }
         Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.CenterEnd) {
             SoftButton(if (added) str.leaveReminderAdded else str.addLeaveReminder, onRemind, enabled = !added,
                 icon = if (added) Icons.Outlined.Check else Icons.Outlined.NotificationsNone, tint = if (added) Sanatan.Good else Sanatan.Blue700)

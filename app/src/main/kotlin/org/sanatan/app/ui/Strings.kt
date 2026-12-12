@@ -3,8 +3,8 @@ package org.sanatan.app.ui
 import org.sanatan.core.i18n.Lang
 
 /** Name of the festivals/vrats/events tab, kept in one place. */
-const val OCCASIONS_EN = "Planner"
-const val OCCASIONS_HI = "प्लानर" // Hindi wording to be reviewed
+const val OCCASIONS_EN = "Upcoming"
+const val OCCASIONS_HI = "आगामी" // Hindi wording to be reviewed
 
 /** UI strings in English and Hindi. Hindi needs native review before release. */
 class Strings(val lang: Lang) {
@@ -440,7 +440,7 @@ class Strings(val lang: Lang) {
     val govtHoliday get() = s("Govt holiday", "सरकारी अवकाश")
     val moonSighting get() = s("date may change", "तारीख बदल सकती है")
     val saturdayHoliday get() = s("Count Saturdays as holidays", "शनिवार को भी अवकाश गिनें")
-    val otherWeeklyOffNote get() = s("Monday to Friday. Saturday and Sunday are set above.", "सोमवार से शुक्रवार। शनिवार और रविवार ऊपर तय करें।")
+    val otherWeeklyOffNote get() = s("Tap a day to mark it off", "अवकाश वाले दिन चुनें")
     val bestBreak get() = s("Best break", "सबसे बढ़िया अवकाश")
     val leaveChip get() = s("Leave", "छुट्टी")
     val keyLeave get() = s("Leave to take", "लेनी है")
@@ -461,13 +461,12 @@ class Strings(val lang: Lang) {
     fun takeLeaveOn(dates: String) = s("Take leave on $dates", "$dates को छुट्टी लें")
     fun daysForLeaves(days: String, leaves: String, one: Boolean) =
         s("$days days off for $leaves ${if (one) "leave" else "leaves"}", "$leaves दिन की छुट्टी में $days दिन का अवकाश")
-    fun orOnly(date: String, days: String) = s("Or take only $date for $days days off", "या केवल $date लेकर $days दिन का अवकाश पाएँ")
     fun includesDays(names: String) = s("Includes $names", "शामिल: $names")
     val leaveKey get() = s("Blue: leave to take. Red: already off.", "नीला: छुट्टी लेनी है। लाल: पहले से अवकाश।")
     val addLeaveReminder get() = s("Add reminder", "रिमाइंडर जोड़ें")
-    val leaveReminderAdded get() = s("Added to My Events", "मेरे इवेंट में जुड़ गया")
+    val leaveReminderAdded get() = s("Reminder added", "रिमाइंडर जुड़ गया")
     fun leaveEventName(dates: String) = s("Leave: $dates", "छुट्टी: $dates")
-    val noLeaveSuggestions get() = s("No long breaks found. Try more leave days.", "कोई लंबा अवकाश नहीं मिला। ज़्यादा छुट्टी के दिन चुनें।")
+    fun noLeaveSuggestions(n: String) = s("No long break uses exactly $n leave ${if (n == "1") "day" else "days"} with your holiday settings. Try another number.", "आपकी अवकाश सेटिंग में ठीक $n दिन की छुट्टी वाला कोई लंबा अवकाश नहीं है। दूसरी संख्या चुनें।")
     val weeklyHolidays get() = s("Weekly holidays", "साप्ताहिक अवकाश")
     val otherWeeklyOff get() = s("Other weekly days off", "अन्य साप्ताहिक छुट्टी")
     val myHolidays get() = s("My holidays", "मेरी छुट्टियाँ")

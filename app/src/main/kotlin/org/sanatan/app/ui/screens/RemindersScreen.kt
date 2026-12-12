@@ -133,7 +133,7 @@ private class Entry(
 )
 
 /** How far ahead the list goes: a full year. */
-private const val LIST_DAYS = 366
+private const val LIST_DAYS = 400
 
 /**
  * Reminders tab: every reminder (a notification) and alarm (rings) coming up in the next year, festivals, vrats,

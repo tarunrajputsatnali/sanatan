@@ -11,9 +11,6 @@ data class LeaveBreak(val leave: List<LocalDate>, val start: LocalDate, val end:
     val days: Int get() = start.daysUntil(end) + 1
 }
 
-/** [best] is the longest break around a holiday; [quick] is a one-day alternative when [best] needs more. */
-data class LeaveSuggestion(val best: LeaveBreak, val quick: LeaveBreak?)
-
 /**
  * Finds working days to take off so that holidays and weekly days off join into long breaks.
  * Only holidays that are not already a weekly day off start a suggestion, so ordinary weekends
@@ -27,13 +24,13 @@ object LeaveSuggester {
     private const val MAX_RUN = 30
 
     /**
-     * Suggestions whose leave days fall on or between [from] and [to], in date order.
+     * Breaks costing exactly [leaves] leave days, all on or between [from] and [to], in date order.
      * What counts as a day off comes only from [rules], the user's holiday settings.
      */
-    fun suggest(from: LocalDate, to: LocalDate, maxLeaves: Int, rules: HolidayRules): List<LeaveSuggestion> {
+    fun suggest(from: LocalDate, to: LocalDate, leaves: Int, rules: HolidayRules): List<LeaveBreak> {
         fun off(d: LocalDate) = rules.isHoliday(d)
         fun extra(d: LocalDate) = rules.isDatedHoliday(d) && !rules.isWeeklyOff(d)
-        val out = mutableListOf<LeaveSuggestion>()
+        val out = mutableListOf<LeaveBreak>()
         var d = from.minus(DatePeriod(days = MAX_RUN))
         val last = to.plus(DatePeriod(days = MAX_RUN))
         while (d <= last) {
@@ -46,28 +43,25 @@ object LeaveSuggester {
                 if (extra(end)) real = true
             }
             if (real) {
-                val options = options(d, end, maxLeaves, ::off).filter { o ->
+                val options = options(d, end, leaves, ::off).filter { o ->
                     o.days >= MIN_DAYS && o.days >= 2 * o.leave.size && o.leave.first() >= from && o.leave.last() <= to &&
                         // Never offer the same leave day twice.
-                        out.none { s -> o.leave.any { it in s.best.leave } || (o.start <= s.best.end && s.best.start <= o.end) }
+                        out.none { s -> o.leave.any { it in s.leave } || (o.start <= s.end && s.start <= o.end) }
                 }
-                // Longest first, then fewest leaves, then leave split evenly on both sides of the holiday.
-                val order = compareByDescending<Pair<LeaveBreak, Int>> { it.first.days }.thenBy { it.first.leave.size }.thenBy { it.second }
-                    .thenBy { it.first.start }
-                val ranked = options.map { it to uneven(it, d) }.sortedWith(order).map { it.first }
-                val best = ranked.firstOrNull()
-                if (best != null) out += LeaveSuggestion(best, ranked.firstOrNull { it.leave.size == 1 && best.leave.size > 1 && it.leave[0] in best.leave })
+                // Longest first, then leave split evenly on both sides of the holiday.
+                val order = compareByDescending<Pair<LeaveBreak, Int>> { it.first.days }.thenBy { it.second }.thenBy { it.first.start }
+                options.map { it to uneven(it, d) }.sortedWith(order).firstOrNull()?.let { out += it.first }
             }
             d = end.next()
         }
         return out
     }
 
-    /** Every break that contains the run [start]..[end] and costs one to [maxLeaves] leave days. */
-    private fun options(start: LocalDate, end: LocalDate, maxLeaves: Int, off: (LocalDate) -> Boolean): List<LeaveBreak> {
+    /** Every break that contains the run [start]..[end] and costs exactly [leaves] leave days. */
+    private fun options(start: LocalDate, end: LocalDate, leaves: Int, off: (LocalDate) -> Boolean): List<LeaveBreak> {
         val result = mutableListOf<LeaveBreak>()
-        for (before in 0..maxLeaves) for (after in 0..maxLeaves - before) {
-            if (before + after == 0) continue
+        for (before in 0..leaves) {
+            val after = leaves - before
             val leave = mutableListOf<LocalDate>()
             var first = start
             repeat(before) {
