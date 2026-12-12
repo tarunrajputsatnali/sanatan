@@ -204,6 +204,21 @@ fun CalendarScreen(nav: NavController) {
                             ) { Text(f.str.fullPanchang, style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1) }
                         }
                     }) else null)
+                // Slim bar, but the selected day has a festival, vrat or event: the bar opens just enough for its tags.
+                val specials = d?.observances.orEmpty().filter { it.recurring?.name != "PANCHAK" && !it.minor }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = (yearView || otherMonth) && (specials.isNotEmpty() || selEvents.isNotEmpty()),
+                    enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
+                    exit = androidx.compose.animation.shrinkVertically(Motion.medium(reduced)) + fadeOut(),
+                ) {
+                    androidx.compose.foundation.layout.FlowRow(
+                        Modifier.fillMaxWidth().padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        for (o in specials) HeroTag(o.title(f.lang), org.sanatan.app.ui.components.DetailIcons.category(o.category.name), strong = true)
+                        for (e in selEvents) HeroTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, onClick = { nav.go(Routes.editEvent(e.id)) })
+                    }
+                }
                 androidx.compose.animation.AnimatedVisibility(
                     visible = !yearView && !otherMonth,
                     enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
