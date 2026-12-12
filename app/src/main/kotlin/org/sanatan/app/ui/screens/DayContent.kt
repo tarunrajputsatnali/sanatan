@@ -342,7 +342,7 @@ fun Modifier.clickableRow(onClick: () -> Unit): Modifier = this.then(Modifier.cl
  * (or the festival's art). Shared by the Calendar panel and the day screen.
  */
 @Composable
-fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: List<Observance>, trailing: (@Composable () -> Unit)? = null, flagOnly: Boolean = false) {
+fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: List<Observance>, trailing: (@Composable () -> Unit)? = null, flagOnly: Boolean = false, todayTag: Boolean = true) {
     val f = LocalFormat.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(f.num(date.day), color = Color.White, fontSize = 46.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold)
@@ -356,7 +356,7 @@ fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: Li
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(f.weekday(date), style = MaterialTheme.typography.bodyMedium, color = Sanatan.OnHeroSoft,
                     fontWeight = FontWeight.Normal, maxLines = 1)
-                if (isToday) HeroTag(f.str.today, strong = true, compact = true)
+                if (isToday && todayTag) HeroTag(f.str.today, strong = true, compact = true)
             }
         }
         val motif = org.sanatan.app.ui.components.FestivalArt.forDay(observances.filter { !it.minor })

@@ -191,7 +191,7 @@ fun CalendarScreen(nav: NavController) {
                 .sortedBy { if (dayMotif != null && org.sanatan.app.ui.components.FestivalArt.motif(it) == dayMotif) 0 else 1 }
             HeroCard(ambient = org.sanatan.app.ui.components.ambientFor(dayMotif, d?.day?.tithis?.first()?.value?.number)) {
                 // One bar for every state: date with the day's Moon or sticker, the top tag with "+N", then two small buttons.
-                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty())
+                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty(), todayTag = false)
                 // Tags across the bar; below them "Go to today" on the left and "Check Panchang" on the right, under the sticker.
                     androidx.compose.animation.AnimatedVisibility(
                         visible = !yearView,
@@ -223,6 +223,17 @@ fun CalendarScreen(nav: NavController) {
                             Icon(Icons.Outlined.Today, null, tint = Color(0xFF1E3FAE), modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(5.dp))
                             Text(f.str.goToday, style = MaterialTheme.typography.labelMedium, color = Color(0xFF1E3FAE), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
+                  } else {
+                        // On today's date a plain "Today" label takes the button's place: outlined, not tappable.
+                        Row(
+                            Modifier.border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                                .padding(horizontal = 11.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Outlined.Today, null, tint = Color.White, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(f.str.today, style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
                   }
                   Spacer(Modifier.weight(1f))
