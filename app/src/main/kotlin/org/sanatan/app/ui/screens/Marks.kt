@@ -21,7 +21,7 @@ private const val EXTRA_DARK = 0xFF6DD79A
 enum class Highlight(private val light: Long, private val dark: Long, val quick: Boolean = false) {
     HOLIDAYS(0xFF2563EB, 0xFF60A5FA),
     EVENTS(0xFFF97316, 0xFFFB8C32),
-    CYCLE(0xFF7C4DCB, 0xFFB794F4),
+    CYCLE(0xFFE4579D, 0xFFF78FC0),
     FESTIVALS(EXTRA_LIGHT, EXTRA_DARK),
     EKADASHI(EXTRA_LIGHT, EXTRA_DARK, true),
     PURNIMA(EXTRA_LIGHT, EXTRA_DARK, true),

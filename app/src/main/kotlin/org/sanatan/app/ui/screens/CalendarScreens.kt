@@ -299,18 +299,16 @@ fun CalendarScreen(nav: NavController) {
                     Column {
                         MonthGrid(list, today, sel, if (Highlight.CYCLE in shown) cycleDays else emptySet(), dayMarks, Highlight.FESTIVALS in shown,
                             { Highlight.HOLIDAYS in shown && s.isHoliday(it) }) { selected = it.toString() }
-                        CalendarLegend(cycle = cycle?.active == true)
                     }
                 }
-                // The fourth key entry is the choice itself; what K and S mean sits beside it.
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ExtraPicker(offered.filter { it !in Highlight.DEFAULT }, extra, ::label) { h ->
+                CalendarKey(cycle = cycle?.active == true) { place ->
+                    ExtraPicker(offered.filter { it !in Highlight.DEFAULT }, extra, ::label, place) { h ->
                         extra = h
                         uiPrefs.edit().putString("month_extra", h?.name).apply()
                     }
-                    Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f).padding(start = 8.dp))
                 }
+                Text(f.str.ksLegend, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted,
+                    modifier = Modifier.padding(top = 8.dp, start = 8.dp))
               }
               }
             }
@@ -325,22 +323,21 @@ private fun plainMonth(year: Int, month: Int): List<MonthCell> =
 
 /** The one extra kind the user can ring on the calendar: shows the choice with its colour, and drops a list to change it. */
 @Composable
-private fun ExtraPicker(choices: List<Highlight>, extra: Highlight?, label: (Highlight) -> String, onPick: (Highlight?) -> Unit) {
+private fun ExtraPicker(choices: List<Highlight>, extra: Highlight?, label: (Highlight) -> String, modifier: Modifier, onPick: (Highlight?) -> Unit) {
     val f = LocalFormat.current
     var open by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(20.dp)
-    Box {
+    Box(modifier) {
         Row(
-            Modifier.clip(shape).border(1.dp, Sanatan.Blue400, shape)
+            Modifier.fillMaxWidth().clip(KeyShape).border(1.dp, Sanatan.Blue400, KeyShape)
                 .clickable(role = androidx.compose.ui.semantics.Role.DropdownList) { open = true }
-                .heightIn(min = 40.dp).widthIn(max = 220.dp).padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                .heightIn(min = 40.dp).padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (extra == null) Icon(Icons.Outlined.Add, null, tint = Sanatan.Blue600, modifier = Modifier.size(20.dp))
             else LegendSwatch(extra.color)
             Spacer(Modifier.width(6.dp))
             Text(if (extra == null) f.str.addMore else label(extra), style = MaterialTheme.typography.labelLarge,
-                color = Sanatan.Text, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
+                color = Sanatan.Text, maxLines = 2, modifier = Modifier.weight(1f))
             Icon(Icons.Outlined.ArrowDropDown, null, tint = Sanatan.Blue600)
         }
         androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -354,43 +351,42 @@ private fun ExtraPicker(choices: List<Highlight>, extra: Highlight?, label: (Hig
     }
 }
 
-/** The key for one kind of date, drawn as it looks on the calendar: a rounded square, with a number inside for holidays (they colour the number). */
+/** The key for one kind of date: a plain rounded square of its colour. */
 @Composable
-private fun LegendSwatch(color: Color, number: Boolean = false) {
+private fun LegendSwatch(color: Color) {
     val fill = if (Sanatan.dark) 0.55f else 0.34f
-    Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).drawBehind { drawDayMark(listOf(color), if (number) fill * 0.6f else fill) }, contentAlignment = Alignment.Center) {
-        if (number) Text(LocalFormat.current.num(15), color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).drawBehind { drawDayMark(listOf(color), fill) })
+}
+
+private val KeyShape = RoundedCornerShape(14.dp)
+
+/** The key, as four equal tags two by two: the three fixed highlights and then [picker]. Cycle only when set up. */
+@Composable
+private fun CalendarKey(cycle: Boolean, picker: @Composable (Modifier) -> Unit) {
+    val f = LocalFormat.current
+    val tags: List<@Composable (Modifier) -> Unit> = buildList {
+        add { m -> KeyTag(Highlight.HOLIDAYS.color, f.str.holidayLegend, m) }
+        if (cycle) add { m -> KeyTag(Highlight.CYCLE.color, f.str.cycleChip, m) }
+        add { m -> KeyTag(Highlight.EVENTS.color, f.str.myEvents, m) }
+        add(picker)
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in tags.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (tag in row) tag(Modifier.weight(1f))
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
     }
 }
 
-/** What the three fixed highlights mean. Cycle appears only when tracking is set up. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun CalendarLegend(cycle: Boolean) {
-    val f = LocalFormat.current
-    // A tidy grid: equal columns, dot then label, left-aligned. Two columns when text is large.
-    val cols = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 2 else 3
-    // Each entry: colour, full name, and whether it is shown as a coloured number.
-    val items = buildList {
-        add(Triple(Highlight.HOLIDAYS.color, f.str.holidayLegend, true))
-        if (cycle) add(Triple(Highlight.CYCLE.color, f.str.cycleChip, false))
-        add(Triple(Highlight.EVENTS.color, f.str.myEvents, false))
-    }
-    Column(Modifier.fillMaxWidth().padding(top = 10.dp, start = 8.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (row in items.chunked(cols)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                for (i in 0 until cols) {
-                    val it = row.getOrNull(i)
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        if (it != null) {
-                            LegendSwatch(it.first, number = it.third)
-                            Spacer(Modifier.width(6.dp))
-                            Text(it.second, style = MaterialTheme.typography.labelMedium, color = Sanatan.Text, maxLines = 2)
-                        }
-                    }
-                }
-            }
-        }
+private fun KeyTag(color: Color, name: String, modifier: Modifier) {
+    Row(
+        modifier.clip(KeyShape).border(1.dp, Sanatan.Border, KeyShape).heightIn(min = 40.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LegendSwatch(color)
+        Spacer(Modifier.width(6.dp))
+        Text(name, style = MaterialTheme.typography.labelLarge, color = Sanatan.Text, maxLines = 2)
     }
 }
 
@@ -433,7 +429,7 @@ val fill = if (Sanatan.dark) 0.36f else 0.22f
                         }.joinToString()
                         Column(
                             Modifier.fillMaxSize().pressScale(press, 0.94f).clip(shape)
-                                .then(if (isToday) Modifier.background(Sanatan.Blue50.copy(alpha = 0.75f)).border(2.dp, Sanatan.Text.copy(alpha = 0.75f), shape)
+                                .then(if (isToday) Modifier.background(Sanatan.Blue50.copy(alpha = 0.75f)).border(1.5.dp, Sanatan.Blue400.copy(alpha = if (isSel) 0f else 0.55f), shape)
                                     else Modifier)
                                 .drawBehind {
                                     drawDayMark(colors, fill)
@@ -584,7 +580,7 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
     }
     val (shade, onShade) = when (mode) {
         YearMark.HOLIDAYS -> HolidayBlue to Color.White
-        YearMark.CYCLE -> (if (Sanatan.dark) Color(0xFF4B3A8A) else Color(0xFFD9C8F2)) to Sanatan.Text
+        YearMark.CYCLE -> (if (Sanatan.dark) Color(0xFF7A3359) else Color(0xFFF9CBE1)) to Sanatan.Text
         YearMark.EVENTS -> Highlight.EVENTS.color to Color.White
     }
     Column(Modifier.fillMaxWidth()) {
@@ -672,7 +668,7 @@ private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: Loca
                             // Sized from the cell's height (the shorter side) so circles on neighbouring days and weeks never touch.
                             Modifier.heightIn(max = 22.dp).fillMaxHeight(0.86f).aspectRatio(1f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(6.dp))
                                 .then(if (isMarked) Modifier.background(markBg) else Modifier)
-                                .then(if (d == today) Modifier.border(1.5.dp, Sanatan.Text, RoundedCornerShape(6.dp)) else Modifier)
+                                .then(if (d == today) Modifier.border(1.5.dp, Sanatan.Blue400, RoundedCornerShape(6.dp)) else Modifier)
                                 .clickable { onPick(d) },
                             contentAlignment = Alignment.Center,
                         ) {
