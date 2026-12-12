@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.sanatan.core.festival.GazettedHolidays
 import org.sanatan.core.i18n.Lang
@@ -57,17 +58,38 @@ data class AppSettings(
     val gender: Gender? = null,
     /** The Name / Language / Gender screen was shown (new installs in onboarding, older installs once after updating). */
     val profileAsked: Boolean = false,
-    /** Sundays are always holidays; Saturdays only when the user turns this on. */
+    /** Holiday settings: Sundays count unless turned off; Saturdays and other weekdays only when chosen. */
     val saturdayHoliday: Boolean = false,
+    val sundayHoliday: Boolean = true,
+    val weeklyOff: Set<DayOfWeek> = emptySet(),
+    /** The user's own private holidays, kept on this phone. */
+    val customHolidays: List<CustomHoliday> = emptyList(),
 ) {
-    /** A weekend day off or a government holiday: shown in red on the calendars. */
-    fun isHoliday(d: LocalDate) = d.dayOfWeek == DayOfWeek.SUNDAY || (saturdayHoliday && d.dayOfWeek == DayOfWeek.SATURDAY) || d in GazettedHolidays.dates(d.year)
+    /** Whether every week's [day] is a day off. */
+    fun isWeeklyOff(day: DayOfWeek) = when (day) {
+        DayOfWeek.SUNDAY -> sundayHoliday
+        DayOfWeek.SATURDAY -> saturdayHoliday
+        else -> day in weeklyOff
+    }
+    fun customHolidaysOn(d: LocalDate) = customHolidays.filter { it.occursOn(d) }
+    /** A weekly day off, a government holiday or one of the user's own: shown in red on the calendars. */
+    fun isHoliday(d: LocalDate) = isWeeklyOff(d.dayOfWeek) || d in GazettedHolidays.dates(d.year) || customHolidays.any { it.occursOn(d) }
     /** The cycle feature (setup, filter, dashboard, calendar days, reminders) is never shown to men. */
     val cycleAllowed get() = gender != Gender.MALE
     fun notifies(t: NotifyType) = t !in notifyOff
     /** The on-the-day notification (good morning, today's days and Muhurat). */
     // Always on: the setting to turn it off was removed. "Allow notifications" (the phone's own switch) turns everything off.
     val morningOn get() = true
+}
+
+/** A holiday the user added; [date] is ISO (2027-03-05). [yearly] repeats it on that day and month every year. */
+@Serializable
+data class CustomHoliday(val id: String, val name: String, val date: String, val yearly: Boolean = false) {
+    val day: LocalDate get() = LocalDate.parse(date)
+    fun occursOn(d: LocalDate): Boolean {
+        val own = day
+        return if (yearly) own.month == d.month && own.day == d.day else own == d
+    }
 }
 
 enum class Gender { FEMALE, MALE, OTHER }
@@ -131,6 +153,9 @@ class SettingsStore(private val context: Context) {
         val gender = stringPreferencesKey("gender")
         val profileAsked = booleanPreferencesKey("profile_asked")
         val saturdayHoliday = booleanPreferencesKey("saturday_holiday")
+        val sundayHoliday = booleanPreferencesKey("sunday_holiday")
+        val weeklyOff = stringPreferencesKey("weekly_off")
+        val customHolidays = stringPreferencesKey("custom_holidays")
     }
 
     private fun read(p: Preferences) = AppSettings(
@@ -152,6 +177,10 @@ class SettingsStore(private val context: Context) {
         // Anyone who finished onboarding before this screen existed is asked once.
         profileAsked = p[K.profileAsked] ?: false,
         saturdayHoliday = p[K.saturdayHoliday] ?: false,
+        sundayHoliday = p[K.sundayHoliday] ?: true,
+        weeklyOff = p[K.weeklyOff].orEmpty().split(',').mapNotNull { n -> runCatching { DayOfWeek.valueOf(n) }.getOrNull() }.toSet(),
+        customHolidays = p[K.customHolidays]?.let { runCatching { json.decodeFromString(ListSerializer(CustomHoliday.serializer()), it) }.getOrNull() }
+            .orEmpty().filter { runCatching { it.day }.isSuccess },
     )
 
     val settings: Flow<AppSettings> = context.dataStore.data.map(::read)
@@ -161,6 +190,21 @@ class SettingsStore(private val context: Context) {
     suspend fun setLang(l: Lang) = context.dataStore.edit { it[K.lang] = l.name }
     suspend fun setMonthSystem(m: MonthSystem) = context.dataStore.edit { it[K.month] = m.name }
     suspend fun setSaturdayHoliday(v: Boolean) { context.dataStore.edit { it[K.saturdayHoliday] = v } }
+    suspend fun setSundayHoliday(v: Boolean) { context.dataStore.edit { it[K.sundayHoliday] = v } }
+    suspend fun setWeeklyOff(day: DayOfWeek, on: Boolean) {
+        context.dataStore.edit { prefs ->
+            val days = read(prefs).weeklyOff.let { if (on) it + day else it - day }
+            prefs[K.weeklyOff] = days.joinToString(",") { it.name }
+        }
+    }
+    /** Adds the holiday, or replaces the one with the same id. */
+    suspend fun saveHoliday(h: CustomHoliday) = editHolidays { list -> list.filter { it.id != h.id } + h }
+    suspend fun deleteHoliday(id: String) = editHolidays { list -> list.filter { it.id != id } }
+    private suspend fun editHolidays(change: (List<CustomHoliday>) -> List<CustomHoliday>) {
+        context.dataStore.edit { prefs ->
+            prefs[K.customHolidays] = json.encodeToString(ListSerializer(CustomHoliday.serializer()), change(read(prefs).customHolidays))
+        }
+    }
     suspend fun setUse24h(v: Boolean) = context.dataStore.edit { it[K.use24h] = v }
     suspend fun setDevanagariDigits(v: Boolean) = context.dataStore.edit { it[K.digits] = v }
     suspend fun setNotify(t: NotifyType, on: Boolean) = context.dataStore.edit { prefs ->

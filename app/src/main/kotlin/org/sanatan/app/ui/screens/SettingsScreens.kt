@@ -157,7 +157,12 @@ Column(Modifier.riseIn(2)) {
                 Spacer(Modifier.height(12.dp)); Divider(); Spacer(Modifier.height(12.dp))
                 ToggleRow(Icons.Outlined.Schedule, f.str.timeFormat, s.use24h) { scope.launch { a.settings.setUse24h(it) } }
                 Divider()
-                ToggleRow(Icons.Outlined.Weekend, f.str.saturdayHoliday, s.saturdayHoliday) { scope.launch { a.settings.setSaturdayHoliday(it) } }
+                Row(Modifier.fillMaxWidth().clickable { nav.go(Routes.HOLIDAY_SETTINGS) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(Icons.Outlined.Weekend)
+                    Spacer(Modifier.width(12.dp))
+                    Text(f.str.holidaySettings, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
+                }
                 if (s.lang == Lang.HI) {
                     Divider()
                     ToggleRow(Icons.Outlined.Pin, f.str.devanagariDigits, s.devanagariDigits) { scope.launch { a.settings.setDevanagariDigits(it) } }
@@ -349,7 +354,7 @@ private fun versionName(ctx: Context): String =
     runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "" }.getOrDefault("")
 
 @Composable
-private fun ToggleRow(icon: ImageVector, label: String, value: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ToggleRow(icon: ImageVector, label: String, value: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBadge(icon)
         Spacer(Modifier.width(12.dp))

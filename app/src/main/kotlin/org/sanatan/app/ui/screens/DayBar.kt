@@ -157,6 +157,7 @@ internal fun DayBar(
                     val icons = org.sanatan.app.ui.components.DetailIcons
                     val items = buildList {
                         for (h in org.sanatan.core.festival.GazettedHolidays.on(date)) add(BarTag(f.str.govtHoliday + ": " + if (f.lang == org.sanatan.core.i18n.Lang.HI) h.nameHi else h.nameEn, icons.category("GREGORIAN"), true, null))
+                        for (h in s.customHolidaysOn(date)) add(BarTag(f.str.myHoliday + ": " + h.name, Icons.Outlined.Event, true) { nav.go(Routes.HOLIDAY_SETTINGS) })
                         for (o in specials) add(BarTag(o.title(f.lang), icons.category(o.category.name), true, null))
                         for (e in dayEvents) add(BarTag(e.name + if (e.allDay) "" else " · " + clock(e.minutes, f), Icons.Outlined.Event, false) { nav.go(Routes.editEvent(e.id)) })
                         add(BarTag("${Names.paksha(data.day.paksha, f.lang)} ${Names.tithi(data.day.tithis.first().value, f.lang)}", icons.tithi, false, null))

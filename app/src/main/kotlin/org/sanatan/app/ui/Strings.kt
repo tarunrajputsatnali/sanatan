@@ -437,12 +437,30 @@ class Strings(val lang: Lang) {
     val govtHoliday get() = s("Govt holiday", "सरकारी अवकाश")
     val moonSighting get() = s("date may change", "तारीख बदल सकती है")
     val saturdayHoliday get() = s("Count Saturdays as holidays", "शनिवार को भी अवकाश गिनें")
+    val sundayHoliday get() = s("Count Sundays as holidays", "रविवार को अवकाश गिनें")
+    val holidaySettings get() = s("Holiday settings", "अवकाश सेटिंग")
+    val weeklyHolidays get() = s("Weekly holidays", "साप्ताहिक अवकाश")
+    val otherWeeklyOff get() = s("Other weekly days off", "अन्य साप्ताहिक छुट्टी")
+    val myHolidays get() = s("My holidays", "मेरी छुट्टियाँ")
+    val myHoliday get() = s("Holiday", "अवकाश")
+    val addHoliday get() = s("Add holiday", "छुट्टी जोड़ें")
+    val editHoliday get() = s("Edit holiday", "छुट्टी बदलें")
+    val deleteHoliday get() = s("Delete holiday?", "छुट्टी हटाएँ?")
+    val holidayName get() = s("Name", "नाम")
+    val holidayNameHint get() = s("For example, Office anniversary", "जैसे, कार्यालय स्थापना दिवस")
+    val repeatYearly get() = s("Repeat every year", "हर साल दोहराएँ")
+    val everyYear get() = s("Every year", "हर साल")
+    val noHolidaysYet get() = s("No holidays of your own yet. Added days show in red on the calendar.", "अभी आपकी कोई छुट्टी नहीं है। जोड़े गए दिन कैलेंडर में लाल दिखेंगे।")
+    val holidayNote get() = s("Government holidays are always included. Your holidays stay in this app on your phone.", "सरकारी अवकाश हमेशा शामिल रहते हैं। आपकी छुट्टियाँ आपके फ़ोन के इसी ऐप में रहती हैं।")
     val holidayLegend get() = s("Holiday", "अवकाश")
-    fun yearLegendHolidays(saturdays: Boolean, fullList: Boolean, year: String): String {
-        val weekend = if (saturdays) s("Saturdays, Sundays", "शनिवार, रविवार") else s("Sundays", "रविवार")
+    /** [weekly] are the weekly days off, 0 = Sunday. */
+    fun yearLegendHolidays(weekly: List<Int>, own: Boolean, fullList: Boolean, year: String): String {
+        val off = weekly.map { if (lang == Lang.HI) weekdaysLong[it] else weekdaysLong[it] + "s" }
         val days = if (fullList) s("government holidays (Central Government, Delhi, $year)", "सरकारी अवकाश (केंद्र सरकार, दिल्ली, $year)")
             else s("the 3 national holidays (no full government list for $year)", "3 राष्ट्रीय अवकाश ($year की पूरी सरकारी सूची उपलब्ध नहीं)")
-        return s("Shaded: $weekend and $days.", "रंगे हुए दिन: $weekend और $days।")
+        val parts = off + days + listOfNotNull(if (own) s("your own holidays", "आपकी अपनी छुट्टियाँ") else null)
+        val list = if (parts.size == 1) parts[0] else parts.dropLast(1).joinToString(", ") + s(" and ", " और ") + parts.last()
+        return s("Shaded: $list.", "रंगे हुए दिन: $list।")
     }
     val yearLegendCycle get() = s("Shaded: expected period days (estimates).", "रंगीन दिन: पीरियड के अनुमानित दिन।")
     val yearLegendEvents get() = s("Shaded: days with your events.", "रंगीन दिन: आपके इवेंट वाले दिन।")

@@ -112,6 +112,7 @@ object Routes {
     const val REMINDERS = "reminders"
     const val SETTINGS = "settings"
     const val CITY = "city"
+    const val HOLIDAY_SETTINGS = "holiday_settings"
     fun day(d: LocalDate) = "day/$d"
     fun muhurat(d: LocalDate) = "muhurat/$d"
     fun annual(y: Int) = "annual/$y"
@@ -203,6 +204,7 @@ private fun Main(startRoute: String?) {
             composable(Routes.REMINDERS) { key(resets[Routes.REMINDERS] ?: 0) { RemindersScreen(nav) } }
             composable(Routes.SETTINGS) { key(resets[Routes.SETTINGS] ?: 0) { SettingsScreen(nav) } }
             composable(Routes.CITY) { CityPickerScreen(onDone = { nav.popBackStack() }) }
+            composable(Routes.HOLIDAY_SETTINGS) { org.sanatan.app.ui.screens.HolidaySettingsScreen(nav) }
             composable("day/{d}") { DayScreen(nav, LocalDate.parse(it.arguments?.getString("d")!!)) }
             composable("muhurat/{d}") { MuhuratScreen(nav, LocalDate.parse(it.arguments?.getString("d")!!)) }
             composable("annual/{y}") { AnnualScreen(nav, it.arguments?.getString("y")!!.toInt()) }

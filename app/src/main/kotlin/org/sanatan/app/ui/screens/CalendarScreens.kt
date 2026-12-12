@@ -94,6 +94,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.number
@@ -251,7 +252,7 @@ fun CalendarScreen(nav: NavController) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp)) {
                     f.str.weekdaysShort.forEachIndexed { i, w ->
                         Text(w, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
-                            color = if (i == 0 || (i == 6 && s.saturdayHoliday)) Sanatan.Holiday else Sanatan.Muted)
+                            color = if (s.isWeeklyOff(DayOfWeek((i + 6) % 7 + 1))) Sanatan.Holiday else Sanatan.Muted)
                     }
                 }
                 // Months slide sideways in the direction of travel; swipe left or right to change month.
@@ -579,7 +580,7 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
         YearMark.EVENTS -> f.str.myEvents
     }
     val official = org.sanatan.core.festival.GazettedHolidays.year(year) != null
-    val marked = remember(mode, events, cycle, year, s.saturdayHoliday) {
+    val marked = remember(mode, events, cycle, year, s) {
         val first = LocalDate(year, 1, 1); val last = LocalDate(year, 12, 31)
         when (mode) {
             YearMark.HOLIDAYS -> generateSequence(first) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it <= last }
@@ -626,7 +627,9 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
         }
         Text(
             when {
-                mode == YearMark.HOLIDAYS -> f.str.yearLegendHolidays(s.saturdayHoliday, official, f.num(year))
+                mode == YearMark.HOLIDAYS -> f.str.yearLegendHolidays(
+                    // Sunday first, matching weekdaysLong.
+                    (0..6).filter { s.isWeeklyOff(DayOfWeek((it + 6) % 7 + 1)) }, s.customHolidays.isNotEmpty(), official, f.num(year))
                 mode == YearMark.CYCLE -> f.str.yearLegendCycle
                 marked.isEmpty() -> f.str.yearLegendNoEvents
                 else -> f.str.yearLegendEvents
