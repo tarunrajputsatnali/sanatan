@@ -141,11 +141,6 @@ private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday:
 
     SunMoonCard(p, f)
 
-    if (data.observances.isNotEmpty()) {
-        SectionTitle(if (isToday) str.todaysFestivals else str.festivals)
-        ObservanceList(nav, data.observances)
-    }
-
     val myEvents by app().events.events.collectAsStateWithLifecycle(initialValue = emptyList())
     val onDay = myEvents.filter { it.occursOn(date) }
     if (onDay.isNotEmpty()) {
@@ -153,7 +148,10 @@ private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday:
         PersonalEventList(nav, onDay)
     }
 
-    if (isToday) NowCard(nav, p)
+    if (data.observances.isNotEmpty()) {
+        SectionTitle(if (isToday) str.todaysFestivals else str.festivals)
+        ObservanceList(nav, data.observances)
+    }
 
     SectionTitle(str.panchang)
     ExpandableCard(
@@ -176,7 +174,8 @@ private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday:
         DetailRow(DetailIcons.moonSign, str.moonSign, Names.rashi(p.moonSign, f.lang), tint = IconTint.Moon, bg = IconTint.MoonBg)
     }
 
-    if (!isToday) {
+    // Today gets the live "now" muhurat card; any other day gets that day's summary.
+    if (isToday) NowCard(nav, p) else {
         SectionTitle(str.muhurat)
         SCard(onClick = { nav.go(Routes.muhurat(date)) }) {
             MuhuratSummary(p, f)
