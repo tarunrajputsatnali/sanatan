@@ -189,7 +189,7 @@ fun CalendarScreen(nav: NavController) {
     }
 
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
             // Narrow screens or large text: the title stays whole and the buttons drop to the next line.
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             androidx.compose.foundation.layout.FlowRow(
@@ -507,7 +507,7 @@ fun AnnualScreen(nav: NavController, year: Int) {
             }.groupBy { it.date }
             }
             val markedDays = remember(marked, eventDays) { marked.keys + eventDays }
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = org.sanatan.app.ui.LocalBarSpace.current)) {
                 Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(width = 14.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Sanatan.Blue500))
                     Spacer(Modifier.width(6.dp))

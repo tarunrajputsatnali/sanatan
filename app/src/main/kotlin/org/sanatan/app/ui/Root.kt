@@ -1,5 +1,8 @@
 package org.sanatan.app.ui
 
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.Arrangement
 import org.sanatan.app.ui.theme.softGlow
 import androidx.compose.material.icons.outlined.Assignment
@@ -60,7 +63,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -164,12 +166,19 @@ private fun Main(startRoute: String?) {
     val extra = startRoute?.takeIf { it != Routes.TODAY && it != Routes.CALENDAR && it.isNotBlank() }
     LaunchedEffect(extra) { if (extra != null) nav.navigate(extra) { launchSingleTop = true } }
     val reduced = LocalReducedMotion.current
-    Scaffold(containerColor = Sanatan.PageBottom, contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = { BottomBar(nav) { r -> resets[r] = (resets[r] ?: 0) + 1 } }) { padding ->
+    // The bar floats over the screens, which run underneath it and show through its glass.
+    val backdrop = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    var barHeight by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val barSpace = with(LocalDensity.current) { barHeight.toDp() }
+    androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = Sanatan.PageBottom) {
+    Box(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalBarSpace provides barSpace) {
         // Tabs cross-fade; inner screens slide in a little from the right and back out (iOS-like, but short).
-        // consumeWindowInsets: the bottom bar already covers the navigation bar, so imePadding below adds only the rest.
+        // consumeWindowInsets: screens already keep clear of the bar, so imePadding in them adds only the rest.
         NavHost(
             nav, startDestination = Routes.CALENDAR,
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            modifier = Modifier.fillMaxSize().captureBackdrop(backdrop)
+                .consumeWindowInsets(androidx.compose.foundation.layout.PaddingValues(bottom = barSpace)),
             enterTransition = {
                 if (reduced) EnterTransition.None
                 else if (targetState.destination.route in tabRoutes) fadeIn(tween(Motion.MEDIUM, easing = Motion.Standard))
@@ -204,14 +213,17 @@ private fun Main(startRoute: String?) {
             composable("festival/{k}") { FestivalDetailScreen(nav, it.arguments?.getString("k")!!) }
         }
     }
+    BottomBar(nav, backdrop, Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height }) { r -> resets[r] = (resets[r] ?: 0) + 1 }
+    }
+    }
 }
 
 /**
- * A floating glass pill above the system bar: two tabs each side of the + button, with a highlight capsule
- * that slides (and stretches on the way) to the selected tab. Screens end above it, so nothing is hidden.
+ * A floating glass pill above the system bar, over the screen content: two tabs each side of the + button, with a highlight capsule
+ * that slides (and stretches on the way) to the selected tab. Screens add [LocalBarSpace] so nothing stays hidden.
  */
 @Composable
-private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
+private fun BottomBar(nav: NavHostController, backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer, modifier: Modifier, onReset: (String) -> Unit) {
     val str = LocalFormat.current.str
     val today = todayIn(LocalSettings.current.place.timeZone)
     val entry by nav.currentBackStackEntryAsState()
@@ -231,8 +243,11 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
     val left by move.animateFloat({ spec(targetState < initialState) }, label = "capsuleLeft") { it.toFloat() }
     val right by move.animateFloat({ spec(targetState > initialState) }, label = "capsuleRight") { it + 1f }
 
+    // Where the pill sits over the screen, to show the right part of it blurred behind the glass.
+    val scratch = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    var at by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp),
@@ -240,14 +255,21 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .softGlow({ if (dark) Color(0x99000000) else Color(0x4D1E3FAE) }, corner = 34.dp)
+                // The pill's place in the screen: its own spot inside the bar plus the bar's spot.
+                .onGloballyPositioned { at = it.positionInRoot() }
+                .softGlow({ if (dark) Color(0x80000000) else Color(0x381E3FAE) }, corner = 34.dp)
                 .clip(shape)
+                .drawBehind { if (canBlurBackdrop) drawBlurred(backdrop, scratch, at, 16.dp.toPx()) }
+                // See-through where the blur works, nearly solid where it does not, so labels always read.
                 .background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        if (dark) listOf(Color(0xF0222C44), Color(0xF0131A2C)) else listOf(Color(0xF7FFFFFF), Color(0xEBE7EFFF)),
+                        if (dark) listOf(Color(0xFF26314C).copy(alpha = if (canBlurBackdrop) 0.48f else 0.95f), Color(0xFF131A2C).copy(alpha = if (canBlurBackdrop) 0.56f else 0.95f))
+                        else listOf(Color.White.copy(alpha = if (canBlurBackdrop) 0.52f else 0.96f), Color(0xFFE7EFFF).copy(alpha = if (canBlurBackdrop) 0.40f else 0.94f)),
                     ),
                 )
-                .border(1.dp, if (dark) Color.White.copy(alpha = 0.16f) else Color(0xFFC3D4FB), shape)
+                .border(1.dp, androidx.compose.ui.graphics.Brush.verticalGradient(
+                    if (dark) listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.10f))
+                    else listOf(Color.White.copy(alpha = 0.95f), Color(0xFF9DB7F5).copy(alpha = 0.60f))), shape)
                 .padding(5.dp),
         ) {
             // The capsule, drawn behind the tabs.

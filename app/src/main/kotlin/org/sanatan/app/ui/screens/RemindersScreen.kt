@@ -210,7 +210,7 @@ fun RemindersScreen(nav: NavController) {
     val hasAlarms = all?.any { it.style == AlertStyle.REMIND } == true
 
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
             item(key = "title") {
                 Column {
                     Text(f.str.alertsTab, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,

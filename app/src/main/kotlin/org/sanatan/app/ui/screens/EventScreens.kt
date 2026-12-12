@@ -186,7 +186,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
     }
 
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(bottom = org.sanatan.app.ui.LocalBarSpace.current)) {
             TopBar(if (eventId == null) str.addEventShort else str.editEvent, onBack = { nav.back() }) {
                 if (existing != null) IconButton(onClick = { confirmDelete = true }) {
                     androidx.compose.material3.Icon(Icons.Outlined.Delete, str.delete, tint = Sanatan.Sunday)
@@ -249,7 +249,7 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                 )
             }
             // Save stays at the bottom, always in view.
-            Box(Modifier.fillMaxWidth().background(Sanatan.Card.copy(alpha = 0.9f)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                 PrimaryButton(str.save, onClick = { save() }, modifier = Modifier.fillMaxWidth())
             }
         }
@@ -418,7 +418,7 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
         }
         return
     }
-    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
         item(key = "top") {
             // The Add button shows only in the empty state; the + in the bottom bar adds events otherwise.
             Text(str.eventCount(all.size), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted, modifier = Modifier.padding(bottom = 4.dp))

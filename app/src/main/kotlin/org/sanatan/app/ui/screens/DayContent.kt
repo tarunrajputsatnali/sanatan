@@ -105,7 +105,7 @@ fun DayBody(nav: NavController, date: LocalDate, isToday: Boolean, bar: @Composa
     val str = f.str
     val data = rememberDayData(date, withUpcoming = isToday)
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current),
     ) {
         // Side padding sits inside the animated parts, so the bar's soft glow is never clipped into a square.
         // Placeholders cross-fade into the day's details; sections that fill in later grow into place.

@@ -163,7 +163,7 @@ fun FestivalsScreen(nav: NavController) {
             }
             shown.groupBy { it.date.year * 100 + it.date.month.number }
             }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
                 for ((ym, items) in grouped) {
                     item(key = "h$ym") {
                         Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
@@ -253,7 +253,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                     }),
                 )
             }
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
                 HeroCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(obs.title(f.lang), style = MaterialTheme.typography.headlineSmall, color = Color.White, modifier = Modifier.weight(1f))
@@ -393,7 +393,7 @@ private fun CustomViewList(nav: NavController, list: List<Observance>?, picked: 
         out.sortedBy { it.date }
     }
     if (list == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(6, 2) }; return }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
         for ((ym, group) in rows.groupBy { it.date.year * 100 + it.date.month.number }) {
             item(key = "h$ym") {
                 Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,

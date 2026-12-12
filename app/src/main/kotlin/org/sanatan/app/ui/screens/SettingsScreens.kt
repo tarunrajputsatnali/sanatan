@@ -107,7 +107,7 @@ fun SettingsScreen(nav: NavController) {
     val f = LocalFormat.current
     val scope = rememberCoroutineScope()
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
             Text(f.str.settings, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
 Column(Modifier.riseIn(0)) {
             SectionTitle(f.str.profile)
@@ -429,7 +429,7 @@ fun CityPickerScreen(onDone: () -> Unit, showTopBar: Boolean = true) {
                     unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+            LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
                 item {
                     CityRow(Icons.Outlined.MyLocation, f.str.useLocation, status) {
                         if (hasCoarseLocation(ctx)) locate() else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
