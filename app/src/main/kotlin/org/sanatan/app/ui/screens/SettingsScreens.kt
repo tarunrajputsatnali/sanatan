@@ -41,6 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
@@ -118,19 +119,17 @@ fun SettingsScreen(nav: NavController) {
                     LinkRow(Icons.Outlined.Person, f.str.profile, f.str.profileSummary)
                 }
             }
-            // Language stays here for a quick change.
+            // Language stays here for a quick change: the label on the left, the two choices on the same line.
             Column(Modifier.riseIn(1)) {
                 Spacer(Modifier.height(12.dp))
                 SCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconBadge(Icons.Outlined.Translate)
                         Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(f.str.language, style = MaterialTheme.typography.titleSmall)
-                            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Chip("English", s.lang == Lang.EN, { scope.launch { a.settings.setLang(Lang.EN) } })
-                                Chip("हिन्दी", s.lang == Lang.HI, { scope.launch { a.settings.setLang(Lang.HI) } })
-                            }
+                        Text(f.str.language, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Chip("English", s.lang == Lang.EN, { scope.launch { a.settings.setLang(Lang.EN) } })
+                            Chip("हिन्दी", s.lang == Lang.HI, { scope.launch { a.settings.setLang(Lang.HI) } })
                         }
                     }
                     if (s.lang == Lang.HI) {
@@ -138,17 +137,19 @@ fun SettingsScreen(nav: NavController) {
                         ToggleRow(Icons.Outlined.Pin, f.str.devanagariDigits, s.devanagariDigits) { scope.launch { a.settings.setDevanagariDigits(it) } }
                     }
                 }
+            }
+            Column(Modifier.riseIn(2)) {
                 Spacer(Modifier.height(12.dp))
                 SCard(onClick = { nav.go(Routes.HOLIDAY_SETTINGS) }) {
                     LinkRow(Icons.Outlined.Weekend, f.str.holidaySettings)
                 }
-            }
-            Column(Modifier.riseIn(2)) {
-                SectionTitle(f.str.permissions)
-                PermissionsCard()
                 if (s.cycleAllowed) {
                     Spacer(Modifier.height(12.dp))
                     CycleSettingsCard(nav)
+                }
+                Spacer(Modifier.height(12.dp))
+                SCard(onClick = { nav.go(Routes.PERMISSIONS) }) {
+                    LinkRow(Icons.Outlined.Lock, f.str.permissions, f.str.permissionsSummary)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -213,26 +214,30 @@ private fun openStoreListing(ctx: Context) {
 }
 
 /**
- * Settings > Permissions: Allow notifications and the alarm permissions in one card. The 7 AM App Notification
+ * Settings > Permissions: Allow notifications and the alarm permissions on one page. The 7 AM App Notification
  * has no switch of its own; turning off Allow notifications stops it with everything else.
  */
 @Composable
-fun PermissionsCard() {
+fun PermissionsScreen(nav: NavController) {
     val ctx = LocalContext.current
     val f = LocalFormat.current
-    SCard {
-        // Read again whenever the app comes back (the user may have changed it in system settings).
-        val resumed = org.sanatan.app.ui.rememberResumeTick()
-        val allowed = remember(resumed) { notificationsAllowed(ctx) }
-        ToggleRow(Icons.Outlined.NotificationsNone, f.str.allowNotificationsToggle, allowed) {
-            if (it) AlertGate.ensure(ctx) {}
-            else ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+    Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(f.str.permissions, onBack = { nav.back() })
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
+                SCard {
+                    // Read again whenever the app comes back (the user may have changed it in system settings).
+                    val resumed = org.sanatan.app.ui.rememberResumeTick()
+                    val allowed = remember(resumed) { notificationsAllowed(ctx) }
+                    ToggleRow(Icons.Outlined.NotificationsNone, f.str.allowNotificationsToggle, allowed) {
+                        if (it) AlertGate.ensure(ctx) {}
+                        else ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                AlarmPermissionsCard()
+            }
         }
-        Divider()
-        Spacer(Modifier.height(12.dp))
-        Text(f.str.alarmPermissionsTitle, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700)
-        Spacer(Modifier.height(4.dp))
-        AlarmPermissionRows()
     }
 }
 

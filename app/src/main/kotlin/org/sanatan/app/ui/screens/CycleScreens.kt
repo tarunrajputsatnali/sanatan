@@ -448,7 +448,7 @@ private fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, e
     ) { Icon(icon, null, tint = c) }
 }
 
-/** Settings > Advanced settings > Cycle tracking > set up or edit. */
+/** Settings > Cycle tracking > set up or edit. */
 @Composable
 fun CycleSetupScreen(nav: NavController) {
     val a = app()
@@ -474,7 +474,7 @@ fun CycleSetupScreen(nav: NavController) {
     }
 }
 
-/** Card in Advanced settings: status, Set up / Edit, Turn off (with delete or keep). */
+/** Card in Settings: status, Set up / Edit, Turn off (with delete or keep). */
 @Composable
 fun CycleSettingsCard(nav: NavController) {
     val a = app()
