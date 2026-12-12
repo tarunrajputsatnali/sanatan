@@ -597,7 +597,7 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
         }
         Text(
             when {
-                mode == YearMark.HOLIDAYS -> f.str.yearLegendHolidays(s.saturdayHoliday, official)
+                mode == YearMark.HOLIDAYS -> f.str.yearLegendHolidays(s.saturdayHoliday, official, f.num(year))
                 mode == YearMark.CYCLE -> f.str.yearLegendCycle
                 marked.isEmpty() -> f.str.yearLegendNoEvents
                 else -> f.str.yearLegendEvents

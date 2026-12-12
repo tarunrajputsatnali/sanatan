@@ -434,10 +434,10 @@ class Strings(val lang: Lang) {
     val moonSighting get() = s("date may change", "तारीख बदल सकती है")
     val saturdayHoliday get() = s("Count Saturdays as holidays", "शनिवार को भी अवकाश गिनें")
     val holidayLegend get() = s("Holiday", "अवकाश")
-    fun yearLegendHolidays(saturdays: Boolean, fullList: Boolean): String {
+    fun yearLegendHolidays(saturdays: Boolean, fullList: Boolean, year: String): String {
         val weekend = if (saturdays) s("Saturdays, Sundays", "शनिवार, रविवार") else s("Sundays", "रविवार")
-        val days = if (fullList) s("government holidays (Central Government, Delhi, 2027)", "सरकारी अवकाश (केंद्र सरकार, दिल्ली, 2027)")
-            else s("the 3 national holidays (full government list: 2027 only)", "3 राष्ट्रीय अवकाश (पूरी सरकारी सूची केवल 2027 के लिए)")
+        val days = if (fullList) s("government holidays (Central Government, Delhi, $year)", "सरकारी अवकाश (केंद्र सरकार, दिल्ली, $year)")
+            else s("the 3 national holidays (no full government list for $year)", "3 राष्ट्रीय अवकाश ($year की पूरी सरकारी सूची उपलब्ध नहीं)")
         return s("Shaded: $weekend and $days.", "रंगे हुए दिन: $weekend और $days।")
     }
     val yearLegendCycle get() = s("Shaded: expected period days (estimates).", "रंगीन दिन: पीरियड के अनुमानित दिन।")

@@ -1,36 +1,48 @@
 package org.sanatan.core
 
-import kotlinx.datetime.LocalDate
 import org.sanatan.core.festival.FestivalEngine
 import org.sanatan.core.festival.GazettedHolidays
 import org.sanatan.core.panchang.PanchangEngine
 import org.sanatan.core.panchang.Place
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
-/** The 2027 government holidays against the app's own festival dates for New Delhi. */
+/** The government holiday lists against the app's own festival dates for New Delhi. */
 class HolidayDatesTest {
     private val fe = FestivalEngine(PanchangEngine(Place("New Delhi", 28.6356, 77.2244, "Asia/Kolkata")))
 
-    private fun official(name: String) = GazettedHolidays.year(2027)!!.first { it.nameEn.startsWith(name) }.date
-
-    @Test fun seventeenHolidaysSixOnWeekends() {
-        val all = GazettedHolidays.year(2027)!!
-        assertEquals(17, all.size)
-        assertEquals(6, all.count { it.date.dayOfWeek.ordinal >= 5 })
+    @Test fun seventeenHolidaysAYear() {
+        for (y in 2025..2027) assertEquals(17, GazettedHolidays.year(y)!!.size, "$y")
+        assertNull(GazettedHolidays.year(2028))
+        assertEquals(3, GazettedHolidays.dates(2028).size)
     }
 
-    @Test fun hinduDatesAgree() {
-        val pairs = mapOf(
-            "Ram Navami" to "ram_navami", "Mahavir" to "mahavir_jayanti", "Buddha" to "buddha_purnima", "Janmashtami" to "janmashtami",
+    /** Every Hindu-calendar holiday matches the app's date except the known ones listed here. */
+    @Test fun hinduDatesAgreeExceptKnownDifferences() {
+        val ids = mapOf(
+            "Maha Shivaratri" to "maha_shivaratri", "Holi" to "holi", "Ram Navami" to "ram_navami",
+            "Mahavir" to "mahavir_jayanti", "Buddha" to "buddha_purnima", "Janmashtami" to "janmashtami",
             "Dussehra" to "vijayadashami", "Diwali" to "diwali", "Guru Nanak" to "kartik_purnima",
         )
-        for ((name, id) in pairs) assertEquals(official(name), fe.year(2027).first { it.id == id }.date, name)
-    }
-
-    /** Known difference: the government marks Holi a day after the app's (Drik Panchang) date. */
-    @Test fun holiDiffersByOneDay() {
-        assertEquals(LocalDate(2027, 3, 23), official("Holi"))
-        assertEquals(LocalDate(2027, 3, 22), fe.year(2027).first { it.id == "holi" }.date)
+        val differences = mutableListOf<String>()
+        for (y in 2025..2027) {
+            val app = fe.year(y)
+            for (h in GazettedHolidays.year(y)!!) {
+                val id = ids.entries.firstOrNull { h.nameEn.startsWith(it.key) }?.value ?: continue
+                val ours = app.first { it.id == id }.date
+                if (ours != h.date) differences += "${h.nameEn} $y government ${h.date} app $ours"
+            }
+        }
+        // The government takes the Vaishnav day for Janmashtami; the app follows the Smarta rule.
+        // Holi 2026 and 2027: the government is a day after the app.
+        assertEquals(
+            listOf(
+                "Janmashtami 2025 government 2025-08-16 app 2025-08-15",
+                "Holi 2026 government 2026-03-04 app 2026-03-03",
+                "Holi 2027 government 2027-03-23 app 2027-03-22",
+            ),
+            differences,
+        )
     }
 }
