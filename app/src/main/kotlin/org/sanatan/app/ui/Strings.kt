@@ -426,7 +426,14 @@ class Strings(val lang: Lang) {
     }
     fun cycleDatesAdded(n: String) = s(if (n == "1") "1 date added" else "$n dates added", "$n तारीख़ें जोड़ी गईं")
     val checkPanchang get() = s("Check Panchang", "पंचांग देखें")
-    val yearTapHint get() = s("Tap a month to open it. Shaded days have a festival or an event.", "किसी महीने पर टैप करें। रंगीन दिनों में त्योहार या इवेंट है।")
+    val yearTapHint get() = s("Tap a month to open it.", "किसी महीने को खोलने के लिए टैप करें।")
+    val holidays get() = s("Holidays", "छुट्टियाँ")
+    val yearLegendFestivals get() = s("Shaded: Hindu festivals. Vrats are not included.", "रंगीन दिन: हिंदू त्योहार। व्रत शामिल नहीं हैं।")
+    val yearLegendHolidays get() = s("Shaded: the three national holidays (26 Jan, 15 Aug, 2 Oct). Other public holidays are not in the app yet.",
+        "रंगीन दिन: तीन राष्ट्रीय अवकाश (26 जनवरी, 15 अगस्त, 2 अक्तूबर)। अन्य सरकारी छुट्टियाँ अभी ऐप में नहीं हैं।")
+    val yearLegendCycle get() = s("Shaded: expected period days (estimates).", "रंगीन दिन: पीरियड के अनुमानित दिन।")
+    val yearLegendEvents get() = s("Shaded: days with your events.", "रंगीन दिन: आपके इवेंट वाले दिन।")
+    val yearLegendNoEvents get() = s("You have no events in this year.", "इस वर्ष आपका कोई इवेंट नहीं है।")
     val cycleEstimateNote get() = s("Dates are estimates, not medical advice.", "तिथियाँ अनुमान हैं, चिकित्सकीय सलाह नहीं।")
     val cycleSetUpForMe get() = s("Set it up for me", "मेरे लिए सेट करें")
     val notForMe get() = s("Not for me", "मेरे लिए नहीं")

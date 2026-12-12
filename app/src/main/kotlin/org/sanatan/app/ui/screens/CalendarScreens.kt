@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -520,7 +521,10 @@ fun AnnualScreen(nav: NavController, year: Int) {
     }
 }
 
-/** The year overview inside the calendar card: twelve small months with festival marks; tap one to open it. */
+/** What the year view shades. One at a time; the last choice is remembered on the phone. */
+private enum class YearMark { FESTIVALS, HOLIDAYS, CYCLE, EVENTS }
+
+/** The year overview inside the calendar card: twelve small months with one kind of day shaded; tap a month to open it. */
 @Composable
 private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (Int) -> Unit, onPick: (Int) -> Unit, onClose: () -> Unit) {
     val a = app()
@@ -528,20 +532,77 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
     val f = LocalFormat.current
     val obs by produceState<List<Observance>?>(null, s.place, year) { value = a.panchang.observances(s.place, year) }
     val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
-    val marked = remember(obs, events, year) {
-        val fest = obs.orEmpty().filter { it.category != Category.PERIOD && !it.minor }.map { it.date }
-        (fest + events.flatMap { it.occurrences(LocalDate(year, 1, 1), LocalDate(year, 12, 31)) }).toSet()
+    val cycleState by a.cycle.settings.collectAsStateWithLifecycle(initialValue = null)
+    // Cycle is offered only when the feature is allowed and tracking is on.
+    val cycle = cycleState?.takeIf { s.cycleAllowed && it.active }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("ui_state", android.content.Context.MODE_PRIVATE) }
+    var saved by remember { mutableStateOf(runCatching { YearMark.valueOf(prefs.getString("year_mark", null)!!) }.getOrDefault(YearMark.FESTIVALS)) }
+    val choices = YearMark.entries.filter { it != YearMark.CYCLE || cycle != null }
+    val mode = if (saved in choices) saved else YearMark.FESTIVALS
+    var menu by remember { mutableStateOf(false) }
+    fun label(m: YearMark) = when (m) {
+        YearMark.FESTIVALS -> f.str.festivalsFilter
+        YearMark.HOLIDAYS -> f.str.holidays
+        YearMark.CYCLE -> f.str.cycleChip
+        YearMark.EVENTS -> f.str.myEvents
+    }
+    val marked = remember(mode, obs, events, cycle, year) {
+        val first = LocalDate(year, 1, 1); val last = LocalDate(year, 12, 31)
+        when (mode) {
+            YearMark.FESTIVALS -> obs.orEmpty().filter { it.category == Category.FESTIVAL && !it.minor }.map { it.date }.toSet()
+            // Only the three national holidays: the app has no list of public holidays.
+            YearMark.HOLIDAYS -> setOf(LocalDate(year, 1, 26), LocalDate(year, 8, 15), LocalDate(year, 10, 2))
+            YearMark.CYCLE -> cycle?.periods(first, last).orEmpty().flatMap { r ->
+                generateSequence(r.start) { it.plus(kotlinx.datetime.DatePeriod(days = 1)) }.takeWhile { it <= r.end }.toList()
+            }.toSet()
+            YearMark.EVENTS -> events.flatMap { it.occurrences(first, last) }.toSet()
+        }
+    }
+    val (shade, onShade) = when (mode) {
+        YearMark.FESTIVALS -> Sanatan.Blue100 to Sanatan.Blue900
+        YearMark.HOLIDAYS -> (if (Sanatan.dark) Color(0xFF7A4B12) else Color(0xFFFFD9A0)) to Sanatan.Text
+        YearMark.CYCLE -> (if (Sanatan.dark) Color(0xFF4B3A8A) else Color(0xFFD9C8F2)) to Sanatan.Text
+        YearMark.EVENTS -> (if (Sanatan.dark) Color(0xFF135C52) else Color(0xFFB7E8DF)) to Sanatan.Text
     }
     Column(Modifier.fillMaxWidth()) {
+        // "< 2027 >" on the left, the highlight choice on the right.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onShift(-1) }) { Icon(Icons.Outlined.ChevronLeft, f.str.previousYear, tint = Sanatan.Blue700) }
-            Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClose).padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Text(f.num(year), style = MaterialTheme.typography.titleLarge)
-                Icon(Icons.Outlined.ExpandLess, null, tint = Sanatan.Blue600, modifier = Modifier.size(20.dp))
-            }
+            Text(f.num(year), style = MaterialTheme.typography.titleLarge, maxLines = 1,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClose).padding(horizontal = 4.dp, vertical = 6.dp))
             IconButton(onClick = { onShift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextYear, tint = Sanatan.Blue700) }
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.padding(end = 4.dp)) {
+                val pill = RoundedCornerShape(16.dp)
+                Row(
+                    Modifier.clip(pill).glass(pill).border(1.dp, Sanatan.Blue400, pill).clickable { menu = true }
+                        .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(shade))
+                    Spacer(Modifier.width(6.dp))
+                    Text(label(mode), style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, maxLines = 1)
+                    Icon(Icons.Outlined.ExpandMore, null, tint = Sanatan.Blue600, modifier = Modifier.size(18.dp))
+                }
+                androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    for (m in choices) androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(label(m), fontWeight = if (m == mode) FontWeight.Bold else FontWeight.Normal) },
+                        trailingIcon = if (m == mode) ({ Icon(Icons.Outlined.Check, null, tint = Sanatan.Blue600) }) else null,
+                        onClick = { saved = m; prefs.edit().putString("year_mark", m.name).apply(); menu = false },
+                    )
+                }
+            }
         }
+        Text(
+            when (mode) {
+                YearMark.FESTIVALS -> f.str.yearLegendFestivals
+                YearMark.HOLIDAYS -> f.str.yearLegendHolidays
+                YearMark.CYCLE -> f.str.yearLegendCycle
+                YearMark.EVENTS -> if (marked.isEmpty()) f.str.yearLegendNoEvents else f.str.yearLegendEvents
+            },
+            style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 2.dp),
+        )
         Spacer(Modifier.height(6.dp))
         for (rowMonths in (1..12).chunked(2)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -556,7 +617,7 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
                     ) {
                         Text(f.str.monthsGregorian[m - 1], style = MaterialTheme.typography.titleSmall,
                             color = if (current) Sanatan.Blue700 else Sanatan.Text, modifier = Modifier.padding(start = 2.dp, bottom = 4.dp), maxLines = 1)
-                        MiniMonth(year, m, marked, today, emptyList(), 9, 1.15f) { onPick(m) }
+                        MiniMonth(year, m, marked, today, emptyList(), 9, 1.15f, shade, onShade) { onPick(m) }
                     }
                 }
             }
@@ -582,7 +643,7 @@ private fun CappedTags(items: List<BarTag>, modifier: Modifier = Modifier, max: 
 }
 
 @Composable
-private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: LocalDate, spans: List<org.sanatan.app.data.HinduSpan>, fontSp: Int = 9, ratio: Float = 1f, onPick: (LocalDate) -> Unit) {
+private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: LocalDate, spans: List<org.sanatan.app.data.HinduSpan>, fontSp: Int = 9, ratio: Float = 1f, markBg: Color = Sanatan.Blue100, markText: Color = Sanatan.Blue900, onPick: (LocalDate) -> Unit) {
     val f = LocalFormat.current
     val first = LocalDate(year, month, 1)
     val lead = first.dayOfWeek.isoDayNumber % 7
@@ -603,13 +664,13 @@ private fun MiniMonth(year: Int, month: Int, marked: Set<LocalDate>, today: Loca
                         val isMarked = d in marked
                         Box(
                             Modifier.fillMaxWidth(0.95f).widthIn(max = 22.dp).aspectRatio(1f).clip(RoundedCornerShape(50))
-                                .then(if (isMarked) Modifier.background(Sanatan.Blue100) else Modifier)
+                                .then(if (isMarked) Modifier.background(markBg) else Modifier)
                                 .then(if (d == today) Modifier.background(Sanatan.Blue600) else Modifier)
                                 .clickable { onPick(d) },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(f.num(d.day), fontSize = fontSp.sp, style = MaterialTheme.typography.labelSmall,
-                                color = if (d == today) Color.White else if (isMarked) Sanatan.Blue900 else Sanatan.Text)
+                                color = if (d == today) Color.White else if (isMarked) markText else Sanatan.Text)
                         }
                     }
                 }
