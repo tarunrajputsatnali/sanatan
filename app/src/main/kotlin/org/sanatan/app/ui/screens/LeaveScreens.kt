@@ -1,5 +1,26 @@
 package org.sanatan.app.ui.screens
 
+import kotlin.math.roundToInt
+import org.sanatan.app.ui.components.caption
+import org.sanatan.app.ui.components.SoftButton
+import org.sanatan.app.ui.components.SectionTitle
+import org.sanatan.app.ui.components.HeroCard
+import org.sanatan.app.ui.components.CardShape
+import org.sanatan.app.ui.Motion
+import org.sanatan.app.ui.LocalReducedMotion
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +37,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -27,7 +47,6 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -62,7 +81,6 @@ import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.LocalSettings
 import org.sanatan.app.ui.app
 import org.sanatan.app.ui.back
-import org.sanatan.app.ui.components.Chip
 import org.sanatan.app.ui.components.Page
 import org.sanatan.app.ui.components.SCard
 import org.sanatan.app.ui.components.TopBar
@@ -105,34 +123,98 @@ fun SuggestedLeavesScreen(nav: NavController) {
         fun store() = scope.launch { a.events.upsert(e); ReminderScheduler.reschedule(ctx) }
         AlertGate.ensure(ctx, onDeclined = { store() }) { store() }
     }
+    // Most days off for each leave day; then the longer break, then the earlier one.
+    val best = suggestions.maxWithOrNull(compareBy<LeaveSuggestion>({ it.best.days.toDouble() / it.best.leave.size }, { it.best.days })
+        .thenByDescending { it.best.start })
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
             TopBar(f.str.suggestedLeaves, onBack = { nav.back() })
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + LocalBarSpace.current)) {
-                item(key = "top") {
+                item(key = "pick") {
                     Text(f.str.maxLeaveDays, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (n in 1..4) Chip(f.num(n), max == n, { max = n }, Modifier.widthIn(min = 56.dp))
-                    }
-                    Text(f.str.suggestedLeavesBasis, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(top = 10.dp))
+                    LeaveCount(max) { max = it }
                     for (y in today.year..today.year + 1) if (GazettedHolidays.year(y) == null)
-                        Text(f.str.noOfficialList(f.num(y)), style = MaterialTheme.typography.bodySmall, color = Sanatan.Warn, modifier = Modifier.padding(top = 6.dp))
-                    Text(f.str.leaveKey, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(top = 6.dp))
+                        Text(f.str.noOfficialList(f.num(y)), style = MaterialTheme.typography.caption, color = Sanatan.Warn, modifier = Modifier.padding(top = 8.dp))
                 }
-                if (suggestions.isEmpty()) item(key = "none") {
+                if (best != null) item(key = "best") { BestBreak(best.best, Modifier.padding(top = 16.dp).riseIn(0)) }
+                if (suggestions.isNotEmpty()) item(key = "key") {
+                    FlowRow(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        KeyDot(Sanatan.Blue600, f.str.keyLeave)
+                        KeyDot(Sanatan.Holiday, f.str.keyHoliday)
+                        KeyDot(Sanatan.Muted.copy(alpha = 0.5f), f.str.keyWeeklyOff)
+                    }
+                }
+                else item(key = "none") {
                     Text(f.str.noLeaveSuggestions, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted, modifier = Modifier.padding(top = 16.dp))
                 }
                 for ((ym, month) in suggestions.groupBy { it.best.leave.first().let { d -> d.year * 100 + d.month.number } }) {
-                    item(key = "h$ym") {
-                        Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
-                            modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
-                    }
+                    item(key = "h$ym") { SectionTitle(f.monthTitle(ym / 100, ym % 100)) }
                     itemsIndexed(month, key = { _, x -> x.best.leave.first().toString() }) { i, x ->
                         LeaveCard(x, added = "leave-${x.best.leave.first()}" in eventIds, Modifier.animateItem().riseIn(i)) { addReminder(x.best) }
                     }
                 }
+                item(key = "basis") {
+                    Text(f.str.suggestedLeavesBasis, style = MaterialTheme.typography.caption, color = Sanatan.Muted,
+                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp))
+                }
             }
         }
+    }
+}
+
+/** How many leave days to plan with, as one segmented control with a sliding highlight. */
+@Composable
+private fun LeaveCount(value: Int, onChange: (Int) -> Unit) {
+    val f = LocalFormat.current
+    val shape = RoundedCornerShape(16.dp)
+    val at by animateFloatAsState((value - 1).toFloat(), Motion.medium(LocalReducedMotion.current), label = "segment")
+    BoxWithConstraints(Modifier.fillMaxWidth().clip(shape).background(Sanatan.Card).border(1.dp, Sanatan.Border, shape).padding(4.dp)) {
+        val w = maxWidth / 4
+        Box(Modifier.offset { IntOffset((w.toPx() * at).roundToInt(), 0) }.width(w).height(48.dp).clip(RoundedCornerShape(12.dp)).background(Sanatan.hero))
+        Row(Modifier.selectableGroup()) {
+            for (n in 1..4) Box(
+                Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp))
+                    .selectable(selected = value == n, role = Role.RadioButton) { onChange(n) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(f.num(n), style = MaterialTheme.typography.titleMedium, color = if (value == n) Color.White else Sanatan.Blue700)
+            }
+        }
+    }
+}
+
+/** "2.5×": days off for each leave day. */
+private fun efficiency(b: LeaveBreak, f: Format): String {
+    val tenths = (b.days * 10.0 / b.leave.size).roundToInt()
+    return f.digits(if (tenths % 10 == 0) "${tenths / 10}" else "${tenths / 10}.${tenths % 10}") + "×"
+}
+
+/** The headline: the break that gives the most for the leave spent. */
+@Composable
+private fun BestBreak(b: LeaveBreak, modifier: Modifier) {
+    val f = LocalFormat.current
+    val str = f.str
+    HeroCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.AutoAwesome, null, tint = Color(0xFFFDE68A), modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(str.bestBreak, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.92f), modifier = Modifier.weight(1f))
+            Text(efficiency(b, f), style = MaterialTheme.typography.titleSmall, color = Color(0xFF1E40AF),
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.95f)).padding(horizontal = 10.dp, vertical = 2.dp))
+        }
+        Text("${f.shortDate(b.start)} – ${f.shortDate(b.end)}",
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp, lineHeight = 36.sp), color = Color.White, fontWeight = FontWeight.Bold)
+        Text(str.daysForLeaves(f.num(b.days), f.num(b.leave.size), b.leave.size == 1), style = MaterialTheme.typography.titleSmall, color = Color.White)
+        Text(str.takeLeaveOn(dateList(b.leave, f)), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.92f))
+    }
+}
+
+@Composable
+private fun KeyDot(colour: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(colour))
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.caption, color = Sanatan.Muted)
     }
 }
 
@@ -157,34 +239,44 @@ private fun LeaveCard(x: LeaveSuggestion, added: Boolean, modifier: Modifier, on
         GazettedHolidays.on(d).map { (if (f.lang == Lang.HI) it.nameHi else it.nameEn) + if (it.moonSighting) " (${str.moonSighting})" else "" } +
             s.customHolidaysOn(d).map { it.name }
     }.distinct()
-    SCard(modifier.padding(vertical = 4.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("${f.shortDate(b.start)} – ${f.shortDate(b.end)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(str.takeLeaveOn(dateList(b.leave, f)), style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700)
-            Text(str.daysForLeaves(f.num(b.days), f.num(b.leave.size), b.leave.size == 1), style = MaterialTheme.typography.bodyMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (d in days) {
-                    val take = d in b.leave
-                    val colour = if (take) Color.White else Sanatan.Holiday
-                    Column(
-                        Modifier.widthIn(min = 40.dp).clip(RoundedCornerShape(10.dp))
-                            .background(if (take) Sanatan.Blue600 else Sanatan.Holiday.copy(alpha = 0.12f)).padding(horizontal = 4.dp, vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(f.num(d.day), style = MaterialTheme.typography.titleSmall, color = colour)
-                        Text(str.weekdaysShort[d.dayOfWeek.isoDayNumber % 7], style = MaterialTheme.typography.labelSmall, color = colour, maxLines = 1, softWrap = false)
-                    }
+    val edge = Brush.linearGradient(listOf(Sanatan.Blue400.copy(alpha = 0.55f), Color.Transparent, Color(0xFF8B5CF6).copy(alpha = 0.4f)))
+    SCard(modifier.padding(bottom = 12.dp).border(1.dp, edge, CardShape)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                Text("${f.shortDate(b.start)} – ${f.shortDate(b.end)}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(str.daysForLeaves(f.num(b.days), f.num(b.leave.size), b.leave.size == 1), style = MaterialTheme.typography.caption, color = Sanatan.Muted)
+            }
+            Text(efficiency(b, f), style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Sanatan.Blue100).padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+        Text(str.takeLeaveOn(dateList(b.leave, f)), style = MaterialTheme.typography.titleSmall, color = Sanatan.Blue700,
+            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
+        // A week to a row. Blue is leave, red a holiday, grey an ordinary weekly day off.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp), maxItemsInEachRow = 7) {
+            for (d in days) {
+                val take = d in b.leave
+                val holiday = s.holidayRules.isDatedHoliday(d)
+                val colour = if (take) Color.White else if (holiday) Sanatan.Holiday else Sanatan.Muted
+                val fill = if (take) Sanatan.Blue600 else if (holiday) Sanatan.Holiday.copy(alpha = 0.14f) else Sanatan.Muted.copy(alpha = 0.12f)
+                Column(
+                    Modifier.width(42.dp).heightIn(min = 60.dp).clip(RoundedCornerShape(12.dp)).background(fill).padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(f.num(d.day), style = MaterialTheme.typography.titleMedium, color = colour)
+                    Text(str.weekdaysShort[d.dayOfWeek.isoDayNumber % 7], style = MaterialTheme.typography.labelSmall, color = colour, maxLines = 1, softWrap = false)
+                    if (take) Text(str.leaveChip, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = colour, maxLines = 1, softWrap = false)
                 }
             }
-            if (holidays.isNotEmpty()) Text(str.includesDays(holidays.joinToString(", ")), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
-            x.quick?.let { q ->
-                Text(str.orOnly(dateList(q.leave, f), f.num(q.days)), style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
-            }
-            TextButton(onClick = onRemind, enabled = !added, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                Icon(if (added) Icons.Outlined.Check else Icons.Outlined.NotificationsNone, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(if (added) str.leaveReminderAdded else str.addLeaveReminder)
-            }
+        }
+        if (holidays.isNotEmpty()) Text(str.includesDays(holidays.joinToString(", ")), style = MaterialTheme.typography.caption, color = Sanatan.Muted,
+            modifier = Modifier.padding(top = 8.dp))
+        x.quick?.let { q ->
+            Text(str.orOnly(dateList(q.leave, f), f.num(q.days)), style = MaterialTheme.typography.caption, color = Sanatan.Muted,
+                modifier = Modifier.padding(top = 4.dp))
+        }
+        Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.CenterEnd) {
+            SoftButton(if (added) str.leaveReminderAdded else str.addLeaveReminder, onRemind, enabled = !added,
+                icon = if (added) Icons.Outlined.Check else Icons.Outlined.NotificationsNone, tint = if (added) Sanatan.Good else Sanatan.Blue700)
         }
     }
 }

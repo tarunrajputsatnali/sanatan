@@ -118,7 +118,7 @@ object DetailIcons {
 
 /** A round tinted badge holding an icon. */
 @Composable
-fun IconBadge(icon: ImageVector, tint: Color = IconTint.Blue, bg: Color = IconTint.BlueBg, size: Dp = 34.dp) {
+fun IconBadge(icon: ImageVector, tint: Color = IconTint.Blue, bg: Color = IconTint.BlueBg, size: Dp = 36.dp) {
     Box(Modifier.size(size).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.55f))
     }

@@ -62,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
 import org.sanatan.app.ui.theme.Sanatan
 import org.sanatan.app.ui.theme.glass
@@ -292,5 +293,34 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAurora() {
         glow(Color(0xFF60A5FA), 0.34f, w * 0.0f, h * 0.16f, w * 0.85f)    // blue, left
         glow(Color(0xFF818CF8), 0.22f, w * 0.85f, h * 0.64f, w * 0.9f)    // indigo, lower right
         glow(Color(0xFF67E8F9), 0.20f, w * 0.05f, h * 0.98f, w * 0.9f)    // cyan, bottom left
+    }
+}
+
+/** Explanatory text under a title or at the foot of a card: small, with room between the lines. */
+val androidx.compose.material3.Typography.caption get() = bodySmall.copy(fontSize = 13.sp, lineHeight = 19.sp)
+
+/**
+ * The quiet action button: a tinted fill and hairline edge, 48 dp tall, the same wherever it is used.
+ * The label may wrap to two lines (Hindi, large text) rather than being cut.
+ */
+@Composable
+fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, tint: Color = Sanatan.Blue700, enabled: Boolean = true) {
+    val shape = RoundedCornerShape(14.dp)
+    val press = remember { MutableInteractionSource() }
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .pressScale(press, 0.96f)
+            .clip(shape)
+            .background(tint.copy(alpha = 0.09f))
+            .border(1.dp, tint.copy(alpha = 0.3f), shape)
+            .clickable(interactionSource = press, indication = LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) { Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
+        Text(text, style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }

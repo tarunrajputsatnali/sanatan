@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.components.SoftButton
+import org.sanatan.app.ui.components.caption
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.statusBars
 import org.sanatan.app.ui.go
@@ -472,21 +474,22 @@ fun CycleSettingsCard(nav: NavController) {
     var confirmOff by remember { mutableStateOf(false) }
     SCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Outlined.Female, tint = CycleColors.Rose, bg = CycleColors.RoseBg, size = 32.dp)
+            IconBadge(Icons.Outlined.Female, tint = CycleColors.Rose, bg = CycleColors.RoseBg)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(str.cycleTitle, style = MaterialTheme.typography.titleSmall)
                 Text(if (s.active) str.cycleSummary(f.num(s.effectiveCycle), f.num(s.periodLength)) else str.cycleOffSummary,
-                    style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                    style = MaterialTheme.typography.caption, color = Sanatan.Muted)
             }
         }
-        Spacer(Modifier.height(10.dp))
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            PrimaryButton(if (s.active) str.cycleEdit else str.cycleSetUp, onClick = { nav.go(CYCLE_SETUP_ROUTE) }, light = true)
-            if (s.active) TextButton(onClick = { confirmOff = true }) { Text(str.cycleTurnOff, color = Sanatan.Sunday) }
+        Spacer(Modifier.height(12.dp))
+        // Two equal halves, so the pair reads as one control row.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SoftButton(if (s.active) str.cycleEdit else str.cycleSetUp, { nav.go(CYCLE_SETUP_ROUTE) }, Modifier.weight(1f))
+            if (s.active) SoftButton(str.cycleTurnOff, { confirmOff = true }, Modifier.weight(1f), tint = Sanatan.Sunday)
         }
-        Spacer(Modifier.height(6.dp))
-        Text(str.cyclePrivacy, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+        Spacer(Modifier.height(12.dp))
+        Text(str.cyclePrivacy, style = MaterialTheme.typography.caption, color = Sanatan.Muted)
     }
     if (confirmOff) AlertDialog(
         onDismissRequest = { confirmOff = false },

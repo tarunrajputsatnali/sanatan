@@ -1,10 +1,18 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.components.caption
+import org.sanatan.app.ui.components.SoftButton
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -72,11 +80,9 @@ import org.sanatan.app.ui.app
 import org.sanatan.app.ui.Routes
 import org.sanatan.app.ui.go
 import org.sanatan.app.ui.back
-import org.sanatan.app.ui.components.Chip
 import org.sanatan.app.ui.components.Divider
 import org.sanatan.app.ui.components.IconBadge
 import org.sanatan.app.ui.components.Page
-import org.sanatan.app.ui.components.PrimaryButton
 import org.sanatan.app.ui.components.SCard
 import org.sanatan.app.ui.components.SectionTitle
 import org.sanatan.app.ui.components.TopBar
@@ -84,11 +90,26 @@ import org.sanatan.app.ui.riseIn
 import org.sanatan.app.ui.theme.Sanatan
 import org.sanatan.app.ui.todayIn
 
+/** One weekday in the weekly-off row: filled when it is a day off. */
+@Composable
+private fun DayToggle(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier.heightIn(min = 48.dp).clip(shape)
+            .then(if (on) Modifier.background(Sanatan.hero) else Modifier.background(Sanatan.Card))
+            .border(1.dp, if (on) Color.Transparent else Sanatan.BorderStrong, shape)
+            .toggleable(value = on, role = Role.Checkbox, onValueChange = { onClick() })
+            .padding(horizontal = 2.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) Color.White else Sanatan.Blue700, maxLines = 1, softWrap = false)
+    }
+}
+
 private fun LocalDate.toPickerMillis() = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 private fun pickerDate(ms: Long) = kotlin.time.Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date
 
 /** Settings > Holiday settings: the weekly days off and the user's own holidays. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HolidaySettingsScreen(nav: NavController) {
     val a = app()
@@ -107,9 +128,9 @@ fun HolidaySettingsScreen(nav: NavController) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconBadge(Icons.Outlined.BeachAccess)
                         Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(f.str.suggestedLeaves, style = MaterialTheme.typography.titleSmall)
-                            Text(f.str.suggestedLeavesNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                            Text(f.str.suggestedLeavesNote, style = MaterialTheme.typography.caption, color = Sanatan.Muted)
                         }
                         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
                     }
@@ -120,18 +141,18 @@ fun HolidaySettingsScreen(nav: NavController) {
                         ToggleRow(Icons.Outlined.Weekend, f.str.saturdayHoliday, s.saturdays != SaturdayRule.OFF) {
                             scope.launch { a.settings.setSaturdays(if (it) SaturdayRule.ALL else SaturdayRule.OFF) }
                         }
-                        // Which Saturdays, shown while Saturdays count at all.
-                        if (s.saturdays != SaturdayRule.OFF) Column(Modifier.fillMaxWidth().selectableGroup().padding(bottom = 4.dp)) {
+                        // Which Saturdays, shown while Saturdays count at all. Indented to line up with the labels.
+                        if (s.saturdays != SaturdayRule.OFF) Column(Modifier.fillMaxWidth().selectableGroup().padding(bottom = 8.dp)) {
                             for ((rule, label) in listOf(SaturdayRule.ALL to f.str.allSaturdays,
                                 SaturdayRule.SECOND_AND_FOURTH to f.str.secondFourthSaturdays, SaturdayRule.SECOND_ONLY to f.str.secondSaturday)) {
+                                val on = s.saturdays == rule
                                 Row(
-                                    Modifier.fillMaxWidth().selectable(selected = s.saturdays == rule, role = Role.RadioButton) {
-                                        scope.launch { a.settings.setSaturdays(rule) }
-                                    }.heightIn(min = 44.dp).padding(start = 40.dp),
+                                    Modifier.fillMaxWidth().padding(start = 48.dp).clip(RoundedCornerShape(12.dp))
+                                        .selectable(selected = on, role = Role.RadioButton) { scope.launch { a.settings.setSaturdays(rule) } }
+                                        .heightIn(min = 48.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    RadioButton(selected = s.saturdays == rule, onClick = null,
-                                        colors = RadioButtonDefaults.colors(selectedColor = Sanatan.Blue600))
+                                    RadioButton(selected = on, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Sanatan.Blue600))
                                     Spacer(Modifier.width(12.dp))
                                     Text(label, style = MaterialTheme.typography.bodyMedium)
                                 }
@@ -140,13 +161,15 @@ fun HolidaySettingsScreen(nav: NavController) {
                         Divider()
                         ToggleRow(Icons.Outlined.Weekend, f.str.sundayHoliday, s.sundayHoliday) { scope.launch { a.settings.setSundayHoliday(it) } }
                         Divider()
-                        Text(f.str.otherWeeklyOff, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            // Monday to Friday; weekdaysShort starts on Sunday.
+                        Text(f.str.otherWeeklyOff, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
+                        Text(f.str.otherWeeklyOffNote, style = MaterialTheme.typography.caption, color = Sanatan.Muted,
+                            modifier = Modifier.padding(bottom = 8.dp))
+                        // Monday to Friday in five equal parts; Saturday and Sunday have their own switches above.
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             for (i in 1..5) {
                                 val day = DayOfWeek(i)
                                 val on = day in s.weeklyOff
-                                Chip(f.str.weekdaysShort[i], on, { scope.launch { a.settings.setWeeklyOff(day, !on) } })
+                                DayToggle(f.str.weekdaysShort[i], on, Modifier.weight(1f)) { scope.launch { a.settings.setWeeklyOff(day, !on) } }
                             }
                         }
                     }
@@ -156,26 +179,33 @@ fun HolidaySettingsScreen(nav: NavController) {
                     SCard {
                         // Yearly ones first by their day in the year, then single dates in order.
                         val list = s.customHolidays.sortedWith(compareBy<CustomHoliday> { !it.yearly }.thenBy { if (it.yearly) it.date.substring(5) else it.date })
-                        if (list.isEmpty()) Text(f.str.noHolidaysYet, style = MaterialTheme.typography.bodyMedium, color = Sanatan.Muted)
+                        if (list.isEmpty()) Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            IconBadge(Icons.Outlined.Event, size = 48.dp)
+                            Text(f.str.noHolidaysYet, style = MaterialTheme.typography.caption, color = Sanatan.Muted, textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(top = 12.dp, start = 8.dp, end = 8.dp))
+                        }
                         list.forEachIndexed { i, h ->
                             if (i > 0) Divider()
-                            Row(Modifier.fillMaxWidth().clickable { editing = h.id }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().clickable { editing = h.id }.heightIn(min = 60.dp).padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
                                 IconBadge(Icons.Outlined.Event, Sanatan.Holiday, Sanatan.Holiday.copy(alpha = 0.12f))
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(h.name, style = MaterialTheme.typography.titleSmall)
                                     Text(if (h.yearly) "${f.shortDate(h.day)} · ${f.str.everyYear}" else f.longDate(h.day),
-                                        style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                                        style = MaterialTheme.typography.caption, color = Sanatan.Muted)
                                 }
+                                IconButton(onClick = { editing = h.id }) { Icon(Icons.Outlined.Edit, f.str.edit, tint = Sanatan.Blue600) }
                                 IconButton(onClick = { deleting = h }) { Icon(Icons.Outlined.Delete, f.str.delete, tint = Sanatan.Muted) }
                             }
                         }
-                        Spacer(Modifier.height(4.dp))
-                        PrimaryButton(f.str.addHoliday, icon = Icons.Outlined.Add, modifier = Modifier.fillMaxWidth(), onClick = { editing = "" })
+                        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                            SoftButton(f.str.addHoliday, { editing = "" }, icon = Icons.Outlined.Add)
+                        }
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                Text(f.str.holidayNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, modifier = Modifier.padding(horizontal = 4.dp))
+                Text(f.str.holidayNote, style = MaterialTheme.typography.caption, color = Sanatan.Muted,
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp))
             }
         }
     }

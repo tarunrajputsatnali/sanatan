@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -160,7 +161,7 @@ Column(Modifier.riseIn(2)) {
                 Row(Modifier.fillMaxWidth().clickable { nav.go(Routes.HOLIDAY_SETTINGS) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconBadge(Icons.Outlined.Weekend)
                     Spacer(Modifier.width(12.dp))
-                    Text(f.str.holidaySettings, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(f.str.holidaySettings, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
                 }
                 if (s.lang == Lang.HI) {
@@ -172,14 +173,14 @@ Column(Modifier.riseIn(2)) {
 Column(Modifier.riseIn(3)) {
             SectionTitle(f.str.advancedSettings)
             AppNotificationsCard()
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             AlarmPermissionsCard()
             if (s.cycleAllowed) {
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 CycleSettingsCard(nav)
             }
 }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             ExpandableCard(title = f.str.about, icon = Icons.Outlined.Info, subtitle = (if (f.lang == Lang.HI) "संस्करण " else "Version ") + versionName(ctx)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // The app icon, as on the home screen.
@@ -355,10 +356,10 @@ private fun versionName(ctx: Context): String =
 
 @Composable
 internal fun ToggleRow(icon: ImageVector, label: String, value: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBadge(icon)
         Spacer(Modifier.width(12.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(end = 12.dp))
         Switch(checked = value, onCheckedChange = onChange, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
     }
 }

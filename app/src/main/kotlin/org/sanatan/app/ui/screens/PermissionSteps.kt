@@ -1,5 +1,8 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.components.caption
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,7 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.sanatan.app.ui.LocalFormat
-import org.sanatan.app.ui.components.Chip
 import org.sanatan.app.ui.components.IconBadge
 import org.sanatan.app.ui.components.PrimaryButton
 import org.sanatan.app.ui.components.SCard
@@ -143,8 +145,8 @@ fun AlarmReadyStep(onNext: () -> Unit) {
 fun AlarmPermissionsCard() {
     val str = LocalFormat.current.str
     SCard {
-        Text(str.alarmPermissionsTitle, style = MaterialTheme.typography.titleSmall)
-        Spacer(Modifier.height(8.dp))
+        Text(str.alarmPermissionsTitle, style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(12.dp))
         AlarmPermissionRows()
     }
 }
@@ -168,17 +170,17 @@ fun AlarmPermissionRows() {
 @Composable
 private fun PermRow(icon: ImageVector, title: String, sub: String, ok: Boolean, onFix: () -> Unit) {
     val str = LocalFormat.current.str
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconBadge(icon, size = 38.dp)
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBadge(icon)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+            Text(sub, style = MaterialTheme.typography.caption, color = Sanatan.Muted)
         }
         Spacer(Modifier.width(8.dp))
         if (ok) Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Check, null, tint = Sanatan.Good, modifier = Modifier.width(18.dp))
             Text(str.permOn, style = MaterialTheme.typography.labelLarge, color = Sanatan.Good)
-        } else Chip(str.permTurnOn, false, onFix)
+        } else org.sanatan.app.ui.components.SoftButton(str.permTurnOn, onFix, Modifier.widthIn(max = 112.dp))
     }
 }
