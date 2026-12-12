@@ -80,6 +80,7 @@ import org.sanatan.app.ui.components.IconTint
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.StarOutline
 import org.sanatan.app.ui.components.PrimaryButton
 import androidx.compose.material.icons.outlined.Bedtime
 import org.sanatan.app.notify.DailyNotifier
@@ -110,76 +111,46 @@ fun SettingsScreen(nav: NavController) {
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
             Text(f.str.settings, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-Column(Modifier.riseIn(0)) {
-            SectionTitle(f.str.profile)
-            ProfileCard()
-}
-Column(Modifier.riseIn(1)) {
-            SectionTitle(f.str.city)
-            SCard(onClick = { nav.go(Routes.CITY) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconBadge(Icons.Outlined.LocationOn)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(placeName(s.place, f.lang), style = MaterialTheme.typography.titleSmall)
-                        Text("${a.cities.countryName(s.place.country)} · ${s.place.timeZone}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
-                    }
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
-                }
-            }
-}
-            // One grouped list, like system settings: each row has an icon, a label and its control.
-Column(Modifier.riseIn(2)) {
-            SectionTitle(f.str.display)
-            SCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconBadge(Icons.Outlined.Translate)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(f.str.language, style = MaterialTheme.typography.titleSmall)
-                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Chip("English", s.lang == Lang.EN, { scope.launch { a.settings.setLang(Lang.EN) } })
-                            Chip("हिन्दी", s.lang == Lang.HI, { scope.launch { a.settings.setLang(Lang.HI) } })
-                        }
-                    }
-                }
-                Spacer(Modifier.height(12.dp)); Divider(); Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.Top) {
-                    IconBadge(DetailIcons.month, IconTint.Moon, IconTint.MoonBg)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(f.str.monthSystem, style = MaterialTheme.typography.titleSmall)
-                        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Chip(f.str.purnimanta, s.monthSystem == MonthSystem.PURNIMANTA, { scope.launch { a.settings.setMonthSystem(MonthSystem.PURNIMANTA) } })
-                            Chip(f.str.amanta, s.monthSystem == MonthSystem.AMANTA, { scope.launch { a.settings.setMonthSystem(MonthSystem.AMANTA) } })
-                        }
-                    }
-                }
-                Spacer(Modifier.height(12.dp)); Divider(); Spacer(Modifier.height(12.dp))
-                ToggleRow(Icons.Outlined.Schedule, f.str.timeFormat, s.use24h) { scope.launch { a.settings.setUse24h(it) } }
-                Divider()
-                Row(Modifier.fillMaxWidth().clickable { nav.go(Routes.HOLIDAY_SETTINGS) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconBadge(Icons.Outlined.Weekend)
-                    Spacer(Modifier.width(12.dp))
-                    Text(f.str.holidaySettings, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
-                }
-                if (s.lang == Lang.HI) {
-                    Divider()
-                    ToggleRow(Icons.Outlined.Pin, f.str.devanagariDigits, s.devanagariDigits) { scope.launch { a.settings.setDevanagariDigits(it) } }
-                }
-            }
-}
-Column(Modifier.riseIn(3)) {
-            SectionTitle(f.str.advancedSettings)
-            AppNotificationsCard()
             Spacer(Modifier.height(12.dp))
-            AlarmPermissionsCard()
-            if (s.cycleAllowed) {
-                Spacer(Modifier.height(12.dp))
-                CycleSettingsCard(nav)
+            // Name, gender, city, month system and the clock are set once, so they have a page of their own.
+            Column(Modifier.riseIn(0)) {
+                SCard(onClick = { nav.go(Routes.PROFILE) }) {
+                    LinkRow(Icons.Outlined.Person, f.str.profile, f.str.profileSummary)
+                }
             }
-}
+            // Language stays here for a quick change.
+            Column(Modifier.riseIn(1)) {
+                Spacer(Modifier.height(12.dp))
+                SCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(Icons.Outlined.Translate)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(f.str.language, style = MaterialTheme.typography.titleSmall)
+                            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Chip("English", s.lang == Lang.EN, { scope.launch { a.settings.setLang(Lang.EN) } })
+                                Chip("हिन्दी", s.lang == Lang.HI, { scope.launch { a.settings.setLang(Lang.HI) } })
+                            }
+                        }
+                    }
+                    if (s.lang == Lang.HI) {
+                        Spacer(Modifier.height(12.dp)); Divider()
+                        ToggleRow(Icons.Outlined.Pin, f.str.devanagariDigits, s.devanagariDigits) { scope.launch { a.settings.setDevanagariDigits(it) } }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                SCard(onClick = { nav.go(Routes.HOLIDAY_SETTINGS) }) {
+                    LinkRow(Icons.Outlined.Weekend, f.str.holidaySettings)
+                }
+            }
+            Column(Modifier.riseIn(2)) {
+                SectionTitle(f.str.permissions)
+                PermissionsCard()
+                if (s.cycleAllowed) {
+                    Spacer(Modifier.height(12.dp))
+                    CycleSettingsCard(nav)
+                }
+            }
             Spacer(Modifier.height(12.dp))
             ExpandableCard(title = f.str.about, icon = Icons.Outlined.Info, subtitle = (if (f.lang == Lang.HI) "संस्करण " else "Version ") + versionName(ctx)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -212,21 +183,43 @@ Column(Modifier.riseIn(3)) {
                 Spacer(Modifier.height(10.dp))
                 Text(f.str.cityData, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
             }
+            Spacer(Modifier.height(12.dp))
+            SCard(onClick = { openStoreListing(ctx) }) {
+                LinkRow(Icons.Outlined.StarOutline, f.str.rateApp, f.str.rateAppNote)
+            }
         }
     }
 }
 
+/** One row that opens something: an icon, a label, an optional line under it and an arrow. */
+@Composable
+private fun LinkRow(icon: ImageVector, title: String, note: String? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconBadge(icon)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
+    }
+}
+
+/** The app's Play Store page, where people rate it and leave feedback; the web page where there is no Play Store. */
+private fun openStoreListing(ctx: Context) {
+    for (uri in listOf("market://details?id=${ctx.packageName}", "https://play.google.com/store/apps/details?id=${ctx.packageName}")) {
+        if (runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri))) }.isSuccess) return
+    }
+}
+
 /**
- * Advanced settings > Allow notifications: the phone's permission. The 7 AM App Notification has no switch of
- * its own; turning off Allow notifications stops it with everything else.
+ * Settings > Permissions: Allow notifications and the alarm permissions in one card. The 7 AM App Notification
+ * has no switch of its own; turning off Allow notifications stops it with everything else.
  */
 @Composable
-fun AppNotificationsCard() {
-    val a = app()
+fun PermissionsCard() {
     val ctx = LocalContext.current
-    val s = LocalSettings.current
     val f = LocalFormat.current
-    val scope = rememberCoroutineScope()
     SCard {
         // Read again whenever the app comes back (the user may have changed it in system settings).
         val resumed = org.sanatan.app.ui.rememberResumeTick()
@@ -234,6 +227,48 @@ fun AppNotificationsCard() {
         ToggleRow(Icons.Outlined.NotificationsNone, f.str.allowNotificationsToggle, allowed) {
             if (it) AlertGate.ensure(ctx) {}
             else ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+        }
+        Divider()
+        Spacer(Modifier.height(12.dp))
+        Text(f.str.alarmPermissionsTitle, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700)
+        Spacer(Modifier.height(4.dp))
+        AlarmPermissionRows()
+    }
+}
+
+/** Settings > Profile: name, gender, city, month system and 24-hour time. */
+@Composable
+fun ProfileScreen(nav: NavController) {
+    val a = app()
+    val s = LocalSettings.current
+    val f = LocalFormat.current
+    val scope = rememberCoroutineScope()
+    Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(f.str.profile, onBack = { nav.back() })
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
+                ProfileCard()
+                SectionTitle(f.str.city)
+                SCard(onClick = { nav.go(Routes.CITY) }) {
+                    LinkRow(Icons.Outlined.LocationOn, placeName(s.place, f.lang), "${a.cities.countryName(s.place.country)} · ${s.place.timeZone}")
+                }
+                SectionTitle(f.str.display)
+                SCard {
+                    Row(verticalAlignment = Alignment.Top) {
+                        IconBadge(DetailIcons.month, IconTint.Moon, IconTint.MoonBg)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(f.str.monthSystem, style = MaterialTheme.typography.titleSmall)
+                            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Chip(f.str.purnimanta, s.monthSystem == MonthSystem.PURNIMANTA, { scope.launch { a.settings.setMonthSystem(MonthSystem.PURNIMANTA) } })
+                                Chip(f.str.amanta, s.monthSystem == MonthSystem.AMANTA, { scope.launch { a.settings.setMonthSystem(MonthSystem.AMANTA) } })
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp)); Divider()
+                    ToggleRow(Icons.Outlined.Schedule, f.str.timeFormat, s.use24h) { scope.launch { a.settings.setUse24h(it) } }
+                }
+            }
         }
     }
 }
