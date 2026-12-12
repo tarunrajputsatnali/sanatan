@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.ui.draw.alpha
 import org.sanatan.app.ui.components.SoftButton
 import org.sanatan.app.ui.components.caption
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -131,7 +132,10 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
     var cycle by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(initial.cycleLength) }
     var period by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(initial.periodLength) }
     var remind by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initial.remind) }
-    var before by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(initial.remindDaysBefore) }
+    // Days from the expected start to the reminder's date, kept so each cycle gets the same one. A new reminder
+    // starts on the expected day with no time (-1) until one is picked.
+    var before by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(if (initial.active && initial.remind) initial.remindDaysBefore else 0) }
+    var minutes by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(if (initial.active && initial.remind) initial.remindMinutes else -1) }
     var picking by remember { mutableStateOf(false) }
     // First setup only: up to 2 earlier starts besides the last one (3 logs in all), kept as "yyyy-mm-dd,...".
     val firstSetup = !initial.active
@@ -140,12 +144,16 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
     var pickingEarlier by remember { mutableStateOf<Int?>(null) } // index to change, or earlier.size to add
     var earlierError by remember { mutableStateOf(false) }
 
+    // The next expected start, which the reminder's date is picked against.
+    val expected = initial.copy(enabled = true, lastStart = last, cycleLength = cycle, periodLength = period)
+        .periods(now, now.plus(DatePeriod(days = 400))).firstOrNull { it.start > now && it.start > last }?.start ?: now
     // One question per step. Steps: 0 last start, 1 lengths, 2 reminder, 3 earlier starts (first setup only), then a summary.
     val total = if (firstSetup) 5 else 4
     var step by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     val summary = step == total - 1
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
-    fun save() = onSave(initial.copy(enabled = true, lastStart = last, cycleLength = cycle, periodLength = period, remind = remind, remindDaysBefore = before),
+    fun save() = onSave(initial.copy(enabled = true, lastStart = last, cycleLength = cycle, periodLength = period, remind = remind, remindDaysBefore = before,
+        remindMinutes = if (minutes >= 0) minutes else initial.remindMinutes),
         earlier.filter { it < last })
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = org.sanatan.app.ui.LocalBarSpace.current)) {
@@ -199,7 +207,10 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                             }
                             if (remind) {
                                 Spacer(Modifier.height(16.dp))
-                                BigStepper(null, f.num(before), str.cycleDaysBeforeUnit(before), before > 0, before < 7, { before-- }, { before++ })
+                                AlertDateTimePicker(expected, -before, minutes.takeIf { it >= 0 }, repeats = true) { o, m ->
+                                    before = -o
+                                    if (m != null) minutes = m
+                                }
                             }
                         }
                     }
@@ -239,7 +250,7 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                             SummaryRow(str.cycleLastStart, longDate(last)) { step = 0 }
                             SummaryRow(str.cycleLength, str.days(f.num(cycle))) { step = 1 }
                             SummaryRow(str.periodLength, str.days(f.num(period))) { step = 1 }
-                            SummaryRow(str.cycleRemind, if (remind) str.cycleAlertWhen(before, f.num(before)) else str.cycleOffSummary) { step = 2 }
+                            SummaryRow(str.cycleRemind, if (remind && minutes >= 0) alertDateLabel(expected, -before, minutes, f) else str.cycleOffSummary) { step = 2 }
                             if (firstSetup && earlier.isNotEmpty()) SummaryRow(str.cycleEarlier, earlier.joinToString(", ") { "${f.num(it.day)} ${str.monthsGregorian[it.month.number - 1]}" }) { step = 3 }
                         }
                     }
@@ -254,7 +265,9 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
         Row(Modifier.fillMaxWidth().padding(bottom = 34.dp), verticalAlignment = Alignment.CenterVertically) {
             if (step > 0) TextButton(onClick = { step-- }) { Text(str.back) }
             Spacer(Modifier.weight(1f))
-            PrimaryButton(if (summary) saveLabel else str.next, onClick = { if (summary) save() else step++ }, modifier = Modifier.width(200.dp))
+            val ready = !(remind && minutes < 0 && (step == 2 || summary))
+            PrimaryButton(if (summary) saveLabel else str.next, onClick = { if (summary) save() else step++ }, enabled = ready,
+                modifier = Modifier.width(200.dp).alpha(if (ready) 1f else 0.45f))
         }
     }
 

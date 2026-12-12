@@ -60,8 +60,9 @@ object ReminderScheduler {
         if (reminders.isEmpty()) return emptyList()
         val zone = TimeZone.of(settings.place.timeZone)
         val today = after.toLocalDateTime(zone).date
-        // An alert set for days after an occasion can belong to one late in the previous year.
-        val years = (if (reminders.any { it.offset > 0 }) listOf(today.year - 1) else emptyList()) + listOf(today.year, today.year + 1)
+        // An alert dated well away from its occasion can belong to one in the previous year, or two years on.
+        val years = (if (reminders.any { it.offset > 0 }) listOf(today.year - 1) else emptyList()) + listOf(today.year, today.year + 1) +
+            (if (reminders.any { it.offset < -30 }) listOf(today.year + 2) else emptyList())
         val obs = org.sanatan.core.festival.mergeYears(*years.map { app.panchang.observances(settings.place, it) }.toTypedArray())
         val out = ArrayList<Due>()
         for (r in reminders) for (o in obs) {
@@ -199,9 +200,8 @@ object ReminderScheduler {
         val whenText = when {
             daysTo == 0 -> if (hi) "आज" else "today"
             daysTo == 1 -> if (hi) "कल" else "tomorrow"
-            daysTo > 1 -> if (hi) "${f.num(daysTo)} दिन में" else "in ${f.num(daysTo)} days"
             daysTo == -1 -> if (hi) "कल था" else "was yesterday"
-            else -> if (hi) "${f.num(-daysTo)} दिन पहले था" else "was ${f.num(-daysTo)} days ago"
+            else -> if (hi) "${f.shortDate(o.date)} को" else "on ${f.shortDate(o.date)}"
         }
         val title = "$name $whenText"
         val body = StringBuilder()

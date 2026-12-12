@@ -93,8 +93,8 @@ enum class Gender { FEMALE, MALE, OTHER }
 
 /** Kinds of automatic notification, each of which can be turned off in Settings. */
 enum class NotifyType(val en: String, val hi: String) {
-    /** Stored here for compatibility; shown in Settings as the "On the day" switch, not in the list. */
-    MORNING("On the day", "उसी दिन"),
+    /** Stored here for compatibility; shown in Settings as its own switch, not in the list. */
+    MORNING("Morning summary", "सुबह का सार"),
     FESTIVALS("Hindu festivals", "हिंदू त्योहार"),
     EKADASHI("Ekadashi", "एकादशी"),
     PURNIMA("Purnima", "पूर्णिमा"),

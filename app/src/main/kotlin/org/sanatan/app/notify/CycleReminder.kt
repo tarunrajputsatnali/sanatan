@@ -28,7 +28,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * Optional reminder a few days before an expected period (9 AM), and a "did it start?" check-in on the
+ * Optional reminder for an expected period, on the date and time the user picked, and a "did it start?" check-in on the
  * days just after it (10 AM, at most 3 days, only while no newer start is logged). The wording is deliberately
  * discreet ("Personal reminder"), and the lock screen shows only a generic line.
  */
@@ -49,7 +49,7 @@ object CycleReminder {
         if (!c.active) return emptyList()
         val zone = TimeZone.of(app.settings.current().place.timeZone)
         val today = after.toLocalDateTime(zone).date
-        val reminders = if (!c.remind) emptyList() else c.periods(today.minus(DatePeriod(days = 10)), today.plus(DatePeriod(days = 400)))
+        val reminders = if (!c.remind) emptyList() else c.periods(today.minus(DatePeriod(days = 400)), today.plus(DatePeriod(days = 400)))
             .map { it.start.minus(DatePeriod(days = c.remindDaysBefore)).atStartOfDayIn(zone) + c.remindMinutes.minutes to Kind.REMIND }
         val checks = c.checkDays().map { it.atStartOfDayIn(zone) + CHECK_AT_MINUTES.minutes to Kind.CHECK }
         return (reminders + checks).filter { it.first > after }.sortedBy { it.first }

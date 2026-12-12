@@ -147,8 +147,8 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
             if (!loaded) {
                 // Older events had one alert (a notification or an alarm); it opens as the matching field.
                 name = e.name; date = e.start; endDate = e.end; repeat = e.repeat; notes = e.notes
-                reminder = e.alertOf(AlertStyle.NOTIFY)?.let { it.copy(offset = it.offset.coerceIn(org.sanatan.core.events.AlertTime.OFFSETS)) }
-                alarm = e.alertOf(AlertStyle.REMIND)?.let { it.copy(offset = it.offset.coerceIn(org.sanatan.core.events.AlertTime.OFFSETS)) }
+                reminder = e.alertOf(AlertStyle.NOTIFY)
+                alarm = e.alertOf(AlertStyle.REMIND)
             }
         }
         loaded = true
@@ -223,10 +223,10 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                 SectionTitle(str.eventAlert)
                 SCard(padding = 0.dp) {
                     AlertField(AlertStyle.NOTIFY, str.setReminder, reminder, reminderOpen, { reminderOpen = !reminderOpen },
-                        onChange = { reminder = it; alertError = false }, defaultMinutes = 9 * 60)
+                        onChange = { reminder = it; alertError = false }, anchor = date, repeats = repeat != Repeat.NEVER)
                     Divider()
                     AlertField(AlertStyle.REMIND, str.setAlarm, alarm, alarmOpen, { alarmOpen = !alarmOpen },
-                        onChange = { alarm = it; alertError = false }, defaultMinutes = 8 * 60)
+                        onChange = { alarm = it; alertError = false }, anchor = date, repeats = repeat != Repeat.NEVER)
                 }
                 if (alertError) Text(str.pleaseSetAlert, style = MaterialTheme.typography.bodySmall, color = Sanatan.Sunday,
                     modifier = Modifier.padding(start = 4.dp, top = 6.dp))
@@ -258,9 +258,12 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 )
             }
-            // Save stays at the bottom, always in view.
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                PrimaryButton(str.save, onClick = { save() }, modifier = Modifier.fillMaxWidth())
+            // Save stays at the bottom, always in view. It needs a reminder or an alarm with its time picked.
+            val ready = reminder != null || alarm != null
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (!ready) Text(str.pickAlertToSave, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted,
+                    modifier = Modifier.padding(bottom = 6.dp))
+                PrimaryButton(str.save, onClick = { save() }, enabled = ready, modifier = Modifier.fillMaxWidth().alpha(if (ready) 1f else 0.45f))
             }
         }
     }
@@ -344,8 +347,10 @@ fun EventEditScreen(nav: NavController, eventId: String?, startDate: LocalDate?)
 @Composable
 private fun AlertField(
     style: AlertStyle, title: String, value: org.sanatan.app.data.EventAlert?, open: Boolean, onToggle: () -> Unit,
-    onChange: (org.sanatan.app.data.EventAlert?) -> Unit, defaultMinutes: Int,
+    onChange: (org.sanatan.app.data.EventAlert?) -> Unit, anchor: LocalDate, repeats: Boolean,
 ) {
+    // The date chosen before a time is: there is no alert until both are there.
+    var draft by rememberSaveable { mutableIntStateOf(0) }
     val f = LocalFormat.current
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     val angle by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, org.sanatan.app.ui.Motion.medium(reduced), label = "alertChevron")
@@ -359,7 +364,7 @@ private fun AlertField(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
-            if (value != null) Text(alertWhenLabel(value.offset, value.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700)
+            if (value != null) Text(alertDateLabel(anchor, value.offset, value.minutes, f), style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700)
         }
         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.ExpandMore, null, tint = Sanatan.Blue600,
             modifier = Modifier.graphicsLayer { rotationZ = angle })
@@ -368,8 +373,11 @@ private fun AlertField(
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
             Text(if (alarm) f.str.remindMeNote else f.str.notifyMeNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
             Spacer(Modifier.height(10.dp))
-            AlertWhenPicker(value?.offset, value?.minutes ?: defaultMinutes, { o, m -> onChange(org.sanatan.app.data.EventAlert(o, m)) }, showLabel = false)
-            if (value != null) TextButton(onClick = { onChange(null) }, modifier = Modifier.padding(top = 4.dp)) { Text(f.str.clear, color = Sanatan.Sunday) }
+            AlertDateTimePicker(anchor, value?.offset ?: draft, value?.minutes, repeats) { o, m ->
+                draft = o
+                if (m != null) onChange(org.sanatan.app.data.EventAlert(o, m))
+            }
+            if (value != null) TextButton(onClick = { draft = 0; onChange(null) }, modifier = Modifier.padding(top = 4.dp)) { Text(f.str.clear, color = Sanatan.Sunday) }
         }
     }
 }

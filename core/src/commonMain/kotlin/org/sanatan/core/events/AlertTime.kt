@@ -4,6 +4,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -14,7 +15,14 @@ import kotlin.time.Instant
  * local midnight in [zone]. On a day that skips midnight for daylight saving, the start of that day is used.
  */
 object AlertTime {
-    val OFFSETS = -30..30
+    /** How far from its day an alert can be set: a year either way, as any date can be picked. */
+    val OFFSETS = -366..366
+
+    /** The offset that puts an alert for something on [anchor] on the date [picked]. */
+    fun offsetFor(anchor: LocalDate, picked: LocalDate): Int = anchor.daysUntil(picked).coerceIn(OFFSETS)
+
+    /** The date an alert with [dayOffset] falls on, for something on [anchor]. */
+    fun dayFor(anchor: LocalDate, dayOffset: Int): LocalDate = anchor.plus(DatePeriod(days = dayOffset.coerceIn(OFFSETS)))
 
     fun at(date: LocalDate, dayOffset: Int, minutes: Int, zone: TimeZone): Instant =
         date.plus(DatePeriod(days = dayOffset.coerceIn(OFFSETS))).atStartOfDayIn(zone) + minutes.coerceIn(0, 24 * 60 - 1).minutes

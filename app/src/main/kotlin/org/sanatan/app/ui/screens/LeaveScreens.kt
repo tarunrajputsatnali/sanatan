@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.runtime.mutableStateOf
 import kotlin.math.roundToInt
 import org.sanatan.app.ui.components.caption
 import org.sanatan.app.ui.components.SoftButton
@@ -110,18 +111,24 @@ fun SuggestedLeavesScreen(nav: NavController) {
     val suggestions = remember(s, today, max) {
         LeaveSuggester.suggest(today, LocalDate(today.year + 1, 12, 31), max, s.holidayRules)
     }
-    fun addReminder(b: LeaveBreak) {
+    var adding by remember { mutableStateOf<LeaveBreak?>(null) }
+    fun addReminder(b: LeaveBreak, style: AlertStyle, alert: EventAlert) {
         val first = b.leave.first()
-        val wait = today.daysUntil(first)
-        val alert = EventAlert(if (wait > 7) -7 else if (wait > 1) -1 else 0, 9 * 60)
         val e = PersonalEvent(
             id = eventId(b), name = f.str.leaveEventName(dateList(b.leave, f)), date = first.toString(),
             remind = true, lead = if (alert.offset == 0) EventLead.ON_DAY else EventLead.SPECIFIC,
-            remindMinutes = alert.minutes, remindOffsetDays = -alert.offset, style = AlertStyle.NOTIFY,
-            reminder = alert, alertsV2 = true,
+            remindMinutes = alert.minutes, remindOffsetDays = -alert.offset, style = style,
+            reminder = alert.takeIf { style == AlertStyle.NOTIFY }, alarm = alert.takeIf { style == AlertStyle.REMIND }, alertsV2 = true,
         )
         fun store() = scope.launch { a.events.upsert(e); ReminderScheduler.reschedule(ctx) }
-        AlertGate.ensure(ctx, onDeclined = { store() }) { store() }
+        AlertGate.ensure(ctx, alarm = style == AlertStyle.REMIND, onDeclined = { store() }) { store() }
+    }
+    adding?.let { b ->
+        AlertEditDialog(
+            title = f.str.leaveEventName(dateList(b.leave, f)), style = AlertStyle.NOTIFY, offset = 0, minutes = null,
+            anchor = b.leave.first(), repeats = false, onDismiss = { adding = null },
+            onSave = { st, off, min -> adding = null; addReminder(b, st, EventAlert(off, min)) },
+        )
     }
     // Most days off for each leave day; then the longer break, then the earlier one.
     val best = suggestions.maxWithOrNull(compareBy<LeaveBreak> { it.days }.thenByDescending { it.start })
@@ -149,7 +156,7 @@ fun SuggestedLeavesScreen(nav: NavController) {
                 for ((ym, month) in suggestions.groupBy { it.leave.first().let { d -> d.year * 100 + d.month.number } }) {
                     item(key = "h$ym") { SectionTitle(f.monthTitle(ym / 100, ym % 100)) }
                     itemsIndexed(month, key = { _, x -> x.leave.first().toString() }) { i, x ->
-                        LeaveCard(x, added = eventId(x) in eventIds, Modifier.animateItem().riseIn(i)) { addReminder(x) }
+                        LeaveCard(x, added = eventId(x) in eventIds, Modifier.animateItem().riseIn(i)) { adding = x }
                     }
                 }
                 item(key = "basis") {

@@ -77,7 +77,7 @@ class CycleStore(private val context: Context) {
         cycleLength = Cycle.clampCycle(p[K.cycle] ?: Cycle.DEFAULT_CYCLE),
         periodLength = Cycle.clampPeriod(p[K.period] ?: Cycle.DEFAULT_PERIOD),
         remind = p[K.remind] ?: true,
-        remindDaysBefore = (p[K.daysBefore] ?: 2).coerceIn(0, 7),
+        remindDaysBefore = (p[K.daysBefore] ?: 2).coerceIn(org.sanatan.core.events.AlertTime.OFFSETS),
         remindStyle = p[K.style]?.let { runCatching { AlertStyle.valueOf(it) }.getOrNull() } ?: AlertStyle.NOTIFY,
         remindMinutes = (p[K.minutes] ?: (9 * 60)).coerceIn(0, 24 * 60 - 1),
         )
@@ -96,7 +96,7 @@ class CycleStore(private val context: Context) {
         p[K.cycle] = Cycle.clampCycle(c.cycleLength)
         p[K.period] = Cycle.clampPeriod(c.periodLength)
         p[K.remind] = c.remind
-        p[K.daysBefore] = c.remindDaysBefore.coerceIn(0, 7)
+        p[K.daysBefore] = c.remindDaysBefore.coerceIn(org.sanatan.core.events.AlertTime.OFFSETS)
         p[K.style] = c.remindStyle.name
         p[K.minutes] = c.remindMinutes.coerceIn(0, 24 * 60 - 1)
     }
@@ -105,7 +105,7 @@ class CycleStore(private val context: Context) {
     suspend fun setReminder(on: Boolean, style: AlertStyle, daysBefore: Int, minutes: Int) = context.cycleStore.edit { p ->
         p[K.remind] = on
         p[K.style] = style.name
-        p[K.daysBefore] = daysBefore.coerceIn(0, 7)
+        p[K.daysBefore] = daysBefore.coerceIn(org.sanatan.core.events.AlertTime.OFFSETS)
         p[K.minutes] = minutes.coerceIn(0, 24 * 60 - 1)
     }
 

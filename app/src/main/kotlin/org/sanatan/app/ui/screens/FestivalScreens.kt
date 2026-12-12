@@ -194,7 +194,9 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                 val existing = alerts.firstOrNull { it.style == style }
                 val base = existing ?: Reminder.new(obs.id, genericName(obs, Lang.EN), genericName(obs, Lang.HI), style)
                 AlertEditDialog(
-                    title = genericName(obs, f.lang), style = style, offset = base.offset, minutes = base.minutes,
+                    title = genericName(obs, f.lang), style = style,
+                    // A new one starts on the festival's own day, with the time still to pick.
+                    offset = existing?.offset ?: 0, minutes = existing?.minutes, anchor = obs.date,
                     onDismiss = { editingAlert = null },
                     onSave = { st, off, min ->
                         editingAlert = null
@@ -235,7 +237,7 @@ fun FestivalDetailScreen(nav: NavController, key: String) {
                             Column(Modifier.weight(1f)) {
                                 PrimaryButton(label, icon = if (on) Icons.Outlined.CheckCircle else alertIcon(style), light = true,
                                     modifier = Modifier.fillMaxWidth(), onClick = { editingAlert = style })
-                                if (existing != null) Text(alertWhenLabel(existing.offset, existing.minutes, f), style = MaterialTheme.typography.bodySmall,
+                                if (existing != null) Text(alertDateLabel(obs.date, existing.offset, existing.minutes, f), style = MaterialTheme.typography.bodySmall,
                                     color = Sanatan.OnHeroSoft, maxLines = 1, modifier = Modifier.padding(top = 4.dp, start = 6.dp))
                             }
                         }
