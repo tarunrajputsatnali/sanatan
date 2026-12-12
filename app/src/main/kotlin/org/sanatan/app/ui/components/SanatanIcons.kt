@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -186,16 +187,14 @@ fun MoonPhase(tithi: Int, size: Dp, modifier: Modifier = Modifier) {
         if (illum > 0.08f) drawCircle(
             Brush.radialGradient(listOf(Color(0xFFFFF4CC).copy(alpha = 0.45f * illum), Color.Transparent), c, w / 2f), w / 2f, c,
         )
-        // Unlit disc.
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF2B3F8F), Color(0xFF16245E)), c, r), r, c)
-        val dark = illum < 0.03f
-        if (dark) {
-            // Earthshine: a fine bright rim and a faint sheen, so the new moon reads as the Moon, not a ring.
-            drawCircle(Color.White.copy(alpha = 0.10f), r * 0.92f, c.copy(x = c.x + (if (waxing) r * 0.06f else -r * 0.06f)))
-            drawCircle(Color(0xFFFFF4CC).copy(alpha = 0.55f), r, c, style = Stroke(width = 1.2.dp.toPx()))
+        // Only the lit part is drawn, as the Moon looks in the sky. Tilted: the waxing Moon (evening, western sky)
+        // is lit from lower right, the waning Moon (morning, eastern sky) from lower left.
+        if (illum < 0.03f) {
+            drawCircle(Color(0xFFFFF4CC).copy(alpha = 0.35f), r, c, style = Stroke(width = 1.dp.toPx()))
             return@Canvas
         }
-        val tx = r * (1 - 2 * illum)
+        // Thinnest crescents are drawn a little fatter so they stay readable at this size.
+        val tx = r * (1 - 2 * illum.coerceAtLeast(0.15f))
         val lit = Path().apply {
             val rect = androidx.compose.ui.geometry.Rect(c, r)
             moveTo(c.x, c.y - r)
@@ -205,16 +204,17 @@ fun MoonPhase(tithi: Int, size: Dp, modifier: Modifier = Modifier) {
             arcTo(trect, 90f, sweep, false)
             close()
         }
-        val litCentre = Offset(c.x + (if (waxing) r * 0.35f else -r * 0.35f), c.y - r * 0.25f)
-        drawPath(lit, Brush.radialGradient(listOf(Color(0xFFFFFCF0), Color(0xFFF6E7B8)), litCentre, r * 1.4f))
-        clipPath(lit) {
-            val crater = Color(0xFFC9B37A).copy(alpha = 0.22f)
-            drawCircle(crater, r * 0.16f, Offset(c.x - r * 0.30f, c.y - r * 0.28f))
-            drawCircle(crater, r * 0.11f, Offset(c.x + r * 0.34f, c.y + r * 0.18f))
-            drawCircle(crater, r * 0.08f, Offset(c.x - r * 0.05f, c.y + r * 0.45f))
-            drawCircle(crater, r * 0.07f, Offset(c.x + r * 0.12f, c.y - r * 0.52f))
+        rotate(if (waxing) 30f else -30f, c) {
+            val litCentre = Offset(c.x + (if (waxing) r * 0.35f else -r * 0.35f), c.y - r * 0.25f)
+            drawPath(lit, Brush.radialGradient(listOf(Color(0xFFFFF0A8), Color(0xFFFFD54A)), litCentre, r * 1.4f))
+            clipPath(lit) {
+                val crater = Color(0xFFE0A82E).copy(alpha = 0.30f)
+                drawCircle(crater, r * 0.16f, Offset(c.x - r * 0.30f, c.y - r * 0.28f))
+                drawCircle(crater, r * 0.11f, Offset(c.x + r * 0.34f, c.y + r * 0.18f))
+                drawCircle(crater, r * 0.08f, Offset(c.x - r * 0.05f, c.y + r * 0.45f))
+                drawCircle(crater, r * 0.07f, Offset(c.x + r * 0.12f, c.y - r * 0.52f))
+            }
         }
-        drawCircle(Color.White.copy(alpha = 0.18f), r, c, style = Stroke(width = 1.dp.toPx()))
     }
 }
 

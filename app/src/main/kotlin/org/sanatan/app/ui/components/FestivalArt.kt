@@ -249,9 +249,9 @@ fun FestivalMotif(motif: Motif, size: Dp = 56.dp, modifier: Modifier = Modifier)
 
 
 /** The moving background themes of the blue bar. */
-enum class Ambient { SNOW, SPARKLE, MULTI, DOTS, KITES, EMBERS, STARS, MOONGLOW, BUBBLES, RAYS, MANDALA }
+enum class Ambient { SNOW, SPARKLE, MULTI, DOTS, KITES, EMBERS, STARS, MOONGLOW, BUBBLES, CALM }
 
-/** Theme for a day: its festival's effect, else by tithi (Amavasya, Purnima, Ekadashi), else rays (Shukla) or a mandala (Krishna). */
+/** Theme for a day: its festival's effect, else by tithi (Amavasya, Purnima, Ekadashi), else calm drifting light, stars and waves. */
 fun ambientFor(motif: Motif?, tithi: Int?): Ambient = when (motif) {
     Motif.TREE -> Ambient.SNOW
     Motif.DIYA, Motif.KALASH -> Ambient.SPARKLE
@@ -263,8 +263,7 @@ fun ambientFor(motif: Motif?, tithi: Int?): Ambient = when (motif) {
         30 -> Ambient.STARS
         15 -> Ambient.MOONGLOW
         11, 26 -> Ambient.BUBBLES
-        // ordinary days: bright turning rays while the Moon grows, a turning lotus and stars while it wanes
-        else -> if (tithi != null && tithi > 15) Ambient.MANDALA else Ambient.RAYS
+        else -> Ambient.CALM
     }
 }
 
@@ -275,49 +274,17 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAmbient(m: Ambient, t: 
     val d = 1.dp.toPx()
     val w = size.width; val h = size.height
     val tau = 2 * PI.toFloat()
-    if (m == Ambient.RAYS || m == Ambient.MANDALA) {
+    if (m == Ambient.CALM) {
         // two soft lights drifting, so the colour of the bar itself keeps changing
         val cols = listOf(Color(0xFFA78BFA), Color(0xFF67E8F9))
         for (j in 0..1) {
             val c = Offset(w * (0.5f + 0.4f * sin((t + j * 0.5f) * tau)), h * (0.5f + 0.35f * cos((t + j * 0.5f) * tau)))
             drawCircle(Brush.radialGradient(listOf(cols[j].copy(alpha = 0.30f), Color.Transparent), c, w * 0.45f), w * 0.45f, c)
         }
-        // centred on the sticker, top right
-        val hub = Offset(w - 48 * d, 44 * d)
-        if (m == Ambient.RAYS) {
-            val reach = w * 0.95f
-            val beam = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.20f), Color.Transparent), hub, reach)
-            rotate(t * 90f, hub) {
-                for (i in 0 until 12) {
-                    val a0 = i * tau / 12
-                    val a1 = a0 + tau / 30
-                    drawPath(Path().apply {
-                        moveTo(hub.x, hub.y)
-                        lineTo(hub.x + cos(a0) * reach, hub.y + sin(a0) * reach)
-                        lineTo(hub.x + cos(a1) * reach, hub.y + sin(a1) * reach)
-                        close()
-                    }, beam)
-                }
-            }
-        } else {
-            rotate(t * 90f, hub) {
-                for ((count, len, alpha) in listOf(Triple(16, 118f, 0.13f), Triple(8, 82f, 0.20f))) {
-                    for (i in 0 until count) rotate(i * 360f / count, hub) {
-                        val l = len * d
-                        val petal = Path().apply {
-                            moveTo(hub.x, hub.y - 30 * d)
-                            quadraticTo(hub.x + l * 0.2f, hub.y - l * 0.7f, hub.x, hub.y - l)
-                            quadraticTo(hub.x - l * 0.2f, hub.y - l * 0.7f, hub.x, hub.y - 30 * d)
-                        }
-                        drawPath(petal, Color.White.copy(alpha = alpha), style = Stroke(1.3f * d))
-                    }
-                }
-            }
-            for (i in 0 until 14) {
-                val a = (sin((t * (if (i % 3 == 0) 3 else 2) + frac(i * 0.3719f)) * tau) + 1f) / 2f
-                drawCircle(Color.White.copy(alpha = 0.15f + a * 0.7f), (0.9f + (i % 3) * 0.6f) * d,
-                    Offset(frac(i * 0.6180339f + 0.13f) * w, frac(i * 0.7548776f + 0.31f) * h))
-            }
+        for (i in 0 until 14) {
+            val a = (sin((t * (if (i % 3 == 0) 3 else 2) + frac(i * 0.3719f)) * tau) + 1f) / 2f
+            drawCircle(Color.White.copy(alpha = 0.15f + a * 0.7f), (0.9f + (i % 3) * 0.6f) * d,
+                Offset(frac(i * 0.6180339f + 0.13f) * w, frac(i * 0.7548776f + 0.31f) * h))
         }
         // two slow waves rolling along the foot of the bar
         for (j in 0..1) {
@@ -390,7 +357,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAmbient(m: Ambient, t: 
                 val x = x0 * w + sin((t + ph) * 2 * tau) * 5 * d
                 drawCircle(Color(0xFFFFB347).copy(alpha = (1f - f) * 0.7f), (1.6f + (i % 2)) * d, Offset(x, h - f * h))
             }
-            Ambient.RAYS, Ambient.MANDALA -> {}
+            Ambient.CALM -> {}
         }
     }
 }
