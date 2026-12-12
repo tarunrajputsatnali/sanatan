@@ -175,7 +175,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
 }
 
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, light: Boolean = false, onHero: Boolean = true) {
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, light: Boolean = false, onHero: Boolean = true, enabled: Boolean = true) {
     val shape = RoundedCornerShape(22.dp)
     val press = remember { MutableInteractionSource() }
     Row(
@@ -184,7 +184,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
             .pressScale(press, 0.96f)
             .clip(shape)
             .then(if (light) Modifier.background(if (onHero) Color.White else Sanatan.Card) else Modifier.background(Sanatan.hero))
-            .clickable(interactionSource = press, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = press, indication = LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
