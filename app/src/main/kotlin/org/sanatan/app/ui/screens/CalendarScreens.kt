@@ -328,17 +328,17 @@ private fun ExtraPicker(choices: List<Highlight>, extra: Highlight?, label: (Hig
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         Row(
-            Modifier.fillMaxWidth().clip(KeyShape).border(1.dp, Sanatan.Blue400, KeyShape)
+            Modifier.fillMaxWidth().clip(KeyShape).border(1.dp, Sanatan.Border, KeyShape)
                 .clickable(role = androidx.compose.ui.semantics.Role.DropdownList) { open = true }
                 .heightIn(min = 40.dp).padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (extra == null) Icon(Icons.Outlined.Add, null, tint = Sanatan.Blue600, modifier = Modifier.size(20.dp))
+            if (extra == null) Icon(Icons.Outlined.Add, null, tint = Sanatan.Muted, modifier = Modifier.size(20.dp))
             else LegendSwatch(extra.color)
             Spacer(Modifier.width(6.dp))
             Text(if (extra == null) f.str.addMore else label(extra), style = MaterialTheme.typography.labelLarge,
-                color = Sanatan.Text, maxLines = 2, modifier = Modifier.weight(1f))
-            Icon(Icons.Outlined.ArrowDropDown, null, tint = Sanatan.Blue600)
+                color = if (extra == null) Sanatan.Muted else Sanatan.Text, maxLines = 2, modifier = Modifier.weight(1f))
+            Icon(Icons.Outlined.ArrowDropDown, null, tint = Sanatan.Muted)
         }
         androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for (h in listOf<Highlight?>(null) + choices) androidx.compose.material3.DropdownMenuItem(
