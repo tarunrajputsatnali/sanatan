@@ -248,55 +248,98 @@ fun FestivalMotif(motif: Motif, size: Dp = 56.dp, modifier: Modifier = Modifier)
 }
 
 
-/** Soft moving background for the blue bar on special days; drawn in code and cheap (about 16 shapes). */
-fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAmbient(m: Motif, t: Float) {
+/** The moving background themes of the blue bar. */
+enum class Ambient { SNOW, SPARKLE, MULTI, DOTS, KITES, EMBERS, STARS, MOONGLOW, BUBBLES, AURORA }
+
+/** Theme for a day: its festival's effect, else by tithi (Amavasya, Purnima, Ekadashi), else a gentle aurora. */
+fun ambientFor(motif: Motif?, tithi: Int?): Ambient = when (motif) {
+    Motif.TREE -> Ambient.SNOW
+    Motif.DIYA, Motif.KALASH -> Ambient.SPARKLE
+    Motif.FIREWORKS -> Ambient.MULTI
+    Motif.COLOURS -> Ambient.DOTS
+    Motif.KITE -> Ambient.KITES
+    Motif.FIRE -> Ambient.EMBERS
+    else -> when (tithi) {
+        30 -> Ambient.STARS
+        15 -> Ambient.MOONGLOW
+        11, 26 -> Ambient.BUBBLES
+        else -> Ambient.AURORA
+    }
+}
+
+/** Soft moving background for the blue bar, drawn in code and cheap (at most about 16 shapes). */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAmbient(m: Ambient, t: Float) {
     val n = 16
     fun frac(v: Float) = v - kotlin.math.floor(v)
     val d = 1.dp.toPx()
+    val w = size.width; val h = size.height
+    val tau = 2 * PI.toFloat()
+    if (m == Ambient.AURORA) {
+        // three huge soft lights drifting slowly, a calm default for ordinary days
+        val cols = listOf(Color(0xFF93C5FD), Color(0xFFA78BFA), Color(0xFF67E8F9))
+        for (j in 0..2) {
+            val cx = w * (0.5f + 0.42f * sin((t + j * 0.33f) * tau))
+            val cy = h * (0.5f + 0.38f * cos((t * (if (j == 1) 2 else 1) + j * 0.21f) * tau))
+            drawCircle(Brush.radialGradient(listOf(cols[j].copy(alpha = 0.26f), Color.Transparent), Offset(cx, cy), w * 0.45f), w * 0.45f, Offset(cx, cy))
+        }
+        return
+    }
+    if (m == Ambient.MOONGLOW) {
+        val g = 0.26f + 0.07f * sin(t * tau)
+        val c = Offset(w * 0.8f, h * 0.32f)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF3C4).copy(alpha = g), Color.Transparent), c, w * 0.42f), w * 0.42f, c)
+    }
     for (i in 0 until n) {
         val x0 = frac(i * 0.6180339f + 0.13f)
         val y0 = frac(i * 0.7548776f + 0.31f)
         val ph = frac(i * 0.3719f)
         val k = if (i % 3 == 0) 2f else 1f
         when (m) {
-            Motif.TREE -> { // snowflakes falling all over the bar
-                val y = frac(t * k + ph) * (size.height + 12 * d) - 6 * d
-                val x = x0 * size.width + sin((t * 2 + ph) * 2 * PI.toFloat()) * 7 * d
-                val r = (1.4f + (i % 3) * 0.7f) * d
-                drawCircle(Color.White.copy(alpha = 0.55f + 0.3f * ph), r, Offset(x, y))
+            Ambient.SNOW -> {
+                val y = frac(t * k + ph) * (h + 12 * d) - 6 * d
+                val x = x0 * w + sin((t * 2 + ph) * tau) * 7 * d
+                drawCircle(Color.White.copy(alpha = 0.55f + 0.3f * ph), (1.4f + (i % 3) * 0.7f) * d, Offset(x, y))
             }
-            Motif.DIYA, Motif.FIREWORKS, Motif.KALASH -> { // twinkling golden sparkles
-                val a = (sin((t * k + ph) * 2 * PI.toFloat()) + 1f) / 2f
-                val c = if (m == Motif.FIREWORKS) listOf(Color(0xFFFBBF24), Color(0xFFF472B6), Color(0xFF60A5FA), Color.White)[i % 4] else Color(0xFFFFE08A)
+            Ambient.SPARKLE, Ambient.MULTI -> {
+                val a = (sin((t * k + ph) * tau) + 1f) / 2f
+                val c = if (m == Ambient.MULTI) listOf(Color(0xFFFBBF24), Color(0xFFF472B6), Color(0xFF60A5FA), Color.White)[i % 4] else Color(0xFFFFE08A)
                 val r = (2.5f + (i % 3) * 1.5f) * d
-                val o = Offset(x0 * size.width, y0 * size.height)
+                val o = Offset(x0 * w, y0 * h)
                 drawLine(c.copy(alpha = a * 0.85f), Offset(o.x - r, o.y), Offset(o.x + r, o.y), 1.3f * d, StrokeCap.Round)
                 drawLine(c.copy(alpha = a * 0.85f), Offset(o.x, o.y - r), Offset(o.x, o.y + r), 1.3f * d, StrokeCap.Round)
             }
-            Motif.COLOURS -> { // soft colour dots drifting up
-                val y = size.height - frac(t + ph) * (size.height + 20 * d) + 10 * d
-                val x = x0 * size.width + sin((t + ph) * 2 * PI.toFloat()) * 8 * d
+            Ambient.STARS, Ambient.MOONGLOW -> { // twinkling stars; Amavasya gets more, Purnima only a few
+                if (m == Ambient.MOONGLOW && i % 2 == 0) continue
+                val a = (sin((t * k + ph) * tau) + 1f) / 2f
+                val r = (0.9f + (i % 3) * 0.6f) * d
+                drawCircle(Color.White.copy(alpha = 0.25f + a * 0.6f), r, Offset(x0 * w, y0 * h))
+            }
+            Ambient.DOTS -> {
+                val y = h - frac(t + ph) * (h + 20 * d) + 10 * d
+                val x = x0 * w + sin((t + ph) * tau) * 8 * d
                 val c = listOf(Color(0xFFF472B6), Color(0xFF34D399), Color(0xFFFBBF24), Color(0xFF60A5FA), Color(0xFFA78BFA))[i % 5]
                 drawCircle(c.copy(alpha = 0.38f), (3f + (i % 3) * 1.6f) * d, Offset(x, y))
             }
-            Motif.KITE -> { // small kites rising and swaying
-                val y = size.height - frac(t + ph) * (size.height + 20 * d) + 10 * d
-                val x = x0 * size.width + sin((t + ph) * 2 * PI.toFloat()) * 10 * d
+            Ambient.BUBBLES -> { // slow rising light bubbles
+                val f = frac(t + ph)
+                val y = h - f * (h + 16 * d) + 8 * d
+                val x = x0 * w + sin((t + ph) * tau) * 6 * d
+                drawCircle(Color.White.copy(alpha = 0.32f * sin(f * PI.toFloat())), (4f + (i % 3) * 2f) * d, Offset(x, y), style = Stroke(1.2f * d))
+            }
+            Ambient.KITES -> {
+                val y = h - frac(t + ph) * (h + 20 * d) + 10 * d
+                val x = x0 * w + sin((t + ph) * tau) * 10 * d
                 val c = listOf(Color(0xFFFBBF24), Color(0xFFF472B6), Color(0xFF34D399), Color.White)[i % 4]
                 val s = (3.5f + (i % 3)) * d
                 val p = Path().apply { moveTo(x, y - s * 1.3f); lineTo(x + s, y); lineTo(x, y + s * 1.3f); lineTo(x - s, y); close() }
                 drawPath(p, c.copy(alpha = 0.45f))
             }
-            Motif.FIRE -> { // embers rising from the bottom
+            Ambient.EMBERS -> {
                 val f = frac(t * k + ph)
-                val y = size.height - f * size.height
-                val x = x0 * size.width + sin((t + ph) * 4 * PI.toFloat()) * 5 * d
-                drawCircle(Color(0xFFFFB347).copy(alpha = (1f - f) * 0.7f), (1.6f + (i % 2)) * d, Offset(x, y))
+                val x = x0 * w + sin((t + ph) * 2 * tau) * 5 * d
+                drawCircle(Color(0xFFFFB347).copy(alpha = (1f - f) * 0.7f), (1.6f + (i % 2)) * d, Offset(x, h - f * h))
             }
-            else -> {}
+            Ambient.AURORA -> {}
         }
     }
 }
-
-/** Which motifs get a moving background. */
-fun Motif.hasAmbient() = this == Motif.TREE || this == Motif.DIYA || this == Motif.FIREWORKS || this == Motif.COLOURS || this == Motif.KITE || this == Motif.FIRE

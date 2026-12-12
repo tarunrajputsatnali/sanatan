@@ -89,10 +89,10 @@ fun SCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding:
 }
 
 @Composable
-fun HeroCard(modifier: Modifier = Modifier, ambient: Motif? = null, content: @Composable ColumnScope.() -> Unit) {
+fun HeroCard(modifier: Modifier = Modifier, ambient: Ambient? = null, content: @Composable ColumnScope.() -> Unit) {
     val reduced = LocalReducedMotion.current
     // Moving background on special days (snow, sparkles ...): a single loop value, read only while drawing.
-    val loop = if (ambient != null && ambient.hasAmbient() && !reduced)
+    val loop = if (ambient != null && !reduced)
         androidx.compose.animation.core.rememberInfiniteTransition(label = "ambient").animateFloat(0f, 1f,
             infiniteRepeatable(androidx.compose.animation.core.tween(16000, easing = androidx.compose.animation.core.LinearEasing)), label = "t") else null
     val shape = RoundedCornerShape(24.dp)

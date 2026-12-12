@@ -189,9 +189,9 @@ fun CalendarScreen(nav: NavController) {
             val dayMotif = org.sanatan.app.ui.components.FestivalArt.forDay(d?.observances.orEmpty().filter { !it.minor })
             val specials = d?.observances.orEmpty().filter { it.recurring?.name != "PANCHAK" && !it.minor }
                 .sortedBy { if (dayMotif != null && org.sanatan.app.ui.components.FestivalArt.motif(it) == dayMotif) 0 else 1 }
-            HeroCard(ambient = org.sanatan.app.ui.components.FestivalArt.forDay(d?.observances.orEmpty().filter { !it.minor })) {
+            HeroCard(ambient = org.sanatan.app.ui.components.ambientFor(dayMotif, d?.day?.tithis?.first()?.value?.number)) {
                 // One bar for every state: date with the day's Moon or sticker, the top tag with "+N", then two small buttons.
-                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty())
+                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty(), flagOnly = true)
                 androidx.compose.animation.AnimatedVisibility(
                     visible = !yearView,
                     enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
