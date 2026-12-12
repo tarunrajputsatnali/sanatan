@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.activity.compose.BackHandler
+import org.sanatan.app.ui.theme.glass
 import org.sanatan.app.ui.riseIn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -182,7 +183,23 @@ fun CalendarScreen(nav: NavController) {
             val d = selData
             // The selected day: big date and the Moon, tags for tithi, month and festivals, sun times, then actions.
             HeroCard {
-                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty())
+                // With the year overview open the bar shrinks to the date; "Go to today" takes the place of the Moon.
+                DateHeadline(sel, sel == today, d?.day?.tithis?.first()?.value?.number, d?.observances.orEmpty(),
+                    trailing = if (yearView) ({
+                        Box(
+                            Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.95f))
+                                .clickable {
+                                    direction = 1; year = today.year; month = today.month.number; selected = today.toString(); yearView = false
+                                }.padding(horizontal = 12.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(f.str.goToday, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                    }) else null)
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !yearView,
+                    enter = androidx.compose.animation.expandVertically(Motion.medium(reduced)) + fadeIn(),
+                    exit = androidx.compose.animation.shrinkVertically(Motion.medium(reduced)) + fadeOut(),
+                ) {
+                  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
                     HeroTags(d.day, d.observances)
                 }
@@ -196,11 +213,13 @@ fun CalendarScreen(nav: NavController) {
                     Box(Modifier.weight(1f, fill = true)) { if (d != null) HeroSunTimes(d.day) }
                     PrimaryButton(f.str.fullPanchang, onClick = { nav.go(Routes.day(sel)) }, light = true)
                 }
+                  }
+                }
             }
             Spacer(Modifier.height(16.dp))
             Column(Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(24.dp)).padding(8.dp)) {
               // The month minimises towards its own place among the twelve; the other months appear around it.
-              val origin = TransformOrigin(((month - 1) % 3 + 0.5f) / 3f, ((month - 1) / 3 + 0.5f) / 4f)
+              val origin = TransformOrigin(((month - 1) % 2 + 0.5f) / 2f, ((month - 1) / 2 + 0.5f) / 6f)
               androidx.compose.animation.AnimatedContent(
                 targetState = yearView,
                 transitionSpec = {
@@ -513,18 +532,20 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
             IconButton(onClick = { onShift(1) }) { Icon(Icons.Outlined.ChevronRight, f.str.nextYear, tint = Sanatan.Blue700) }
         }
         Spacer(Modifier.height(6.dp))
-        for (rowMonths in (1..12).chunked(3)) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (rowMonths in (1..12).chunked(2)) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (m in rowMonths) {
                     val current = year * 100 + m == currentYm
+                    val box = RoundedCornerShape(18.dp)
+                    // Each month is its own glass box, so the current one can shrink into its place as one piece.
                     Column(
-                        Modifier.weight(1f).riseIn(m - 1).clip(RoundedCornerShape(14.dp))
-                            .then(if (current) Modifier.background(Sanatan.Blue50).border(1.dp, Sanatan.Blue400, RoundedCornerShape(14.dp)) else Modifier)
-                            .clickable { onPick(m) }.padding(horizontal = 4.dp, vertical = 6.dp),
+                        Modifier.weight(1f).riseIn(m - 1).clip(box).glass(box)
+                            .then(if (current) Modifier.border(1.5.dp, Sanatan.Blue400, box) else Modifier)
+                            .clickable { onPick(m) }.padding(horizontal = 8.dp, vertical = 8.dp),
                     ) {
-                        Text(f.str.monthsGregorian[m - 1], style = MaterialTheme.typography.labelLarge,
-                            color = if (current) Sanatan.Blue700 else Sanatan.Text, modifier = Modifier.padding(start = 3.dp, bottom = 3.dp), maxLines = 1)
-                        MiniMonth(year, m, marked, today, emptyList(), 7, 1.45f) { onPick(m) }
+                        Text(f.str.monthsGregorian[m - 1], style = MaterialTheme.typography.titleSmall,
+                            color = if (current) Sanatan.Blue700 else Sanatan.Text, modifier = Modifier.padding(start = 2.dp, bottom = 4.dp), maxLines = 1)
+                        MiniMonth(year, m, marked, today, emptyList(), 9, 1.15f) { onPick(m) }
                     }
                 }
             }

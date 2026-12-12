@@ -342,7 +342,7 @@ fun Modifier.clickableRow(onClick: () -> Unit): Modifier = this.then(Modifier.cl
  * (or the festival's art). Shared by the Calendar panel and the day screen.
  */
 @Composable
-fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: List<Observance>) {
+fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: List<Observance>, trailing: (@Composable () -> Unit)? = null) {
     val f = LocalFormat.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(f.num(date.day), color = Color.White, fontSize = 46.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold)
@@ -361,7 +361,8 @@ fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: Li
         }
         val motif = org.sanatan.app.ui.components.FestivalArt.forDay(observances.filter { !it.minor })
         // With very large text the month name needs the room more than the picture does.
-        if (androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f) {
+        if (trailing != null) trailing()
+        else if (androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f) {
             if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 60.dp)
             else if (tithi != null) MoonPhase(tithi, 60.dp)
         }
