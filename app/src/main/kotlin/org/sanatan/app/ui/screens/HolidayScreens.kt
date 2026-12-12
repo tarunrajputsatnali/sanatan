@@ -1,5 +1,12 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.EventRepeat
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.LocalCafe
+import androidx.compose.material.icons.rounded.FlightTakeoff
 import org.sanatan.app.ui.components.caption
 import org.sanatan.app.ui.components.SoftButton
 import androidx.compose.material.icons.outlined.Edit
@@ -35,14 +42,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.material.icons.outlined.EventBusy
-import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Weekend
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -128,7 +130,7 @@ fun HolidaySettingsScreen(nav: NavController) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp + LocalBarSpace.current)) {
                 SCard(Modifier.padding(top = 4.dp).riseIn(0), onClick = { nav.go(Routes.SUGGESTED_LEAVES) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Outlined.EventAvailable)
+                        HolidayBadge(Icons.Rounded.FlightTakeoff, HolidayTint.Leaves)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(f.str.suggestedLeaves, style = MaterialTheme.typography.titleSmall)
@@ -140,7 +142,7 @@ fun HolidaySettingsScreen(nav: NavController) {
                 Column(Modifier.riseIn(0)) {
                     SectionTitle(f.str.weeklyHolidays)
                     SCard {
-                        ToggleRow(Icons.Outlined.Weekend, f.str.saturdayHoliday, s.saturdays != SaturdayRule.OFF) {
+                        DayOffRow(Icons.Rounded.LocalCafe, HolidayTint.Saturday, f.str.saturdayHoliday, s.saturdays != SaturdayRule.OFF) {
                             scope.launch { a.settings.setSaturdays(if (it) SaturdayRule.ALL else SaturdayRule.OFF) }
                         }
                         // Which Saturdays, shown while Saturdays count at all. Indented to line up with the labels.
@@ -149,7 +151,7 @@ fun HolidaySettingsScreen(nav: NavController) {
                                 SaturdayRule.SECOND_AND_FOURTH to f.str.secondFourthSaturdays, SaturdayRule.SECOND_ONLY to f.str.secondSaturday)) {
                                 val on = s.saturdays == rule
                                 Row(
-                                    Modifier.fillMaxWidth().padding(start = 48.dp).clip(RoundedCornerShape(12.dp))
+                                    Modifier.fillMaxWidth().padding(start = 52.dp).clip(RoundedCornerShape(12.dp))
                                         .selectable(selected = on, role = Role.RadioButton) { scope.launch { a.settings.setSaturdays(rule) } }
                                         .heightIn(min = 44.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -161,11 +163,11 @@ fun HolidaySettingsScreen(nav: NavController) {
                             }
                         }
                         Divider()
-                        ToggleRow(Icons.Outlined.WbSunny, f.str.sundayHoliday, s.sundayHoliday) { scope.launch { a.settings.setSundayHoliday(it) } }
+                        DayOffRow(Icons.Rounded.WbSunny, HolidayTint.Sunday, f.str.sundayHoliday, s.sundayHoliday) { scope.launch { a.settings.setSundayHoliday(it) } }
                         Divider()
                         // Laid out like the switch rows above: badge, then the label with its hint.
                         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconBadge(Icons.Outlined.EventBusy)
+                            HolidayBadge(Icons.Rounded.EventRepeat, HolidayTint.Weekly)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(f.str.otherWeeklyOff, style = MaterialTheme.typography.titleSmall)
@@ -188,7 +190,7 @@ fun HolidaySettingsScreen(nav: NavController) {
                         // Yearly ones first by their day in the year, then single dates in order.
                         val list = s.customHolidays.sortedWith(compareBy<CustomHoliday> { !it.yearly }.thenBy { if (it.yearly) it.date.substring(5) else it.date })
                         if (list.isEmpty()) Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            IconBadge(Icons.Outlined.Event, size = 48.dp)
+                            HolidayBadge(Icons.Rounded.Celebration, HolidayTint.Own, 52.dp)
                             Text(f.str.noHolidaysYet, style = MaterialTheme.typography.caption, color = Sanatan.Muted, textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(top = 12.dp, start = 8.dp, end = 8.dp))
                         }
@@ -196,7 +198,7 @@ fun HolidaySettingsScreen(nav: NavController) {
                             if (i > 0) Divider()
                             Row(Modifier.fillMaxWidth().clickable { editing = h.id }.heightIn(min = 60.dp).padding(vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                IconBadge(Icons.Outlined.Event, Sanatan.Holiday, Sanatan.Holiday.copy(alpha = 0.12f))
+                                HolidayBadge(Icons.Rounded.Celebration, HolidayTint.Own)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(h.name, style = MaterialTheme.typography.titleSmall)
@@ -232,6 +234,29 @@ fun HolidaySettingsScreen(nav: NavController) {
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(f.str.cancel) } },
             containerColor = Sanatan.Card,
         )
+    }
+}
+
+/** One colour for each setting on this page, so they can be told apart at a glance. */
+private object HolidayTint {
+    val Leaves = Color(0xFF0D9488)
+    val Saturday = Color(0xFF8B5CF6)
+    val Sunday = Color(0xFFF59E0B)
+    val Weekly = Color(0xFF3B82F6)
+    val Own = Color(0xFFEC4899)
+}
+
+@Composable
+private fun HolidayBadge(icon: ImageVector, colour: Color, size: Dp = 40.dp) = IconBadge(icon, colour, colour.copy(alpha = 0.14f), size)
+
+/** A weekend switch: badge, label, switch. */
+@Composable
+private fun DayOffRow(icon: ImageVector, colour: Color, label: String, value: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        HolidayBadge(icon, colour)
+        Spacer(Modifier.width(12.dp))
+        Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(end = 12.dp))
+        Switch(checked = value, onCheckedChange = onChange, colors = SwitchDefaults.colors(checkedTrackColor = Sanatan.Blue600))
     }
 }
 

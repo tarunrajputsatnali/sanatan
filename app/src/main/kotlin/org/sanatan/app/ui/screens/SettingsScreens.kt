@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.material.icons.outlined.BeachAccess
 import androidx.compose.foundation.layout.imePadding
 import org.sanatan.app.ui.go
 import org.sanatan.app.ui.back
@@ -89,7 +90,6 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Pin
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Weekend
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.sanatan.app.ui.components.Divider
@@ -141,7 +141,7 @@ fun SettingsScreen(nav: NavController) {
             Column(Modifier.riseIn(2)) {
                 Spacer(Modifier.height(12.dp))
                 SCard(onClick = { nav.go(Routes.HOLIDAY_SETTINGS) }) {
-                    LinkRow(Icons.Outlined.Weekend, f.str.holidaySettings)
+                    LinkRow(Icons.Outlined.BeachAccess, f.str.holidaySettings)
                 }
                 if (s.cycleAllowed) {
                     Spacer(Modifier.height(12.dp))
