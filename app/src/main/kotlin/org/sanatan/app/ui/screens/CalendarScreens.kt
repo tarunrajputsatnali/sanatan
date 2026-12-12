@@ -252,7 +252,7 @@ fun CalendarScreen(nav: NavController) {
                 ) {
                   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (d == null) org.sanatan.app.ui.components.SkeletonBar(0.5f, 22.dp, Color.White.copy(alpha = 0.25f)) else {
-                    // At most three tags; the rest fold into "+N", which opens the full Panchang.
+                    // Only the top tag; the rest fold into "+N", which opens the full Panchang.
                     val DI = org.sanatan.app.ui.components.DetailIcons
                     val items = buildList {
                         for (o in specials) add(BarTag(o.title(f.lang), DI.category(o.category.name), true, null))
@@ -592,7 +592,7 @@ private class BarTag(val text: String, val icon: androidx.compose.ui.graphics.ve
 /** Shows at most [max] tags on the blue bar; the rest fold into a "+N" tag that runs [onMore]. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun CappedTags(items: List<BarTag>, modifier: Modifier = Modifier, max: Int = 3, onMore: () -> Unit) {
+private fun CappedTags(items: List<BarTag>, modifier: Modifier = Modifier, max: Int = 1, onMore: () -> Unit) {
     val f = LocalFormat.current
     val extra = items.size - max
     // Two tags keep room for "+N" without it wrapping alone onto a third line.
