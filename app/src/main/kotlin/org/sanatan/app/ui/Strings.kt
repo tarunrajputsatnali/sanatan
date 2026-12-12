@@ -438,11 +438,7 @@ class Strings(val lang: Lang) {
     val moonSighting get() = s("date may change", "तारीख बदल सकती है")
     val saturdayHoliday get() = s("Count Saturdays as holidays", "शनिवार को भी अवकाश गिनें")
     val otherWeeklyOffNote get() = s("Tap a day to mark it off", "अवकाश वाले दिन चुनें")
-    val bestBreak get() = s("Best break", "सबसे बढ़िया अवकाश")
-    val leaveChip get() = s("Leave", "छुट्टी")
-    val keyLeave get() = s("Leave to take", "लेनी है")
-    val keyHoliday get() = s("Holiday", "अवकाश")
-    val keyWeeklyOff get() = s("Weekly off", "साप्ताहिक अवकाश")
+    fun bestBreak(dates: String, days: String) = s("Best: $dates · $days days off", "सबसे अच्छा: $dates · $days दिन")
     val allSaturdays get() = s("All Saturdays", "सभी शनिवार")
     val secondFourthSaturdays get() = s("2nd and 4th Saturdays only", "केवल दूसरा और चौथा शनिवार")
     val secondSaturday get() = s("2nd Saturday only", "केवल दूसरा शनिवार")
@@ -450,33 +446,19 @@ class Strings(val lang: Lang) {
     val holidaySettings get() = s("Holiday settings", "अवकाश सेटिंग")
     val suggestedLeaves get() = s("Suggested leaves", "छुट्टी के सुझाव")
     val suggestedLeavesNote get() = s("Take a day or two off, get a long break", "एक-दो दिन की छुट्टी लें, लंबा अवकाश पाएँ")
-    val suggestedLeavesBasis get() = s("Based on the government holiday list, your weekly days off and your own holidays. Government dates can change.",
-        "सरकारी अवकाश सूची, आपकी साप्ताहिक छुट्टी और आपकी अपनी छुट्टियों पर आधारित। सरकारी तारीख़ें बदल सकती हैं।")
-    fun noOfficialList(year: String) = s("The government list for $year is not out yet, so only the 3 national holidays and your own holidays are used for it.",
-        "$year की सरकारी सूची अभी नहीं आई है, इसलिए उसके लिए केवल 3 राष्ट्रीय अवकाश और आपकी छुट्टियाँ ली गई हैं।")
-    val maxLeaveDays get() = s("Leave days you can take", "आप कितने दिन की छुट्टी ले सकते हैं")
-    fun takeLeaveOn(dates: String) = s("Take leave on $dates", "$dates को छुट्टी लें")
-    fun daysForLeaves(days: String, leaves: String, one: Boolean) =
-        s("$days days off for $leaves ${if (one) "leave" else "leaves"}", "$leaves दिन की छुट्टी में $days दिन का अवकाश")
-    fun includesDays(names: String) = s("Includes $names", "शामिल: $names")
-    val leaveKey get() = s("Blue: leave to take. Red: already off.", "नीला: छुट्टी लेनी है। लाल: पहले से अवकाश।")
+    val suggestedLeavesBasis get() = s("Government dates can change.", "सरकारी तारीख़ें बदल सकती हैं।")
+    fun noOfficialList(year: String) = s("$year government list not out yet.", "$year की सरकारी सूची अभी नहीं आई।")
+    val maxLeaveDays get() = s("Leaves", "छुट्टी")
+    fun takeLeaveOn(dates: String) = s("Leave: $dates", "छुट्टी: $dates")
     val addLeaveReminder get() = s("Add reminder", "रिमाइंडर जोड़ें")
     val leaveReminderAdded get() = s("Reminder added", "रिमाइंडर जुड़ गया")
     fun leaveEventName(dates: String) = s("Leave: $dates", "छुट्टी: $dates")
-    fun noLeaveSuggestions(n: String, days: String, one: Boolean) = s(
-        "No break of $days days or more uses exactly $n leave ${if (one) "day" else "days"} with your holiday settings.",
-        "आपकी अवकाश सेटिंग में ठीक $n दिन की छुट्टी से $days या उससे ज़्यादा दिन का अवकाश नहीं बनता।")
-    fun isWorkingSaturday(date: String) = s("$date is a working Saturday in your settings.", "आपकी सेटिंग में $date वाला शनिवार कार्य दिवस है।")
-    fun saturdaysWouldGive(rule: org.sanatan.core.festival.SaturdayRule, count: String, one: Boolean): String {
-        val which = when (rule) {
-            org.sanatan.core.festival.SaturdayRule.ALL -> s("all Saturdays", "सभी शनिवार")
-            org.sanatan.core.festival.SaturdayRule.SECOND_AND_FOURTH -> s("2nd and 4th Saturdays", "दूसरे और चौथे शनिवार")
-            else -> s("the 2nd Saturday", "दूसरे शनिवार")
-        }
-        return s("Counting $which as holidays would give $count ${if (one) "break" else "breaks"}.", "$which को अवकाश गिनने पर $count अवकाश मिलेंगे।")
+    fun noLeaveSuggestions(n: String, one: Boolean) = s("No long break with $n ${if (one) "leave" else "leaves"}", "$n छुट्टी में कोई लंबा अवकाश नहीं")
+    fun saturdaysWouldGive(rule: org.sanatan.core.festival.SaturdayRule) = when (rule) {
+        org.sanatan.core.festival.SaturdayRule.ALL -> s("With all Saturdays off there is one.", "सभी शनिवार अवकाश हों तो मिलेगा।")
+        org.sanatan.core.festival.SaturdayRule.SECOND_AND_FOURTH -> s("With 2nd and 4th Saturdays off there is one.", "दूसरा और चौथा शनिवार अवकाश हो तो मिलेगा।")
+        else -> s("With the 2nd Saturday off there is one.", "दूसरा शनिवार अवकाश हो तो मिलेगा।")
     }
-    fun forExample(range: String, leave: String) = s("For example, $range with leave on $leave.", "जैसे $leave को छुट्टी लेकर $range।")
-    val changeInHolidaySettings get() = s("You can change this in Holiday settings.", "इसे अवकाश सेटिंग में बदल सकते हैं।")
     val weeklyHolidays get() = s("Weekly holidays", "साप्ताहिक अवकाश")
     val otherWeeklyOff get() = s("Other weekly days off", "अन्य साप्ताहिक छुट्टी")
     val myHolidays get() = s("My holidays", "मेरी छुट्टियाँ")
