@@ -11,6 +11,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.ui.semantics.Role
+import org.sanatan.core.festival.SaturdayRule
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -110,7 +117,26 @@ fun HolidaySettingsScreen(nav: NavController) {
                 Column(Modifier.riseIn(0)) {
                     SectionTitle(f.str.weeklyHolidays)
                     SCard {
-                        ToggleRow(Icons.Outlined.Weekend, f.str.saturdayHoliday, s.saturdayHoliday) { scope.launch { a.settings.setSaturdayHoliday(it) } }
+                        ToggleRow(Icons.Outlined.Weekend, f.str.saturdayHoliday, s.saturdays != SaturdayRule.OFF) {
+                            scope.launch { a.settings.setSaturdays(if (it) SaturdayRule.ALL else SaturdayRule.OFF) }
+                        }
+                        // Which Saturdays, shown while Saturdays count at all.
+                        if (s.saturdays != SaturdayRule.OFF) Column(Modifier.fillMaxWidth().selectableGroup().padding(bottom = 4.dp)) {
+                            for ((rule, label) in listOf(SaturdayRule.ALL to f.str.allSaturdays,
+                                SaturdayRule.SECOND_AND_FOURTH to f.str.secondFourthSaturdays, SaturdayRule.SECOND_ONLY to f.str.secondSaturday)) {
+                                Row(
+                                    Modifier.fillMaxWidth().selectable(selected = s.saturdays == rule, role = Role.RadioButton) {
+                                        scope.launch { a.settings.setSaturdays(rule) }
+                                    }.heightIn(min = 44.dp).padding(start = 40.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    RadioButton(selected = s.saturdays == rule, onClick = null,
+                                        colors = RadioButtonDefaults.colors(selectedColor = Sanatan.Blue600))
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(label, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
                         Divider()
                         ToggleRow(Icons.Outlined.Weekend, f.str.sundayHoliday, s.sundayHoliday) { scope.launch { a.settings.setSundayHoliday(it) } }
                         Divider()

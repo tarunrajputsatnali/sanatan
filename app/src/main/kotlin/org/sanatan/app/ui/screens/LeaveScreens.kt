@@ -90,9 +90,7 @@ fun SuggestedLeavesScreen(nav: NavController) {
     val eventIds = remember(events) { events.map { it.id }.toSet() }
     // Recomputed whenever the holiday settings change.
     val suggestions = remember(s, today, max) {
-        LeaveSuggester.suggest(today, LocalDate(today.year + 1, 12, 31), max,
-            isWeeklyOff = { s.isWeeklyOff(it.dayOfWeek) },
-            isHoliday = { it in GazettedHolidays.dates(it.year) || s.customHolidaysOn(it).isNotEmpty() })
+        LeaveSuggester.suggest(today, LocalDate(today.year + 1, 12, 31), max, s.holidayRules)
     }
     fun addReminder(b: LeaveBreak) {
         val first = b.leave.first()

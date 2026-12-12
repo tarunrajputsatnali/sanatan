@@ -28,13 +28,11 @@ object LeaveSuggester {
 
     /**
      * Suggestions whose leave days fall on or between [from] and [to], in date order.
-     * [isWeeklyOff] is the user's weekly pattern; [isHoliday] is a government or personal holiday.
+     * What counts as a day off comes only from [rules], the user's holiday settings.
      */
-    fun suggest(
-        from: LocalDate, to: LocalDate, maxLeaves: Int,
-        isWeeklyOff: (LocalDate) -> Boolean, isHoliday: (LocalDate) -> Boolean,
-    ): List<LeaveSuggestion> {
-        fun off(d: LocalDate) = isWeeklyOff(d) || isHoliday(d)
+    fun suggest(from: LocalDate, to: LocalDate, maxLeaves: Int, rules: HolidayRules): List<LeaveSuggestion> {
+        fun off(d: LocalDate) = rules.isHoliday(d)
+        fun extra(d: LocalDate) = rules.isDatedHoliday(d) && !rules.isWeeklyOff(d)
         val out = mutableListOf<LeaveSuggestion>()
         var d = from.minus(DatePeriod(days = MAX_RUN))
         val last = to.plus(DatePeriod(days = MAX_RUN))
@@ -42,10 +40,10 @@ object LeaveSuggester {
             if (!off(d)) { d = d.next(); continue }
             // The run of days off starting here.
             var end = d
-            var real = isHoliday(d) && !isWeeklyOff(d)
+            var real = extra(d)
             while (off(end.next()) && d.daysUntil(end) < MAX_RUN) {
                 end = end.next()
-                if (isHoliday(end) && !isWeeklyOff(end)) real = true
+                if (extra(end)) real = true
             }
             if (real) {
                 val options = options(d, end, maxLeaves, ::off).filter { o ->

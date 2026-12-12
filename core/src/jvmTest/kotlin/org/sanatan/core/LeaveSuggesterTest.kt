@@ -1,24 +1,32 @@
 package org.sanatan.core
 
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import org.sanatan.core.festival.GazettedHolidays
+import kotlinx.datetime.plus
+import org.sanatan.core.festival.HolidayRules
 import org.sanatan.core.festival.LeaveBreak
 import org.sanatan.core.festival.LeaveSuggester
 import org.sanatan.core.festival.LeaveSuggestion
+import org.sanatan.core.festival.SaturdayRule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class LeaveSuggesterTest {
-    private fun run(year: Int, max: Int = 2, saturday: Boolean = true, own: Set<String> = emptySet()): List<LeaveSuggestion> {
+    private fun rules(
+        saturdays: SaturdayRule = SaturdayRule.ALL, sundays: Boolean = true,
+        weekdays: Set<DayOfWeek> = emptySet(), own: Set<String> = emptySet(),
+    ): HolidayRules {
         val mine = own.map(LocalDate::parse).toSet()
-        return LeaveSuggester.suggest(
-            LocalDate(year, 1, 1), LocalDate(year, 12, 31), max,
-            isWeeklyOff = { it.dayOfWeek == DayOfWeek.SUNDAY || (saturday && it.dayOfWeek == DayOfWeek.SATURDAY) },
-            isHoliday = { it in GazettedHolidays.dates(it.year) || it in mine },
-        )
+        return HolidayRules(sundays, saturdays, weekdays) { it in mine }
     }
+
+    private fun run(year: Int, max: Int = 2, saturdays: SaturdayRule = SaturdayRule.ALL, own: Set<String> = emptySet()) =
+        run(year, max, rules(saturdays, own = own))
+
+    private fun run(year: Int, max: Int, rules: HolidayRules): List<LeaveSuggestion> =
+        LeaveSuggester.suggest(LocalDate(year, 1, 1), LocalDate(year, 12, 31), max, rules)
 
     private fun LeaveBreak.text() = "${leave.joinToString("+")} -> $start..$end"
     private fun List<LeaveSuggestion>.on(leaveDay: String) = firstOrNull { LocalDate.parse(leaveDay) in it.best.leave }
@@ -38,7 +46,7 @@ class LeaveSuggesterTest {
 
     /** Without Saturdays off the same week is only Sunday to Tuesday, too short to suggest with one day. */
     @Test fun saturdayOffChangesTheAnswer() {
-        assertEquals(null, run(2027, max = 1, saturday = false).on("2027-01-25"))
+        assertEquals(null, run(2027, max = 1, saturdays = SaturdayRule.OFF).on("2027-01-25"))
     }
 
     /** A personal holiday on Thursday 8 July 2027: taking Friday makes four days. */
@@ -48,10 +56,54 @@ class LeaveSuggesterTest {
         assertTrue(LocalDate(2027, 7, 8) >= s.best.start && LocalDate(2027, 7, 11) <= s.best.end, s.best.text())
     }
 
+    @Test fun whichSaturdaysAreOff() {
+        // January 2027: Saturdays are the 2nd, 9th, 16th, 23rd and 30th.
+        fun off(rule: SaturdayRule) = listOf(2, 9, 16, 23, 30).filter { rule.covers(LocalDate(2027, 1, it)) }
+        assertEquals(emptyList(), off(SaturdayRule.OFF))
+        assertEquals(listOf(2, 9, 16, 23, 30), off(SaturdayRule.ALL))
+        assertEquals(listOf(9, 23), off(SaturdayRule.SECOND_AND_FOURTH))
+        assertEquals(listOf(9), off(SaturdayRule.SECOND_ONLY))
+    }
+
+    /** With 2nd and 4th Saturdays off, 17 April 2027 (the 3rd) is a working day and is offered as leave. */
+    @Test fun secondAndFourthSaturdays() {
+        val s = run(2027, saturdays = SaturdayRule.SECOND_AND_FOURTH).on("2027-04-16")!!
+        assertEquals("2027-04-16+2027-04-17 -> 2027-04-15..2027-04-19", s.best.text())
+    }
+
+    /** With only the 2nd Saturday off, the 4th one (26 December 2026) has to be taken as leave. */
+    @Test fun secondSaturdayOnly() {
+        val s = run(2026, saturdays = SaturdayRule.SECOND_ONLY).on("2026-12-26")!!
+        assertEquals("2026-12-24+2026-12-26 -> 2026-12-24..2026-12-27", s.best.text())
+    }
+
+    /** Leave is never a day the settings already count as a holiday, whatever is selected. */
+    @Test fun leaveFollowsTheSettings() {
+        val choices = listOf(
+            rules(SaturdayRule.OFF, sundays = false), rules(SaturdayRule.SECOND_AND_FOURTH, weekdays = setOf(DayOfWeek.MONDAY)),
+            rules(SaturdayRule.SECOND_ONLY, own = setOf("2027-07-08")), rules(SaturdayRule.ALL, weekdays = setOf(DayOfWeek.FRIDAY)),
+        )
+        for (r in choices) for (s in run(2027, 3, r)) {
+            for (d in s.best.leave) assertTrue(!r.isHoliday(d), "$d")
+            var d = s.best.start
+            while (d <= s.best.end) {
+                assertTrue(d in s.best.leave || r.isHoliday(d), "$d")
+                d = d.plus(DatePeriod(days = 1))
+            }
+        }
+    }
+
+    /** Turning Sundays off or a weekday on changes what is suggested. */
+    @Test fun sundaysAndWeekdaysCount() {
+        assertEquals(null, run(2027, 1, rules(sundays = false)).on("2027-01-25"))
+        // Mondays off: Republic Day (a Tuesday) already makes four days, so nothing needs taking there.
+        assertEquals(null, run(2027, 1, rules(weekdays = setOf(DayOfWeek.MONDAY))).on("2027-01-25"))
+    }
+
     @Test fun neverRepeatsOrOverlaps() {
-        for (year in 2026..2028) for (max in 1..4) for (saturday in listOf(true, false)) {
-            val all = run(year, max, saturday)
-            all.zipWithNext { a, b -> assertTrue(a.best.end < b.best.start, "$year $max ${a.best.text()} / ${b.best.text()}") }
+        for (year in 2026..2028) for (max in 1..4) for (saturdays in SaturdayRule.entries) {
+            val all = run(year, max, saturdays)
+            all.zipWithNext { a, b -> assertTrue(a.best.end < b.best.start, "$year $max $saturdays ${a.best.text()} / ${b.best.text()}") }
             for (s in all) assertTrue(s.best.leave.size <= max && s.best.days >= 4)
         }
     }

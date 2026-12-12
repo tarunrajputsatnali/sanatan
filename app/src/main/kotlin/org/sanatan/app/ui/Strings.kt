@@ -437,6 +437,9 @@ class Strings(val lang: Lang) {
     val govtHoliday get() = s("Govt holiday", "सरकारी अवकाश")
     val moonSighting get() = s("date may change", "तारीख बदल सकती है")
     val saturdayHoliday get() = s("Count Saturdays as holidays", "शनिवार को भी अवकाश गिनें")
+    val allSaturdays get() = s("All Saturdays", "सभी शनिवार")
+    val secondFourthSaturdays get() = s("2nd and 4th Saturdays only", "केवल दूसरा और चौथा शनिवार")
+    val secondSaturday get() = s("2nd Saturday only", "केवल दूसरा शनिवार")
     val sundayHoliday get() = s("Count Sundays as holidays", "रविवार को अवकाश गिनें")
     val holidaySettings get() = s("Holiday settings", "अवकाश सेटिंग")
     val suggestedLeaves get() = s("Suggested leaves", "छुट्टी के सुझाव")
@@ -471,11 +474,16 @@ class Strings(val lang: Lang) {
     val holidayNote get() = s("Government holidays are always included. Your holidays stay in this app on your phone.", "सरकारी अवकाश हमेशा शामिल रहते हैं। आपकी छुट्टियाँ आपके फ़ोन के इसी ऐप में रहती हैं।")
     val holidayLegend get() = s("Holiday", "अवकाश")
     /** [weekly] are the weekly days off, 0 = Sunday. */
-    fun yearLegendHolidays(weekly: List<Int>, own: Boolean, fullList: Boolean, year: String): String {
+    fun yearLegendHolidays(weekly: List<Int>, saturdays: org.sanatan.core.festival.SaturdayRule, own: Boolean, fullList: Boolean, year: String): String {
         val off = weekly.map { if (lang == Lang.HI) weekdaysLong[it] else weekdaysLong[it] + "s" }
         val days = if (fullList) s("government holidays (Central Government, Delhi, $year)", "सरकारी अवकाश (केंद्र सरकार, दिल्ली, $year)")
             else s("the 3 national holidays (no full government list for $year)", "3 राष्ट्रीय अवकाश ($year की पूरी सरकारी सूची उपलब्ध नहीं)")
-        val parts = off + days + listOfNotNull(if (own) s("your own holidays", "आपकी अपनी छुट्टियाँ") else null)
+        val some = when (saturdays) {
+            org.sanatan.core.festival.SaturdayRule.SECOND_AND_FOURTH -> s("2nd and 4th Saturdays", "दूसरे और चौथे शनिवार")
+            org.sanatan.core.festival.SaturdayRule.SECOND_ONLY -> s("2nd Saturdays", "दूसरे शनिवार")
+            else -> null
+        }
+        val parts = off + listOfNotNull(some) + days + listOfNotNull(if (own) s("your own holidays", "आपकी अपनी छुट्टियाँ") else null)
         val list = if (parts.size == 1) parts[0] else parts.dropLast(1).joinToString(", ") + s(" and ", " और ") + parts.last()
         return s("Shaded: $list.", "रंगे हुए दिन: $list।")
     }
