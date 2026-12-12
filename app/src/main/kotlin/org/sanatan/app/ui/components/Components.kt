@@ -97,18 +97,18 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
     androidx.compose.runtime.LaunchedEffect(Unit) { if (!reduced) enter.animateTo(1f, Motion.bouncy(false)) }
     Column(
         modifier.fillMaxWidth()
-            // Soft blue glow around the card, painted only outside its edge (five cached rings).
+            // Soft blue glow around the card, painted only outside its edge (many thin cached rings, so no visible steps).
             .drawWithCache {
                 val r = 24.dp.toPx()
                 val outline = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(r))) }
                 val a0 = if (Sanatan.dark) 0.04f else 0.13f
-                val step = 5.dp.toPx(); val lift = 6.dp.toPx()
+                val n = 18; val step = 25.dp.toPx() / n; val lift = 6.dp.toPx()
                 onDrawBehind {
                     clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
-                        for (i in 1..5) {
+                        for (i in 1..n) {
                             val grow = i * step
                             drawRoundRect(
-                                Color(0xFF3B82F6).copy(alpha = a0 * (1f - i / 6f) * 1.1f),
+                                Color(0xFF3B82F6).copy(alpha = a0 * 0.46f * (1f - i / (n + 1f)).let { it * it }),
                                 topLeft = androidx.compose.ui.geometry.Offset(-grow, -grow + lift),
                                 size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
                                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),

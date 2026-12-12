@@ -163,14 +163,14 @@ fun androidx.compose.ui.Modifier.glassPanel(shape: androidx.compose.foundation.s
             addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, androidx.compose.ui.geometry.CornerRadius(r)))
         }
         val base = if (Sanatan.dark) 0.04f else 0.08f
-        val step = 4.4.dp.toPx(); val lift = 8.dp.toPx()
+        val n = 18; val step = 22.dp.toPx() / n; val lift = 8.dp.toPx()
         onDrawBehind {
-            // Five soft rings instead of nine: same look, far less to repaint while the card resizes or slides.
+            // Many thin rings with a squared falloff: a smooth fade with no visible steps. Cached, so cheap while resizing.
             clipPath(outline, androidx.compose.ui.graphics.ClipOp.Difference) {
-                for (i in 1..5) {
+                for (i in 1..n) {
                     val grow = i * step
                     drawRoundRect(
-                        Color(0xFF1E3A8A).copy(alpha = base * (1f - i / 6f) * 0.9f),
+                        Color(0xFF1E3A8A).copy(alpha = base * 0.4f * (1f - i / (n + 1f)).let { it * it }),
                         topLeft = Offset(-grow, -grow + lift), size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
                         cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + grow),
                     )
