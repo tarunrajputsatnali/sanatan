@@ -209,13 +209,6 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                             val unlocked = org.sanatan.core.cycle.CycleHistory.dashboardUnlocked(all, now)
                             AccuracyMeter(all.size, monthsSpan, unlocked)
                             Spacer(Modifier.height(10.dp))
-                            if (earlier.size < org.sanatan.core.cycle.CycleHistory.SETUP_LOGS - 1) {
-                                TextButton(onClick = { pickingEarlier = earlier.size }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                                    Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(str.cycleAddEarlier)
-                                }
-                            }
                             if (earlierError) Text(str.cycleEarlierMustBeBefore, style = MaterialTheme.typography.bodySmall, color = Sanatan.Sunday)
 
                             earlier.forEachIndexed { i, d ->
@@ -227,6 +220,13 @@ fun CycleSetupForm(initial: CycleSettings, saveLabel: String, onSave: (CycleSett
                                     androidx.compose.material3.IconButton(onClick = {
                                         earlierText = earlier.filterIndexed { j, _ -> j != i }.joinToString(",")
                                     }) { Icon(Icons.Outlined.Close, str.remove, tint = Sanatan.Muted, modifier = Modifier.size(18.dp)) }
+                                }
+                            }
+                            if (earlier.size < org.sanatan.core.cycle.CycleHistory.SETUP_LOGS - 1) {
+                                TextButton(onClick = { pickingEarlier = earlier.size }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                                    Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(str.cycleAddEarlier)
                                 }
                             }
                         }
