@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer. Cycle data is promised to stay on the phone: it is left out of cloud backup.
+     A direct phone-to-phone transfer, which the owner starts, still carries it to the new phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="datastore/cycle.preferences_pb" />
+    </cloud-backup>
+</data-extraction-rules>

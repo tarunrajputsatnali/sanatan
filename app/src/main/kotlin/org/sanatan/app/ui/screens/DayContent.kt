@@ -1,5 +1,7 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.theme.softTopEdge
+import org.sanatan.app.ui.riseIn
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.ColumnScope
 import org.sanatan.app.ui.go
@@ -38,8 +40,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -75,6 +77,7 @@ import org.sanatan.core.i18n.Names
 import org.sanatan.core.panchang.DayPanchang
 import org.sanatan.core.panchang.Span
 import org.sanatan.app.ui.theme.Sanatan
+import org.sanatan.app.ui.theme.glass
 import kotlin.time.Clock
 
 class DayData(val day: DayPanchang, val observances: List<Observance>, val upcoming: List<Observance>, val festivalsLoading: Boolean = false)
@@ -98,60 +101,51 @@ fun rememberDayData(date: LocalDate, withUpcoming: Boolean): DayData? {
 fun Observance.title(lang: Lang) = if (lang == Lang.HI) nameHi else nameEn
 
 @Composable
-fun DayBody(nav: NavController, date: LocalDate, isToday: Boolean, header: @Composable () -> Unit) {
+fun DayBody(nav: NavController, date: LocalDate, isToday: Boolean, bar: @Composable (DayData?) -> Unit) {
     val f = LocalFormat.current
     val str = f.str
     val data = rememberDayData(date, withUpcoming = isToday)
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+        Modifier.fillMaxWidth().softTopEdge().verticalScroll(rememberScrollState()).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current),
     ) {
-        header()
+        // Side padding sits inside the animated parts, so the bar's soft glow is never clipped into a square.
         // Placeholders cross-fade into the day's details; sections that fill in later grow into place.
         val reduced = org.sanatan.app.ui.LocalReducedMotion.current
         androidx.compose.animation.Crossfade(targetState = data != null, animationSpec = org.sanatan.app.ui.Motion.medium(reduced), label = "day") { ready ->
             val loaded = data
-            if (!ready || loaded == null) Column {
-                Spacer(Modifier.height(12.dp))
-                HeroCard {
-                    Text(f.longDate(date), style = MaterialTheme.typography.titleLarge, color = Color.White)
-                    SkeletonBar(0.6f, 16.dp, Color.White.copy(alpha = 0.25f))
-                    SkeletonBar(0.45f, 12.dp, Color.White.copy(alpha = 0.18f))
-                }
+            if (!ready || loaded == null) Column(Modifier.padding(horizontal = 16.dp)) {
+                Spacer(Modifier.height(30.dp))
+                bar(null)
                 SkeletonCards(3, 2)
-            } else Column(Modifier.animateContentSize(org.sanatan.app.ui.Motion.medium(reduced))) {
-                DayDetails(nav, date, isToday, loaded)
+            } else Column(Modifier.riseIn(0).padding(horizontal = 16.dp)) {
+                DayDetails(nav, date, isToday, loaded, bar)
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday: Boolean, data: DayData) {
+private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday: Boolean, data: DayData, bar: @Composable (DayData?) -> Unit) {
     val f = LocalFormat.current
     val str = f.str
     val p = data.day
-    Spacer(Modifier.height(12.dp))
-    HeroCard {
-        DateHeadline(date, isToday, p.tithis.first().value.number, data.observances)
-        HeroTags(p, data.observances)
-        Text("${f.samvat(p)} · ${str.shakaSamvat} ${f.num(p.shakaSamvat)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue100)
-    }
+    // Room above the bar for its glow, which the scrolling area would otherwise cut into a straight line.
+    Spacer(Modifier.height(30.dp))
+    bar(data)
 
     SunMoonCard(p, f)
-
-    if (data.observances.isNotEmpty()) {
-        SectionTitle(if (isToday) str.todaysFestivals else str.festivals)
-        ObservanceList(nav, data.observances)
-    }
 
     val myEvents by app().events.events.collectAsStateWithLifecycle(initialValue = emptyList())
     val onDay = myEvents.filter { it.occursOn(date) }
     if (onDay.isNotEmpty()) {
         SectionTitle(str.myEvents)
-        PersonalEventList(nav, onDay)
+        PersonalEventList(nav, onDay, date)
     }
 
-    if (isToday) NowCard(nav, p)
+    if (data.observances.isNotEmpty()) {
+        SectionTitle(if (isToday) str.todaysFestivals else str.festivals)
+        ObservanceList(nav, data.observances)
+    }
 
     SectionTitle(str.panchang)
     ExpandableCard(
@@ -170,11 +164,13 @@ private fun ColumnScope.DayDetails(nav: NavController, date: LocalDate, isToday:
         DetailRow(DetailIcons.vara, str.vara, Names.vara(p.vara, f.lang))
         DetailRow(DetailIcons.month, str.month, f.hinduMonth(p), if (p.month.adhik) str.adhikMaas else null)
         DetailRow(DetailIcons.paksha, str.paksha, Names.paksha(p.paksha, f.lang))
+        DetailRow(DetailIcons.month, str.shakaSamvat, f.num(p.shakaSamvat))
         DetailRow(DetailIcons.sunSign, str.sunSign, Names.rashi(p.sunSign, f.lang), tint = IconTint.Sun, bg = IconTint.SunBg)
         DetailRow(DetailIcons.moonSign, str.moonSign, Names.rashi(p.moonSign, f.lang), tint = IconTint.Moon, bg = IconTint.MoonBg)
     }
 
-    if (!isToday) {
+    // Today gets the live "now" muhurat card; any other day gets that day's summary.
+    if (isToday) NowCard(nav, p) else {
         SectionTitle(str.muhurat)
         SCard(onClick = { nav.go(Routes.muhurat(date)) }) {
             MuhuratSummary(p, f)
@@ -208,7 +204,7 @@ private fun SunMoonCard(p: DayPanchang, f: Format) {
     // One slim bar of four when there is room; two rows of two on narrow screens or with larger text.
     val compact = LocalDensity.current.fontScale > 1.1f || LocalConfiguration.current.screenWidthDp < 360
     val shape = RoundedCornerShape(16.dp)
-    val card = Modifier.fillMaxWidth().clip(shape).background(Color.White).border(1.dp, Sanatan.Border, shape).padding(horizontal = 6.dp, vertical = 10.dp)
+    val card = Modifier.fillMaxWidth().clip(shape).glass(shape).padding(horizontal = 6.dp, vertical = 10.dp)
     val sunrise = p.sunrise?.let { f.timeShort(it) }; val sunset = p.sunset?.let { f.timeShort(it) }
     val moonrise = p.moonrise?.let { f.timeShort(it) }; val moonset = p.moonset?.let { f.timeShort(it) }
     if (compact) {
@@ -268,7 +264,7 @@ fun MuhuratSummary(p: DayPanchang, f: Format) {
     }
     Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(f.str.allMuhurats, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700)
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Blue700)
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Sanatan.Blue700)
     }
 }
 
@@ -282,7 +278,7 @@ private fun NowCard(nav: NavController, p: DayPanchang) {
     val title = current.firstOrNull()?.let { "${f.str.now}: ${Names.muhurat(it.kind, f.lang)}" }
         ?: (if (f.lang == Lang.HI) "इस समय कोई विशेष काल नहीं" else "No special period right now")
     val subtitle = next?.let { "${f.str.next}: ${Names.muhurat(it.kind, f.lang)} ${f.range(it.start, it.end)}" }
-    ExpandableCard(title = title, icon = Icons.Outlined.Schedule, subtitle = subtitle, moreLabel = f.str.keyMuhurats, lessLabel = f.str.showLess) {
+    ExpandableCard(title = title, icon = Icons.Rounded.Schedule, subtitle = subtitle, moreLabel = f.str.keyMuhurats, lessLabel = f.str.showLess) {
         for (m in current.drop(1)) {
             Text("${Names.muhurat(m.kind, f.lang)} · ${f.range(m.start, m.end)}", style = MaterialTheme.typography.bodySmall,
                 color = if (m.kind.auspicious) Sanatan.Good else Sanatan.Sunday)
@@ -310,13 +306,13 @@ fun ObservanceList(nav: NavController, list: List<Observance>, showDate: Boolean
                     else o.endDate?.let { Text("${f.shortDate(o.date)} – ${f.shortDate(it)}", style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted) }
                     if (!showDate) observanceWindow(o, f)?.let {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Schedule, null, tint = Sanatan.Blue600, modifier = Modifier.size(13.dp))
+                            Icon(Icons.Rounded.Schedule, null, tint = Sanatan.Blue600, modifier = Modifier.size(13.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(it, style = MaterialTheme.typography.bodySmall, color = Sanatan.Blue700)
                         }
                     }
                 }
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Sanatan.Muted)
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Sanatan.Muted)
             }
         }
     }
@@ -340,55 +336,66 @@ fun Modifier.clickableRow(onClick: () -> Unit): Modifier = this.then(Modifier.cl
  * (or the festival's art). Shared by the Calendar panel and the day screen.
  */
 @Composable
-fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: List<Observance>) {
+fun DateHeadline(date: LocalDate, isToday: Boolean, tithi: Int?, observances: List<Observance>, trailing: (@Composable () -> Unit)? = null, flagOnly: Boolean = false, todayTag: Boolean = true) {
     val f = LocalFormat.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(f.num(date.day), color = Color.White, fontSize = 46.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(12.dp))
+        // Month and year strong, weekday light; the Today tag sits beside the weekday so the date
+        // keeps the same height and alignment as on any other day.
         Column(Modifier.weight(1f)) {
-            Text(f.weekday(date), style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text("${f.str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}", style = MaterialTheme.typography.bodyMedium,
-                color = Sanatan.Blue100, maxLines = 1)
-            if (isToday) {
-                Spacer(Modifier.height(4.dp))
-                HeroTag(f.str.today, strong = true)
+            Text("${f.str.monthsGregorian[date.month.number - 1]} ${f.num(date.year)}", style = MaterialTheme.typography.titleMedium,
+                color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(f.weekday(date), style = MaterialTheme.typography.bodyMedium, color = Sanatan.OnHeroSoft,
+                    fontWeight = FontWeight.Normal, maxLines = 1)
+                if (isToday && todayTag) HeroTag(f.str.today, strong = true, compact = true)
             }
         }
         val motif = org.sanatan.app.ui.components.FestivalArt.forDay(observances.filter { !it.minor })
-        if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 60.dp)
-        else if (tithi != null) MoonPhase(tithi, 60.dp)
+        // With very large text the month name needs the room more than the picture does.
+        if (trailing != null) trailing()
+        else if (androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f) {
+            // flagOnly (Calendar tab): no Moon, and a fixed emblem only for national days.
+            if (flagOnly) { if (motif == org.sanatan.app.ui.components.Motif.FLAG) org.sanatan.app.ui.components.FestivalMotif(motif, 60.dp) }
+            else if (motif != null) org.sanatan.app.ui.components.FestivalMotif(motif, 60.dp, animated = true)
+            else if (tithi != null) MoonPhase(tithi, 60.dp)
+        }
     }
 }
 
 /** A small rounded tag on the blue card, for one piece of text (tithi, month, festival). */
 @Composable
-fun HeroTag(text: String, icon: ImageVector? = null, strong: Boolean = false, onClick: (() -> Unit)? = null) {
+fun HeroTag(text: String, icon: ImageVector? = null, strong: Boolean = false, compact: Boolean = false, onClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     Row(
-        Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = if (strong) 0.95f else 0.16f))
+        modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = if (strong) 0.95f else 0.16f))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = if (compact) 1.dp else 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val c = if (strong) Sanatan.Blue700 else Color.White
+        val c = if (strong) Color(0xFF1D4ED8) else Color.White
         if (icon != null) { Icon(icon, null, tint = c, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(5.dp)) }
-        Text(text, style = MaterialTheme.typography.labelMedium, color = c, fontWeight = FontWeight.Medium, maxLines = 1,
+        Text(text, style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium, color = c,
+            fontWeight = FontWeight.Medium, maxLines = 2,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
 /** Sunrise and sunset on the blue card: icon and time only, side by side. */
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun HeroSunTimes(p: DayPanchang) {
     val f = LocalFormat.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    androidx.compose.foundation.layout.FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         p.sunrise?.let {
             SkyEventIcon(SkyEvent.SUNRISE, Color(0xFFFCD34D), Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-            Text(f.time(it), style = MaterialTheme.typography.bodyMedium, color = Color.White)
+            Text(f.time(it), style = MaterialTheme.typography.bodyMedium, color = Color.White, maxLines = 1)
             Spacer(Modifier.width(18.dp))
         }
         p.sunset?.let {
             SkyEventIcon(SkyEvent.SUNSET, Color(0xFFFDBA74), Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-            Text(f.time(it), style = MaterialTheme.typography.bodyMedium, color = Color.White)
+            Text(f.time(it), style = MaterialTheme.typography.bodyMedium, color = Color.White, maxLines = 1)
         }
     }
 }
@@ -396,11 +403,13 @@ fun HeroSunTimes(p: DayPanchang) {
 /** The day's tithi and Hindu month, then its festivals, as tags. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun HeroTags(p: DayPanchang, observances: List<Observance>) {
+fun HeroTags(p: DayPanchang, observances: List<Observance>, holidays: List<org.sanatan.core.festival.GazettedHolidays.Holiday> = emptyList()) {
     val f = LocalFormat.current
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         HeroTag("${Names.paksha(p.paksha, f.lang)} ${Names.tithi(p.tithis.first().value, f.lang)}", DetailIcons.tithi)
         HeroTag(f.hinduMonth(p), DetailIcons.month)
+        for (h in holidays) HeroTag(f.str.govtHoliday + ": " + (if (f.lang == org.sanatan.core.i18n.Lang.HI) h.nameHi else h.nameEn) +
+            (if (h.moonSighting) " (" + f.str.moonSighting + ")" else ""), DetailIcons.category("GREGORIAN"), strong = true)
         for (o in observances.filter { it.recurring?.name != "PANCHAK" && !it.minor }) HeroTag(o.title(f.lang), DetailIcons.category(o.category.name), strong = true)
     }
 }

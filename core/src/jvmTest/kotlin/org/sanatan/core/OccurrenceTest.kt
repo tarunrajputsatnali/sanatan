@@ -47,4 +47,16 @@ class OccurrenceTest {
         assertTrue(Occurrence.occursOn(leap, Repeat.YEARLY, LocalDate(2027, 2, 28)))
         assertFalse(Occurrence.occursOn(leap, Repeat.YEARLY, LocalDate(2027, 3, 1)))
     }
+
+    @Test fun dailyWeekdaysFortnightlyQuarterlyHalfYearly() {
+        val fri = LocalDate.parse("2026-12-11") // a Friday
+        assertEquals(listOf("2026-12-11", "2026-12-12", "2026-12-13"), dates(fri, Repeat.DAILY, "2026-12-01", "2026-12-13"))
+        assertEquals(listOf("2026-12-11", "2026-12-14", "2026-12-15"), dates(fri, Repeat.WEEKDAYS, "2026-12-01", "2026-12-15"))
+        assertEquals(listOf("2026-12-11", "2026-12-25", "2027-01-08"), dates(fri, Repeat.BIWEEKLY, "2026-12-01", "2027-01-10"))
+        assertEquals(listOf("2027-01-08", "2027-01-22"), dates(fri, Repeat.BIWEEKLY, "2027-01-01", "2027-01-31"))
+        assertEquals(listOf("2026-12-11", "2027-03-11", "2027-06-11"), dates(fri, Repeat.QUARTERLY, "2026-01-01", "2027-06-30"))
+        assertEquals(listOf("2027-06-11", "2027-12-11"), dates(fri, Repeat.HALF_YEARLY, "2027-01-01", "2027-12-31"))
+        val thirtyFirst = LocalDate.parse("2026-01-31")
+        assertEquals(listOf("2026-01-31", "2026-04-30", "2026-07-31"), dates(thirtyFirst, Repeat.QUARTERLY, "2026-01-01", "2026-08-31"))
+    }
 }

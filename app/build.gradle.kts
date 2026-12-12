@@ -5,6 +5,19 @@ plugins {
     kotlin("plugin.serialization")
 }
 
+// Release signing: read from environment variables (GitHub Actions secrets) or from Gradle properties in
+// ~/.gradle/gradle.properties on the developer's PC. The keystore and its passwords are never in this repository.
+fun secret(name: String): String? =
+    System.getenv(name)?.takeIf { it.isNotBlank() } ?: (project.findProperty(name) as String?)?.takeIf { it.isNotBlank() }
+
+val releaseKeystore = secret("SANATAN_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+
+// Every CI build gets a higher versionCode (Play Store needs this): the GitHub Actions run number plus an offset.
+// Local builds use VERSION_CODE when set, otherwise 1 (do not upload local builds to Play without setting it).
+val appVersionCode = (System.getenv("VERSION_CODE") ?: System.getenv("GITHUB_RUN_NUMBER")?.let { (it.toInt() + 100).toString() })
+    ?.toIntOrNull() ?: 1
+val appVersionName = (project.findProperty("sanatan.versionName") as String?) ?: "1.0.0"
+
 android {
     namespace = "org.sanatan.app"
     compileSdk = 36
@@ -13,17 +26,30 @@ android {
         applicationId = "org.sanatan.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) create("release") {
+            storeFile = releaseKeystore
+            storePassword = secret("SANATAN_KEYSTORE_PASSWORD")
+            keyAlias = secret("SANATAN_KEY_ALIAS") ?: "sanatan"
+            keyPassword = secret("SANATAN_KEY_PASSWORD") ?: secret("SANATAN_KEYSTORE_PASSWORD")
+        }
     }
 
     buildTypes {
+        // -Puitest builds a separate ".preview" copy for the UI test, so it never touches the real app's data.
+        debug { if (project.hasProperty("uitest")) applicationIdSuffix = ".preview" }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key until a release key is set up, so the APK installs.
-            signingConfig = signingConfigs.getByName("debug")
+            // The permanent release key when it is available; otherwise (e.g. a pull request from a fork,
+            // with no secrets) the debug key, so the APK still installs for testing. Never upload those to Play.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -54,6 +80,12 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.activity:activity-compose:1.10.1")

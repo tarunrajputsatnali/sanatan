@@ -13,6 +13,10 @@ enum class Special {
     RAKHI,
     /** Janmashtami (Smarta): prefer the next day when it has Ashtami at sunrise and Rohini at midnight. */
     JANMASHTAMI,
+    /** Akshaya Tritiya: the day before when Tritiya does not last 3 muhurtas after sunrise. */
+    AKSHAYA,
+    /** Kept in the Adhik (extra) month in years that have one for this month, such as Ganga Dussehra. */
+    ADHIK,
 }
 
 sealed interface Rule
@@ -24,8 +28,14 @@ sealed interface Rule
  */
 data class LunarRule(val month: Int, val tithi: Int, val kala: Kala, val special: Special = Special.NONE) : Rule
 
-/** The day of the Sun's entry into sidereal sign [sign] (0 Mesha .. 11 Meena); next day if after sunset. */
-data class SolarRule(val sign: Int) : Rule
+/** Which day keeps a sankranti: the day of entry, or the next one when the entry is after sunset or after sunrise. */
+enum class SolarDay { ENTRY, AFTER_SUNSET, AFTER_SUNRISE }
+
+/**
+ * The day of the Sun's entry into sidereal sign [sign] (0 Mesha .. 11 Meena). North Indian calendars
+ * keep it on the day of entry, except Makara Sankranti, which moves to the next day after sunset.
+ */
+data class SolarRule(val sign: Int, val day: SolarDay = if (sign == 9) SolarDay.AFTER_SUNSET else SolarDay.ENTRY) : Rule
 
 /** [days] after (or before, if negative) another festival. */
 data class OffsetRule(val baseId: String, val days: Int) : Rule

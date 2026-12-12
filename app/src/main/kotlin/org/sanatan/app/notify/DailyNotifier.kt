@@ -32,7 +32,7 @@ import kotlin.time.Instant
 /**
  * The App Notifications, no setup needed: one every morning (default 7 AM), two kinds on alternate days.
  * Panchang: "Good Morning <Name>! Happy <Festival>!" (famous festivals only), tap opens today's Panchang.
- * Plan: "Good Morning <Name>! Plan your day", tap opens Add Event. The time and on/off are in Settings, Advanced settings.
+ * Plan: "Good Morning <Name>! Plan your day", tap opens Add Event. The time and on/off are in Settings, Permissions.
  * One alarm is kept set: the next morning in the city's time zone.
  */
 object DailyNotifier {

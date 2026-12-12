@@ -1,5 +1,20 @@
 package org.sanatan.app.ui
 
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.Arrangement
+import org.sanatan.app.ui.theme.softGlow
+import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
@@ -40,15 +55,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -98,6 +112,10 @@ object Routes {
     const val REMINDERS = "reminders"
     const val SETTINGS = "settings"
     const val CITY = "city"
+    const val HOLIDAY_SETTINGS = "holiday_settings"
+    const val PROFILE = "profile"
+    const val PERMISSIONS = "permissions"
+    const val SUGGESTED_LEAVES = "suggested_leaves"
     fun day(d: LocalDate) = "day/$d"
     fun muhurat(d: LocalDate) = "muhurat/$d"
     fun annual(y: Int) = "annual/$y"
@@ -132,16 +150,16 @@ fun Root(startRoute: String? = null) {
     }
 }
 
-private data class Tab(val route: String, val icon: ImageVector, val label: (Strings) -> String)
+private data class Tab(val route: String, val icon: ImageVector, val filled: ImageVector, val label: (Strings) -> String)
 
 private val tabRoutes = setOf(Routes.CALENDAR, Routes.FESTIVALS, Routes.REMINDERS, Routes.SETTINGS)
 
 /** Two tabs each side of the raised + button. Today's Panchang is reached from the Calendar. */
 private val tabs = listOf(
-    Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth) { it.calendar },
-    Tab(Routes.FESTIVALS, org.sanatan.app.ui.components.OccasionsIcon) { it.occasions },
-    Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone) { it.reminders },
-    Tab(Routes.SETTINGS, Icons.Outlined.Settings) { it.settings },
+    Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth, Icons.Rounded.CalendarMonth) { it.calendar },
+    Tab(Routes.FESTIVALS, Icons.Outlined.Assignment, Icons.Rounded.Assignment) { it.occasions },
+    Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone, Icons.Rounded.Notifications) { it.alertsTab },
+    Tab(Routes.SETTINGS, Icons.Outlined.Settings, Icons.Rounded.Settings) { it.settings },
 )
 
 @Composable
@@ -149,15 +167,22 @@ private fun Main(startRoute: String?) {
     val nav = rememberNavController()
     // Tapping the tab you are already in returns it to its first screen, fresh (month, filters, scroll).
     val resets = remember { mutableStateMapOf<String, Int>() }
-    val extra = startRoute?.takeIf { it != Routes.TODAY && it != Routes.CALENDAR && it.isNotBlank() }
+    val extra = org.sanatan.core.text.SafeRoute.check(startRoute)?.takeIf { it != Routes.TODAY && it != Routes.CALENDAR && it.isNotBlank() }
     LaunchedEffect(extra) { if (extra != null) nav.navigate(extra) { launchSingleTop = true } }
     val reduced = LocalReducedMotion.current
-    Scaffold(containerColor = Sanatan.PageBottom, contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = { BottomBar(nav) { r -> resets[r] = (resets[r] ?: 0) + 1 } }) { padding ->
+    // The bar floats over the screens, which run underneath it and show through its glass.
+    val backdrop = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    var barHeight by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val barSpace = with(LocalDensity.current) { barHeight.toDp() }
+    androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = Sanatan.PageBottom) {
+    Box(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalBarSpace provides barSpace) {
         // Tabs cross-fade; inner screens slide in a little from the right and back out (iOS-like, but short).
-        // consumeWindowInsets: the bottom bar already covers the navigation bar, so imePadding below adds only the rest.
+        // consumeWindowInsets: screens already keep clear of the bar, so imePadding in them adds only the rest.
         NavHost(
             nav, startDestination = Routes.CALENDAR,
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            modifier = Modifier.fillMaxSize().captureBackdrop(backdrop)
+                .consumeWindowInsets(androidx.compose.foundation.layout.PaddingValues(bottom = barSpace)),
             enterTransition = {
                 if (reduced) EnterTransition.None
                 else if (targetState.destination.route in tabRoutes) fadeIn(tween(Motion.MEDIUM, easing = Motion.Standard))
@@ -182,20 +207,32 @@ private fun Main(startRoute: String?) {
             composable(Routes.REMINDERS) { key(resets[Routes.REMINDERS] ?: 0) { RemindersScreen(nav) } }
             composable(Routes.SETTINGS) { key(resets[Routes.SETTINGS] ?: 0) { SettingsScreen(nav) } }
             composable(Routes.CITY) { CityPickerScreen(onDone = { nav.popBackStack() }) }
+            composable(Routes.PROFILE) { org.sanatan.app.ui.screens.ProfileScreen(nav) }
+            composable(Routes.PERMISSIONS) { org.sanatan.app.ui.screens.PermissionsScreen(nav) }
+            composable(Routes.HOLIDAY_SETTINGS) { org.sanatan.app.ui.screens.HolidaySettingsScreen(nav) }
+            composable(Routes.SUGGESTED_LEAVES) { org.sanatan.app.ui.screens.SuggestedLeavesScreen(nav) }
             composable("day/{d}") { DayScreen(nav, LocalDate.parse(it.arguments?.getString("d")!!)) }
             composable("muhurat/{d}") { MuhuratScreen(nav, LocalDate.parse(it.arguments?.getString("d")!!)) }
             composable("annual/{y}") { AnnualScreen(nav, it.arguments?.getString("y")!!.toInt()) }
             composable("event/new/{d}") { EventEditScreen(nav, null, LocalDate.parse(it.arguments?.getString("d")!!)) }
             composable("event/edit/{id}") { EventEditScreen(nav, it.arguments?.getString("id")!!, null) }
             composable(org.sanatan.app.ui.screens.CYCLE_SETUP_ROUTE) { org.sanatan.app.ui.screens.CycleSetupScreen(nav) }
+            composable(org.sanatan.app.ui.screens.CYCLE_DASHBOARD_ROUTE) { org.sanatan.app.ui.screens.CycleDashboardScreen(nav) }
             composable(org.sanatan.app.notify.CycleReminder.LOG_ROUTE) { org.sanatan.app.ui.screens.CycleLogScreen(nav) }
             composable("festival/{k}") { FestivalDetailScreen(nav, it.arguments?.getString("k")!!) }
         }
     }
+    BottomBar(nav, backdrop, Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height }) { r -> resets[r] = (resets[r] ?: 0) + 1 }
+    }
+    }
 }
 
+/**
+ * A floating glass pill above the system bar, over the screen content: two tabs each side of the + button, with a highlight capsule
+ * that slides (and stretches on the way) to the selected tab. Screens add [LocalBarSpace] so nothing stays hidden.
+ */
 @Composable
-private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
+private fun BottomBar(nav: NavHostController, backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer, modifier: Modifier, onReset: (String) -> Unit) {
     val str = LocalFormat.current.str
     val today = todayIn(LocalSettings.current.place.timeZone)
     val entry by nav.currentBackStackEntryAsState()
@@ -203,89 +240,129 @@ private fun BottomBar(nav: NavHostController, onReset: (String) -> Unit) {
     // The tab whose screens are showing: the last tab screen opened (inner screens such as a day keep it).
     var activeTab by rememberSaveable { mutableStateOf(Routes.CALENDAR) }
     LaunchedEffect(current) { if (tabs.any { it.route == current }) activeTab = current!! }
-    Row(
-        Modifier
+    val reduced = LocalReducedMotion.current
+    val dark = Sanatan.dark
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(34.dp)
+    val activeIndex = tabs.indexOfFirst { it.route == activeTab }.coerceAtLeast(0)
+    val slot = if (activeIndex < tabs.size / 2) activeIndex else activeIndex + 1 // the + takes the middle slot
+
+    // The two edges of the capsule move at different speeds: the leading one first, so it stretches and settles.
+    val move = updateTransition(slot, label = "tabSlot")
+    fun spec(leading: Boolean) = if (reduced) snap<Float>() else spring(dampingRatio = 0.82f, stiffness = if (leading) 700f else 280f)
+    val left by move.animateFloat({ spec(targetState < initialState) }, label = "capsuleLeft") { it.toFloat() }
+    val right by move.animateFloat({ spec(targetState > initialState) }, label = "capsuleRight") { it + 1f }
+
+    // Where the pill sits over the screen, to show the right part of it blurred behind the glass.
+    val scratch = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    var at by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    Box(
+        modifier
             .fillMaxWidth()
-            .background(Color.White)
-            .border(1.dp, Sanatan.Border)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(top = 6.dp, bottom = 6.dp, start = 4.dp, end = 4.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp),
     ) {
-        val reduced = LocalReducedMotion.current
-        tabs.forEachIndexed { i, t ->
-            if (i == tabs.size / 2) PlusButton(Modifier.weight(1f)) {
-                val s = nav.currentBackStackEntry?.destination?.route
-                if (s?.startsWith("event/") != true) nav.go(Routes.addEvent(today))
-            }
-            val selected = activeTab == t.route
-            val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            Column(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clickable(interactionSource = press, indication = null, role = androidx.compose.ui.semantics.Role.Tab) {
-                        if (selected) {
-                            if (current != t.route) nav.popBackStack(t.route, inclusive = false)
-                            onReset(t.route)
-                        } else {
-                            activeTab = t.route
-                            nav.navigate(t.route) {
-                                popUpTo(Routes.CALENDAR) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // Selected tab: a soft blue pill grows behind the icon; colours ease between states.
-                val c by androidx.compose.animation.animateColorAsState(if (selected) Sanatan.Blue700 else Sanatan.Muted, Motion.medium(reduced), label = "tabColor")
-                val pill by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, Motion.medium(reduced), label = "tabPill")
-                Box(Modifier.pressScale(press, 0.92f).size(width = 56.dp, height = 30.dp), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier.matchParentSize().graphicsLayer { alpha = pill; scaleX = 0.6f + 0.4f * pill }
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(15.dp)).background(Sanatan.Blue50),
+        Box(
+            Modifier
+                .fillMaxWidth()
+                // The pill's place in the screen: its own spot inside the bar plus the bar's spot.
+                .onGloballyPositioned { at = it.positionInRoot() }
+                .softGlow({ if (dark) Color(0x80000000) else Color(0x381E3FAE) }, corner = 34.dp)
+                .clip(shape)
+                .drawBehind { if (canBlurBackdrop) drawBlurred(backdrop, scratch, at, 16.dp.toPx()) }
+                // See-through where the blur works, nearly solid where it does not, so labels always read.
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        if (dark) listOf(Color(0xFF26314C).copy(alpha = if (canBlurBackdrop) 0.48f else 0.95f), Color(0xFF131A2C).copy(alpha = if (canBlurBackdrop) 0.56f else 0.95f))
+                        else listOf(Color.White.copy(alpha = if (canBlurBackdrop) 0.52f else 0.96f), Color(0xFFE7EFFF).copy(alpha = if (canBlurBackdrop) 0.40f else 0.94f)),
+                    ),
+                )
+                .border(1.dp, androidx.compose.ui.graphics.Brush.verticalGradient(
+                    if (dark) listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.10f))
+                    else listOf(Color.White.copy(alpha = 0.95f), Color(0xFF9DB7F5).copy(alpha = 0.60f))), shape)
+                .padding(5.dp),
+        ) {
+            // The capsule, drawn behind the tabs.
+            Box(
+                Modifier.matchParentSize().drawBehind {
+                    val w = size.width / (tabs.size + 1)
+                    drawRoundRect(
+                        if (dark) Color.White.copy(alpha = 0.14f) else Color(0xFF2563EB).copy(alpha = 0.13f),
+                        topLeft = androidx.compose.ui.geometry.Offset(left * w, 0f),
+                        size = androidx.compose.ui.geometry.Size((right - left) * w, size.height),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f),
                     )
-                    Icon(t.icon, null, tint = c, modifier = Modifier.size(22.dp))
-                }
-                Spacer(Modifier.height(2.dp))
-                // Tab labels stay near normal size (system bars do the same) and never get cut: smaller text, one line.
-                val d = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.0f))) {
-                    Text(t.label(str), style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = c,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 2.dp))
+                },
+            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                tabs.forEachIndexed { i, t ->
+                    if (i == tabs.size / 2) PlusButton(Modifier.weight(1f)) {
+                        val s = nav.currentBackStackEntry?.destination?.route
+                        if (s?.startsWith("event/") != true) nav.go(Routes.addEvent(today))
+                    }
+                    val selected = activeTab == t.route
+                    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val c by androidx.compose.animation.animateColorAsState(
+                        if (selected) (if (dark) Color.White else Sanatan.Blue700) else Sanatan.Muted, Motion.medium(reduced), label = "tabColor",
+                    )
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 56.dp)
+                            .pressScale(press, 0.92f)
+                            .selectable(selected = selected, interactionSource = press, indication = null, role = androidx.compose.ui.semantics.Role.Tab) {
+                                if (selected) {
+                                    if (current != t.route) nav.popBackStack(t.route, inclusive = false)
+                                    onReset(t.route)
+                                } else {
+                                    activeTab = t.route
+                                    nav.navigate(t.route) {
+                                        popUpTo(Routes.CALENDAR) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            }
+                            .padding(vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(if (selected) t.filled else t.icon, null, tint = c, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.height(2.dp))
+                        // Tab labels grow only a little with large text (system bars do the same) and keep to one line.
+                        val d = LocalDensity.current
+                        CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.15f))) {
+                            Text(t.label(str), style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = c,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 2.dp))
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-/**
- * The raised + in the middle of the bottom bar: a blue circle that sits a little above the bar, with a soft
- * shadow, and opens Add Event for today.
- */
+/** The + in the middle of the pill: a blue circle that opens Add Event for today. */
 @Composable
 private fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
     val str = LocalFormat.current.str
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Box(modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier
-                .offset(y = (-14).dp)
                 .pressScale(press, 0.92f)
-                .size(56.dp)
-                .shadow(10.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Sanatan.Blue600, spotColor = Sanatan.Blue600)
+                .size(52.dp)
+                .shadow(6.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Color(0xFF2563EB), spotColor = Color(0xFF2563EB))
                 .clip(androidx.compose.foundation.shape.CircleShape)
                 .background(Sanatan.hero)
-                .border(3.dp, Color.White, androidx.compose.foundation.shape.CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.35f), androidx.compose.foundation.shape.CircleShape)
                 .clickable(interactionSource = press, indication = androidx.compose.foundation.LocalIndication.current,
                     role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
                 .semantics { contentDescription = str.addEventShort },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Outlined.Add, null, tint = Color.White, modifier = Modifier.size(30.dp))
+            Icon(Icons.Rounded.Add, null, tint = Color.White, modifier = Modifier.size(28.dp))
         }
     }
 }
@@ -309,6 +386,6 @@ private fun UpdateRequiredScreen(u: org.sanatan.app.data.UpdateState) {
                 runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u.url))) }
             }) { Text(f.str.updateButton) }
         },
-        containerColor = Color.White,
+        containerColor = Sanatan.Card,
     )
 }

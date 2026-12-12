@@ -19,8 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AlarmOn
-import androidx.compose.material.icons.outlined.Snooze
+import androidx.compose.material.icons.rounded.AlarmOn
+import androidx.compose.material.icons.rounded.Snooze
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,16 +50,16 @@ class AlarmActivity : ComponentActivity() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(Icons.Outlined.AlarmOn, null, tint = Color.White, modifier = Modifier.size(64.dp))
+                    Icon(Icons.Rounded.AlarmOn, null, tint = Color.White, modifier = Modifier.size(64.dp))
                     Spacer(Modifier.height(20.dp))
                     Text(title, style = MaterialTheme.typography.headlineMedium, color = Color.White, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(10.dp))
-                    Text(body, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Blue100, textAlign = TextAlign.Center)
+                    Text(body, style = MaterialTheme.typography.bodyLarge, color = Sanatan.OnHeroSoft, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(36.dp))
                     PrimaryButton(if (hi) "बंद करें" else "Dismiss", onClick = { AlarmActionReceiver.dismiss(this@AlarmActivity, id); finish() },
                         light = true, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(12.dp))
-                    PrimaryButton(if (hi) "10 मिनट बाद" else "Snooze 10 min", icon = Icons.Outlined.Snooze,
+                    PrimaryButton(if (hi) "10 मिनट बाद" else "Snooze 10 min", icon = Icons.Rounded.Snooze,
                         onClick = { AlarmActionReceiver.snooze(this@AlarmActivity, id, title, body); finish() },
                         modifier = Modifier.fillMaxWidth())
                 }

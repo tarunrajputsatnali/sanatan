@@ -1,5 +1,24 @@
 package org.sanatan.app.ui.screens
 
+import org.sanatan.app.ui.theme.softTopEdge
+import org.sanatan.app.ui.Motion
+import kotlinx.datetime.plus
+import kotlinx.datetime.minus
+import kotlinx.datetime.DatePeriod
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedContent
 import org.sanatan.app.ui.go
 import org.sanatan.app.ui.back
 import androidx.compose.ui.platform.LocalDensity
@@ -26,8 +45,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -89,7 +108,7 @@ fun ShareDayButton(date: LocalDate) {
                 ShareCards.shareDay(ctx, s, d, o)
             } finally { busy = false }
         }
-    }) { Icon(Icons.Outlined.Share, contentDescription = LocalFormat.current.str.share, tint = Sanatan.Blue700) }
+    }) { Icon(Icons.Rounded.Share, contentDescription = LocalFormat.current.str.share, tint = Sanatan.Blue700) }
 }
 
 @Composable
@@ -102,7 +121,7 @@ fun CityChip(onClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.LocationOn, null, tint = Sanatan.Blue700, modifier = Modifier.size(16.dp))
+        Icon(Icons.Rounded.LocationOn, null, tint = Sanatan.Blue700, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(4.dp))
         Text(name, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -111,10 +130,41 @@ fun CityChip(onClick: () -> Unit) {
 @Composable
 fun DayScreen(nav: NavController, date: LocalDate) {
     val f = LocalFormat.current
+    val today = todayIn(LocalSettings.current.place.timeZone)
+    // The arrows and "Go to today" move the day on this same screen.
+    var shown by rememberSaveable(date.toString()) { mutableStateOf(date.toString()) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var direction by remember { mutableIntStateOf(1) }
+    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
+    val day = LocalDate.parse(shown)
+    fun show(d: LocalDate) {
+        direction = if (d > day) 1 else -1
+        expanded = false
+        shown = d.toString()
+    }
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column {
-            TopBar(f.longDate(date), onBack = { nav.back() }) { ShareDayButton(date) }
-            DayBody(nav, date, isToday = date == todayIn(LocalSettings.current.place.timeZone)) {}
+            TopBar(f.longDate(day), onBack = { nav.back() }) { ShareDayButton(day) }
+            AnimatedContent(
+                targetState = shown,
+                transitionSpec = {
+                    if (reduced) (EnterTransition.None togetherWith ExitTransition.None)
+                    else {
+                        val d = direction
+                        (slideInHorizontally(tween(Motion.MEDIUM, easing = Motion.Decelerate)) { w -> d * w / 4 } + fadeIn(tween(Motion.MEDIUM)))
+                            .togetherWith(slideOutHorizontally(tween(Motion.MEDIUM)) { w -> -d * w / 4 } + fadeOut(tween(Motion.FAST)))
+                    }
+                },
+                label = "dayMove",
+            ) { key ->
+                val d = LocalDate.parse(key)
+                DayBody(nav, d, isToday = d == today) { data ->
+                    DayBar(nav, d, today, data, expanded = expanded, onToday = { show(today) }, onMore = { expanded = !expanded }) {
+                        BarArrow(Icons.Rounded.ChevronLeft, f.str.previousDayLabel) { show(d.minus(DatePeriod(days = 1))) }
+                        BarArrow(Icons.Rounded.ChevronRight, f.str.nextDayLabel) { show(d.plus(DatePeriod(days = 1))) }
+                    }
+                }
+            }
         }
     }
 }
@@ -131,7 +181,7 @@ fun MuhuratScreen(nav: NavController, date: LocalDate) {
             TopBar("${f.str.muhurat} · ${f.shortDate(date)}", onBack = { nav.back() })
             val p = day
             if (p == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(5, 2) }; return@Column }
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.softTopEdge().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = org.sanatan.app.ui.LocalBarSpace.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     p.sunrise?.let {
                         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -37,9 +37,15 @@ object RuleText {
             Special.HOLIKA -> "; भद्रा से बचते हुए, यदि पूर्णिमा अगले दिन के प्रदोष में भी हो"
             Special.RAKHI -> "; भद्रा से बचते हुए"
             Special.JANMASHTAMI -> "; अगले दिन सूर्योदय पर अष्टमी और मध्यरात्रि में रोहिणी हो तो अगला दिन (स्मार्त)"
+            Special.AKSHAYA -> "; सूर्योदय के बाद तीन मुहूर्त से कम रहे तो पिछले दिन"
+            Special.ADHIK -> "; अधिक मास वाले वर्ष में अधिक मास में"
             Special.NONE -> ""
         }
-        is SolarRule -> "सूर्य के ${Names.rashi(r.sign, Lang.HI)} राशि में प्रवेश के दिन; प्रवेश सूर्यास्त के बाद हो तो अगले दिन"
+        is SolarRule -> "सूर्य के ${Names.rashi(r.sign, Lang.HI)} राशि में प्रवेश के दिन" + when (r.day) {
+            SolarDay.ENTRY -> ""
+            SolarDay.AFTER_SUNSET -> "; प्रवेश सूर्यास्त के बाद हो तो अगले दिन"
+            SolarDay.AFTER_SUNRISE -> "; प्रवेश सूर्योदय के बाद हो तो अगले दिन"
+        }
         is OffsetRule -> when {
             r.days == 0 -> "${nameOf(r.baseId)} के दिन"
             r.days == -1 -> "${nameOf(r.baseId)} से एक दिन पहले"

@@ -1,7 +1,7 @@
 package org.sanatan.app.ui.screens
 
 import androidx.compose.animation.togetherWith
-import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -63,12 +64,16 @@ fun OnboardingScreen() {
     var step by rememberSaveable { mutableIntStateOf(0) }
     fun finish() = scope.launch { a.settings.setOnboarded() }
     // System back goes to the previous step instead of leaving the app half set up.
-    androidx.activity.compose.BackHandler(enabled = step > 0) { step = if (step == 4) 3 else step - 1 }
+    androidx.activity.compose.BackHandler(enabled = step > 0) { step = when (step) { 4 -> 3; 3 -> 5; 5 -> 2; else -> step - 1 } }
     // Men never see the cycle feature: onboarding ends after notifications.
     fun afterNotifications() { if (s.cycleAllowed) step = 3 else finish() }
 
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     Page(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(Modifier.fillMaxSize()) {
+        // Three short steps: profile, city, alerts. The cycle pages after that are a separate, optional extra.
+        StepDots(current = minOf(step, 2), total = 3)
+        Box(Modifier.weight(1f)) {
         // Steps slide forward and back like pages, with a short fade.
         androidx.compose.animation.AnimatedContent(
             targetState = step,
@@ -96,24 +101,19 @@ fun OnboardingScreen() {
                     Text("${f.str.skip} (${placeName(s.place, f.lang)})")
                 }
             }
-            2 -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(f.str.allowNotifications, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                Text(f.str.notifWhy, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(32.dp))
-                PrimaryButton(f.str.allow, onClick = { requestNotificationPermission(ctx); afterNotifications() }, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = { afterNotifications() }) { Text(f.str.skip) }
-            }
+            2 -> NotificationStep(onNext = { step = 5 })
+            5 -> AlarmReadyStep(onNext = { afterNotifications() })
             // Presented as a special feature for women, never as a question to everyone; "Not for me" skips it.
-            3 -> Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-                verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                CycleFeatureCard()
-                Spacer(Modifier.height(24.dp))
+            // The buttons stay at the bottom; the text above scrolls only if very large text needs it.
+            3 -> Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 12.dp), verticalArrangement = Arrangement.Center) {
+                    CycleFeatureCard()
+                }
+                Spacer(Modifier.height(10.dp))
                 PrimaryButton(f.str.cycleSetUpForMe, onClick = { step = 4 }, modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = { finish() }) { Text(f.str.notForMe) }
                 Text(f.str.cycleLaterNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
             }
             else -> Column(Modifier.fillMaxSize()) {
                 Text(f.str.cycleTitle, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp))
@@ -128,6 +128,21 @@ fun OnboardingScreen() {
                 }, onSkip = { finish() })
             }
         }
+        }
+        }
+        }
+    }
+}
+
+/** Progress dots: the current step is a longer pill that springs into place. */
+@Composable
+private fun StepDots(current: Int, total: Int) {
+    val reduced = org.sanatan.app.ui.LocalReducedMotion.current
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        for (i in 0 until total) {
+            val w by androidx.compose.animation.core.animateDpAsState(if (i == current) 26.dp else 8.dp, org.sanatan.app.ui.Motion.bouncy(reduced), label = "dot")
+            Box(Modifier.padding(horizontal = 3.dp).height(8.dp).width(w).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                .background(if (i <= current) Sanatan.Blue600 else Sanatan.BorderStrong))
         }
     }
 }
@@ -171,7 +186,7 @@ fun ProfileForm(button: String, showWelcome: Boolean, onDone: () -> Unit) {
                 value = name, onValueChange = { name = it.take(40) }, singleLine = true,
                 placeholder = { Text(f.str.yourNameHint) },
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Sanatan.Card, unfocusedContainerColor = Sanatan.Card,
                     unfocusedBorderColor = Sanatan.Border, focusedBorderColor = Sanatan.Blue600),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words),
                 modifier = Modifier.fillMaxWidth(),
