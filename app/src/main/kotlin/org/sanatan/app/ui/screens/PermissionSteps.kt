@@ -1,5 +1,10 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Female
+import androidx.compose.foundation.shape.CircleShape
 import org.sanatan.app.ui.components.Divider
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.Role
@@ -150,14 +155,14 @@ private fun StepHeader(onSkip: () -> Unit) {
 
 /** One example notification: a small icon and a single line. */
 @Composable
-private fun Example(icon: ImageVector, line: String, index: Int) {
+private fun Example(icon: ImageVector, line: String, index: Int, tint: Color = Color.Unspecified, bg: Color = Color.Unspecified) {
     val shape = RoundedCornerShape(18.dp)
     Row(
         Modifier.fillMaxWidth().riseIn(index + 1).shadow(6.dp, shape).background(Sanatan.Card, shape)
             .border(1.dp, Sanatan.Border, shape).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBadge(icon, size = 40.dp)
+        IconBadge(icon, tint, bg, 40.dp)
         Spacer(Modifier.width(12.dp))
         Text(line, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
     }
@@ -294,5 +299,51 @@ private fun PermRow(icon: ImageVector, title: String, sub: String, ok: Boolean, 
             }
             Text(sub, style = MaterialTheme.typography.caption.copy(lineHeight = 18.sp), color = Sanatan.Muted)
         }
+    }
+}
+
+/**
+ * Onboarding's last page: cycle tracking, offered once in soft pink, in the style of the alerts pages.
+ * Exactly two choices; "Not for me" leaves it off (it can still be turned on under More or Alerts).
+ */
+@Composable
+fun CycleOfferStep(onSetUp: () -> Unit, onDecline: () -> Unit) {
+    val str = LocalFormat.current.str
+    val dark = Sanatan.dark
+    val pink = if (dark) Color(0xFFFF8AB8) else Color(0xFFD63F7D)
+    val deep = if (dark) Color(0xFFFFD6E7) else Color(0xFF7A1F4B)
+    val soft = if (dark) Color(0xFF45203A) else Color(0xFFFFE3EF)
+    val wash = Brush.verticalGradient(if (dark) listOf(Color(0xFF4A2040), Color(0xFF33182C)) else listOf(Color(0xFFFFE9F3), Color(0xFFFFD3E5)))
+    val card = RoundedCornerShape(24.dp)
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Scrolls only when very large text needs it; the two buttons stay at the bottom.
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(16.dp))
+            Column(
+                Modifier.fillMaxWidth().riseIn(0).clip(card).background(wash).border(1.dp, pink.copy(alpha = 0.25f), card).padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(60.dp).background(Sanatan.Card, CircleShape).border(1.5.dp, pink.copy(alpha = 0.5f), CircleShape),
+                    contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Female, null, tint = pink, modifier = Modifier.size(34.dp)) }
+                Spacer(Modifier.height(10.dp))
+                Text(str.cycleExclusive, style = MaterialTheme.typography.headlineSmall, color = deep, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(4.dp))
+                Text(str.cycleFeatureTitle, style = MaterialTheme.typography.titleSmall, color = deep, textAlign = TextAlign.Center)
+            }
+            Spacer(Modifier.height(18.dp))
+            PhoneFrame(250.dp) {
+                Column(Modifier.fillMaxWidth().padding(top = 46.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Example(Icons.Rounded.NotificationsActive, str.sampleCycleSoon, 0, pink, soft)
+                    Example(Icons.Rounded.CalendarMonth, str.sampleCycleCalendar, 1, pink, soft)
+                    Example(Icons.Rounded.Lock, str.sampleCyclePrivate, 2, pink, soft)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(str.cycleOfferNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
+        }
+        PrimaryButton(str.setUpNow, onClick = onSetUp, modifier = Modifier.fillMaxWidth())
+        TextButton(onClick = onDecline) { Text(str.notForMe) }
+        Spacer(Modifier.height(10.dp))
     }
 }

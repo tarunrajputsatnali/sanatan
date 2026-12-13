@@ -462,8 +462,12 @@ class Strings(val lang: Lang) {
 
     val setUpNow get() = s("Set up now", "अभी सेट करें")
     val notForMe get() = s("Not for me", "मेरे लिए नहीं")
-    val cycleOffer get() = s("Note your period dates and get a private reminder. Optional: you can also turn it on later under More or Alerts.",
-        "मासिक धर्म की तारीख़ें लिखें और निजी रिमाइंडर पाएँ। वैकल्पिक: इसे बाद में \"अधिक\" या अलर्ट से भी चालू कर सकते हैं।")
+    val cycleOfferNote get() = s("Dates are estimates, not medical advice.", "तिथियाँ अनुमान हैं, चिकित्सकीय सलाह नहीं।")
+    val cycleExclusive get() = s("Exclusive feature for women", "महिलाओं के लिए विशेष सुविधा")
+    val cycleFeatureTitle get() = s("Your private cycle companion", "आपकी निजी चक्र साथी")
+    val sampleCycleSoon get() = s("Period expected tomorrow", "कल मासिक धर्म अपेक्षित है")
+    val sampleCycleCalendar get() = s("Expected days on your calendar", "कैलेंडर पर अपेक्षित तारीख़ें")
+    val sampleCyclePrivate get() = s("Private, stays on your phone", "निजी, आपके फ़ोन पर ही")
     fun forDate(d: String) = s("For $d", "$d के लिए")
     val moonNew get() = s("New moon", "अमावस्या")
     val moonFull get() = s("Full moon", "पूर्णिमा")

@@ -2,7 +2,6 @@ package org.sanatan.app.ui.screens
 
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.animation.togetherWith
-import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,22 +102,7 @@ fun OnboardingScreen() {
             2 -> NotificationStep(onNext = { step = 5 })
             5 -> AlarmReadyStep(onNext = { step = 3 })
             // Offered to everyone, once; off unless they set it up.
-            3 -> Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 12.dp),
-                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    org.sanatan.app.ui.components.IconBadge(androidx.compose.material.icons.Icons.Rounded.WaterDrop, size = 72.dp)
-                    Spacer(Modifier.height(16.dp))
-                    Text(f.str.cycleTitle, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(8.dp))
-                    Text(f.str.cycleOffer, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(12.dp))
-                    Text(f.str.cycleEstimateNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, textAlign = TextAlign.Center)
-                }
-                Spacer(Modifier.height(10.dp))
-                PrimaryButton(f.str.setUpNow, onClick = { step = 4 }, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = { finish() }) { Text(f.str.notForMe) }
-                Spacer(Modifier.height(16.dp))
-            }
+            3 -> CycleOfferStep(onSetUp = { step = 4 }, onDecline = { finish() })
             else -> Column(Modifier.fillMaxSize()) {
                 Text(f.str.cycleTitle, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp))
                 CycleSetupForm(org.sanatan.app.data.CycleSettings(), f.str.continueLabel, onSave = { c, earlier ->
