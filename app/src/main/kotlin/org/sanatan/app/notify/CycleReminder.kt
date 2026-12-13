@@ -28,7 +28,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * Optional reminder a few days before an expected period (9 AM), and a "did it start?" check-in on the
+ * Optional reminder for an expected period, on the date and time the user picked, and a "did it start?" check-in on the
  * days just after it (10 AM, at most 3 days, only while no newer start is logged). The wording is deliberately
  * discreet ("Personal reminder"), and the lock screen shows only a generic line.
  */
@@ -49,7 +49,7 @@ object CycleReminder {
         if (!c.active) return emptyList()
         val zone = TimeZone.of(app.settings.current().place.timeZone)
         val today = after.toLocalDateTime(zone).date
-        val reminders = if (!c.remind) emptyList() else c.periods(today.minus(DatePeriod(days = 10)), today.plus(DatePeriod(days = 400)))
+        val reminders = if (!c.remind) emptyList() else c.periods(today.minus(DatePeriod(days = 400)), today.plus(DatePeriod(days = 400)))
             .map { it.start.minus(DatePeriod(days = c.remindDaysBefore)).atStartOfDayIn(zone) + c.remindMinutes.minutes to Kind.REMIND }
         val checks = c.checkDays().map { it.atStartOfDayIn(zone) + CHECK_AT_MINUTES.minutes to Kind.CHECK }
         return (reminders + checks).filter { it.first > after }.sortedBy { it.first }
@@ -64,8 +64,6 @@ object CycleReminder {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
         val pi = intent(context)
         am.cancel(pi)
-        // The cycle feature is never used for men, whatever was saved before.
-        if (!(context.applicationContext as SanatanApp).settings.current().cycleAllowed) return
         val next = upcoming(context, Clock.System.now()).firstOrNull() ?: return
         val t = next.first.toEpochMilliseconds()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
@@ -94,6 +92,7 @@ object CycleReminder {
         val due = upcoming(context, now - 6.hours).filter { it.first <= now + 1.minutes }.map { it.second }.toSet()
         if (due.isNotEmpty() && ReminderScheduler.canNotify(context)) {
             val str = Strings(app.settings.current().lang)
+            val hi = app.settings.current().lang == org.sanatan.core.i18n.Lang.HI
             DailyNotifier.ensureChannel(context)
             val public = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
@@ -104,30 +103,30 @@ object CycleReminder {
                 // "Remind me": rings like an alarm, with the same discreet words.
                 ReminderScheduler.post(context, NOTIFICATION_ID, str.cycleNotifTitle, str.cycleNotifBody)
             } else if (Kind.REMIND in due) {
-                val n = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
+                val open = openIntent(context, NOTIFICATION_ID, "calendar")
+                val b = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
                     .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle(str.cycleNotifTitle)
-                    .setContentText(str.cycleNotifBody)
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     .setPublicVersion(public)
-                    .setContentIntent(openIntent(context, NOTIFICATION_ID, "calendar"))
+                    .setContentIntent(open)
                     .setAutoCancel(true)
-                    .build()
+                AlertCard.style(context, b, AlertCard.Kind.PRIVATE, str.cycleNotifTitle, str.cycleNotifBody, hi)
+                val n = b.addAction(0, if (hi) "ऐप खोलें" else "Open app", open).build()
                 @Suppress("MissingPermission")
                 nm.notify(NOTIFICATION_ID, n)
             }
             if (Kind.CHECK in due) {
-                val n = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
+                val b = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
                     .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle(str.cycleNotifTitle)
-                    .setContentText(str.cycleCheckBody)
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     .setPublicVersion(public)
                     .setContentIntent(openIntent(context, CHECK_NOTIFICATION_ID, LOG_ROUTE))
                     .addAction(0, str.cycleCheckYes, actionIntent(context, ACTION_YES, 41))
                     .addAction(0, str.cycleCheckNotYet, actionIntent(context, ACTION_NOT_YET, 42))
+                    .addAction(0, if (hi) "ऐप खोलें" else "Open app", openIntent(context, CHECK_NOTIFICATION_ID, LOG_ROUTE))
                     .setAutoCancel(true)
-                    .build()
+                AlertCard.style(context, b, AlertCard.Kind.PRIVATE, str.cycleNotifTitle, str.cycleCheckBody, hi)
+                val n = b.build()
                 @Suppress("MissingPermission")
                 nm.notify(CHECK_NOTIFICATION_ID, n)
             }

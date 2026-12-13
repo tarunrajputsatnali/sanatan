@@ -1,10 +1,12 @@
 package org.sanatan.app.ui
 
 import android.provider.Settings
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -20,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -53,6 +56,8 @@ object Motion {
 
     fun <T> fast(reduced: Boolean): FiniteAnimationSpec<T> = if (reduced) snap() else tween(FAST, easing = Standard)
     fun <T> medium(reduced: Boolean): FiniteAnimationSpec<T> = if (reduced) snap() else tween(MEDIUM, easing = Standard)
+    /** A soft spring with just a hint of overshoot: taps, tab pills and chips settle smoothly. */
+    fun <T> bouncy(reduced: Boolean): FiniteAnimationSpec<T> = if (reduced) snap() else spring(dampingRatio = 0.72f, stiffness = 420f)
 }
 
 /** True when the phone asks for no animations (Accessibility > Remove animations, or animator scale 0). */
@@ -69,13 +74,29 @@ fun rememberReducedMotion(): Boolean {
     }
 }
 
+/**
+ * Fade and rise into place the first time this is shown, one after another by [index] (a 45 ms step, capped).
+ * A negative index, or reduced motion, shows it at once. Uses graphicsLayer, so it never re-lays-out.
+ */
+fun Modifier.riseIn(index: Int = 0): Modifier = composed {
+    val reduced = LocalReducedMotion.current
+    val k = remember { Animatable(if (reduced || index < 0) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (k.value < 1f) {
+            delay(index.coerceAtMost(7) * 45L)
+            k.animateTo(1f, tween(320, easing = Motion.Decelerate))
+        }
+    }
+    Modifier.graphicsLayer { alpha = k.value; translationY = (1f - k.value) * 14.dp.toPx() }
+}
+
 /** A gentle shrink while pressed (0.97), released with the same ease. Pair with clickable(interactionSource = source). */
 fun Modifier.pressScale(source: InteractionSource, scale: Float = 0.97f): Modifier = this.then(PressScaleElement(source, scale))
 
 private fun PressScaleElement(source: InteractionSource, scale: Float): Modifier = Modifier.composed {
     val pressed by source.collectIsPressedAsState()
     val reduced = LocalReducedMotion.current
-    val s by animateFloatAsState(if (pressed && !reduced) scale else 1f, tween(if (pressed) 100 else Motion.FAST, easing = Motion.Standard), label = "press")
+    val s by animateFloatAsState(if (pressed && !reduced) scale else 1f, if (pressed) tween(90, easing = Motion.Standard) else Motion.bouncy(reduced), label = "press")
     Modifier.graphicsLayer { scaleX = s; scaleY = s }
 }
 

@@ -24,7 +24,7 @@ class AlertsAndDashboardTest {
 
     @Test fun alertOffsetsAreClamped() {
         val d = LocalDate(2026, 12, 20)
-        assertEquals(AlertTime.at(d, -30, 0, ist), AlertTime.at(d, -60, 0, ist))
+        assertEquals(AlertTime.at(d, -366, 0, ist), AlertTime.at(d, -500, 0, ist))
         assertEquals(AlertTime.at(d, 0, 24 * 60 - 1, ist), AlertTime.at(d, 0, 5000, ist))
     }
 

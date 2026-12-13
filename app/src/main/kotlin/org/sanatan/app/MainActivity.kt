@@ -16,11 +16,10 @@ import org.sanatan.core.i18n.Lang
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The app is light only: keep dark status and navigation icons even when the phone is in dark mode
-        // (the default "auto" style turned them white, invisible on the light pages).
+        // Follows the phone's light or dark mode; the system picks matching status and navigation icons.
         enableEdgeToEdge(
-            statusBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.WHITE),
+            statusBarStyle = androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.auto(android.graphics.Color.WHITE, android.graphics.Color.parseColor("#0B1220")),
         )
         val startRoute = applyDemoExtras() ?: intent.getStringExtra(EXTRA_ROUTE)
         setContent { SanatanTheme { Root(startRoute) } }
@@ -28,8 +27,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Learn the minimum supported version (offline-safe: failures change nothing).
-        lifecycleScope.launch { org.sanatan.app.data.VersionGate.refresh(this@MainActivity) }
         // Re-arm alarms each time the app comes to the front: battery savers on some phones clear them.
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) { org.sanatan.app.notify.AlarmRearm.all(applicationContext, catchUp = true) }
     }

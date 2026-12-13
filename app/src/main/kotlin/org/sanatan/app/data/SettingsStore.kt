@@ -10,8 +10,13 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import org.sanatan.core.festival.HolidayRules
+import org.sanatan.core.festival.SaturdayRule
 import org.sanatan.core.i18n.Lang
 import org.sanatan.core.panchang.MonthSystem
 import org.sanatan.core.panchang.Place
@@ -50,19 +55,33 @@ data class AppSettings(
     val eveningOn: Boolean = true,
     /** First name for the morning greeting; blank when not given. */
     val name: String = "",
-    /** Null when not given. Male hides the cycle feature everywhere. */
-    val gender: Gender? = null,
-    /** The Name / Language / Gender screen was shown (new installs in onboarding, older installs once after updating). */
-    val profileAsked: Boolean = false,
+    /** Holiday settings: Sundays count unless turned off; Saturdays and other weekdays only when chosen. */
+    val saturdays: SaturdayRule = SaturdayRule.OFF,
+    val sundayHoliday: Boolean = true,
+    val weeklyOff: Set<DayOfWeek> = emptySet(),
+    /** The user's own private holidays, kept on this phone. */
+    val customHolidays: List<CustomHoliday> = emptyList(),
 ) {
-    /** The cycle feature (setup, filter, dashboard, calendar days, reminders) is never shown to men. */
-    val cycleAllowed get() = gender != Gender.MALE
+    /** The holiday settings, read by the calendars and the leave suggestions alike. */
+    val holidayRules get() = HolidayRules(sundayHoliday, saturdays, weeklyOff) { customHolidaysOn(it).isNotEmpty() }
+    fun customHolidaysOn(d: LocalDate) = customHolidays.filter { it.occursOn(d) }
+    /** A weekly day off, a government holiday or one of the user's own: shown in red on the calendars. */
+    fun isHoliday(d: LocalDate) = holidayRules.isHoliday(d)
     fun notifies(t: NotifyType) = t !in notifyOff
     /** The on-the-day notification (good morning, today's days and Muhurat). */
-    val morningOn get() = notifies(NotifyType.MORNING)
+    // Always on: the setting to turn it off was removed. "Allow notifications" (the phone's own switch) turns everything off.
+    val morningOn get() = true
 }
 
-enum class Gender { FEMALE, MALE, OTHER }
+/** A holiday the user added; [date] is ISO (2027-03-05). [yearly] repeats it on that day and month every year. */
+@Serializable
+data class CustomHoliday(val id: String, val name: String, val date: String, val yearly: Boolean = false) {
+    val day: LocalDate get() = LocalDate.parse(date)
+    fun occursOn(d: LocalDate): Boolean {
+        val own = day
+        return if (yearly) own.month == d.month && own.day == d.day else own == d
+    }
+}
 
 /** Kinds of automatic notification, each of which can be turned off in Settings. */
 enum class NotifyType(val en: String, val hi: String) {
@@ -120,8 +139,14 @@ class SettingsStore(private val context: Context) {
         val eveningMin = intPreferencesKey("evening_min")
         val eveningOn = booleanPreferencesKey("evening_on")
         val name = stringPreferencesKey("name")
+        /** Saved by older versions, which asked for it; cleared at start and never read otherwise. */
         val gender = stringPreferencesKey("gender")
-        val profileAsked = booleanPreferencesKey("profile_asked")
+        /** The on/off switch older installs saved; read only until [saturdays] is written. */
+        val saturdayHoliday = booleanPreferencesKey("saturday_holiday")
+        val saturdays = stringPreferencesKey("saturday_rule")
+        val sundayHoliday = booleanPreferencesKey("sunday_holiday")
+        val weeklyOff = stringPreferencesKey("weekly_off")
+        val customHolidays = stringPreferencesKey("custom_holidays")
     }
 
     private fun read(p: Preferences) = AppSettings(
@@ -139,9 +164,12 @@ class SettingsStore(private val context: Context) {
         eveningMin = p[K.eveningMin] ?: (18 * 60),
         eveningOn = p[K.eveningOn] ?: true,
         name = p[K.name].orEmpty(),
-        gender = p[K.gender]?.let { runCatching { Gender.valueOf(it) }.getOrNull() },
-        // Anyone who finished onboarding before this screen existed is asked once.
-        profileAsked = p[K.profileAsked] ?: false,
+        saturdays = p[K.saturdays]?.let { runCatching { SaturdayRule.valueOf(it) }.getOrNull() }
+            ?: if (p[K.saturdayHoliday] == true) SaturdayRule.ALL else SaturdayRule.OFF,
+        sundayHoliday = p[K.sundayHoliday] ?: true,
+        weeklyOff = p[K.weeklyOff].orEmpty().split(',').mapNotNull { n -> runCatching { DayOfWeek.valueOf(n) }.getOrNull() }.toSet(),
+        customHolidays = p[K.customHolidays]?.let { runCatching { json.decodeFromString(ListSerializer(CustomHoliday.serializer()), it) }.getOrNull() }
+            .orEmpty().filter { runCatching { it.day }.isSuccess },
     )
 
     val settings: Flow<AppSettings> = context.dataStore.data.map(::read)
@@ -150,6 +178,22 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setLang(l: Lang) = context.dataStore.edit { it[K.lang] = l.name }
     suspend fun setMonthSystem(m: MonthSystem) = context.dataStore.edit { it[K.month] = m.name }
+    suspend fun setSaturdays(r: SaturdayRule) { context.dataStore.edit { it[K.saturdays] = r.name } }
+    suspend fun setSundayHoliday(v: Boolean) { context.dataStore.edit { it[K.sundayHoliday] = v } }
+    suspend fun setWeeklyOff(day: DayOfWeek, on: Boolean) {
+        context.dataStore.edit { prefs ->
+            val days = read(prefs).weeklyOff.let { if (on) it + day else it - day }
+            prefs[K.weeklyOff] = days.joinToString(",") { it.name }
+        }
+    }
+    /** Adds the holiday, or replaces the one with the same id. */
+    suspend fun saveHoliday(h: CustomHoliday) = editHolidays { list -> list.filter { it.id != h.id } + h }
+    suspend fun deleteHoliday(id: String) = editHolidays { list -> list.filter { it.id != id } }
+    private suspend fun editHolidays(change: (List<CustomHoliday>) -> List<CustomHoliday>) {
+        context.dataStore.edit { prefs ->
+            prefs[K.customHolidays] = json.encodeToString(ListSerializer(CustomHoliday.serializer()), change(read(prefs).customHolidays))
+        }
+    }
     suspend fun setUse24h(v: Boolean) = context.dataStore.edit { it[K.use24h] = v }
     suspend fun setDevanagariDigits(v: Boolean) = context.dataStore.edit { it[K.digits] = v }
     suspend fun setNotify(t: NotifyType, on: Boolean) = context.dataStore.edit { prefs ->
@@ -159,10 +203,16 @@ class SettingsStore(private val context: Context) {
     suspend fun setMorningMin(m: Int) = context.dataStore.edit { it[K.morningMin] = m }
     suspend fun setEveningMin(m: Int) = context.dataStore.edit { it[K.eveningMin] = m }
     suspend fun setEveningOn(v: Boolean) = context.dataStore.edit { it[K.eveningOn] = v }
-    suspend fun setProfile(name: String, gender: Gender?) = context.dataStore.edit {
-        it[K.name] = name.trim().take(40)
-        if (gender != null) it[K.gender] = gender.name else it.remove(K.gender)
-        it[K.profileAsked] = true
+    suspend fun setName(name: String) = context.dataStore.edit { it[K.name] = name.trim().take(40) }
+
+    /**
+     * Removes the gender older versions saved. True when it was Male, which hid cycle tracking: the caller
+     * turns tracking off once, so what that person sees does not change.
+     */
+    suspend fun forgetGender(): Boolean {
+        var male = false
+        context.dataStore.edit { male = it[K.gender] == "MALE"; it.remove(K.gender) }
+        return male
     }
     suspend fun setOnboarded() = context.dataStore.edit { it[K.onboarded] = true }
 

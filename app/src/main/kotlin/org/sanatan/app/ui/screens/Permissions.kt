@@ -38,7 +38,9 @@ fun canExactAlarm(ctx: Context): Boolean =
 
 fun openExactAlarmSettings(ctx: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")))
+        // Some phones lack this settings page: fall back to the app's own settings page.
+        runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))) }
+            .recoverCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) }
     }
 }
 
@@ -123,7 +125,7 @@ fun AlertGateHost() {
             text = { androidx.compose.material3.Text(str.notifOffBody) },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { openNotificationSettings(ctx) }) { androidx.compose.material3.Text(str.openSettings) } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { done(false) }) { androidx.compose.material3.Text(str.notNow) } },
-            containerColor = androidx.compose.ui.graphics.Color.White,
+            containerColor = org.sanatan.app.ui.theme.Sanatan.Card,
         )
         // The reminder is saved either way (it still rings, maybe a little late); this only explains how to make it exact.
         3 -> androidx.compose.material3.AlertDialog(
@@ -135,7 +137,7 @@ fun AlertGateHost() {
                 done(true)
             }) { androidx.compose.material3.Text(str.openSettings) } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { done(true) }) { androidx.compose.material3.Text(str.notNow) } },
-            containerColor = androidx.compose.ui.graphics.Color.White,
+            containerColor = org.sanatan.app.ui.theme.Sanatan.Card,
         )
     }
 }

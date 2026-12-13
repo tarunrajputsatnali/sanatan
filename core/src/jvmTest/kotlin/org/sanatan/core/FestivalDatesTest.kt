@@ -31,17 +31,32 @@ class FestivalDatesTest {
             "janmashtami" to "2027-08-25", "ganesh_chaturthi" to "2027-09-04", "vijayadashami" to "2027-10-09",
             "diwali" to "2027-10-29",
             "hindu_new_year" to "2027-04-07", "sharad_navratri" to "2027-09-30",
+            // Wrong before Dec 2026 (kala was sunrise/pradosh/midday); checked against Astrosage and Prokerala, New Delhi.
+            "radha_ashtami" to "2027-09-08", "sarva_pitru_amavasya" to "2027-09-29", "maha_navami" to "2027-10-08",
+            "sharad_purnima" to "2027-10-14",
         ),
     )
 
     /**
-     * Known disputed day: in 2026 a lunar eclipse fell on Phalguna Purnima. Drik Panchang gave
-     * Holika Dahan on March 3 (Holi March 4); Braj and several panchangs gave March 2, which is
-     * what the classical Bhadra rule here gives. The app shows a note on these days.
+     * In 2026 a lunar eclipse fell on Phalguna Purnima and Bhadra ran through the first evening.
+     * Drik Panchang and the government list give Holi on March 4; some Braj panchangs differ, and
+     * the app shows a note on these days.
      */
     @Test
-    fun disputedHolika2026() {
-        assertEquals(LocalDate(2026, 3, 2), date("holika_dahan", 2026))
+    fun holi2026() {
+        assertEquals(LocalDate(2026, 3, 3), date("holika_dahan", 2026))
+        assertEquals(LocalDate(2026, 3, 4), date("holi", 2026))
+    }
+
+    /** Dates that were wrong before 12 Dec 2026, checked against Drik Panchang (New Delhi). */
+    @Test
+    fun correctedFestivalDates() {
+        val rows = listOf(
+            "ganga_dussehra" to "2026-05-25", "akshaya_tritiya" to "2026-04-19", "bhai_dooj" to "2026-11-11",
+            "vishu" to "2026-04-15", "vishu" to "2027-04-15", "akshaya_tritiya" to "2027-05-09", "rishi_panchami" to "2027-09-04",
+            "baisakhi" to "2028-04-13", "dhanteras" to "2028-10-15", "vishwakarma_puja" to "2028-09-16",
+        )
+        for ((id, d) in rows) assertEquals(LocalDate.parse(d), date(id, LocalDate.parse(d).year), "$id $d")
     }
 
     @Test

@@ -54,6 +54,9 @@ class Format(val settings: AppSettings) {
     fun weekday(d: LocalDate) = str.weekdaysLong[d.dayOfWeek.isoDayNumber % 7]
 
     fun shortDate(d: LocalDate) = "${num(d.day)} ${str.monthsGregorian[d.month.number - 1].take(if (lang == Lang.HI) 10 else 3)}"
+    /** "14 – 17 Jun", or "30 Dec – 2 Jan" across months. */
+    fun range(from: LocalDate, to: LocalDate) =
+        if (from.year == to.year && from.month == to.month) "${num(from.day)} – ${shortDate(to)}" else "${shortDate(from)} – ${shortDate(to)}"
     fun longDate(d: LocalDate) = "${weekday(d)}, ${num(d.day)} ${str.monthsGregorian[d.month.number - 1]} ${num(d.year)}"
     fun monthTitle(year: Int, month: Int) = "${str.monthsGregorian[month - 1]} ${num(year)}"
 

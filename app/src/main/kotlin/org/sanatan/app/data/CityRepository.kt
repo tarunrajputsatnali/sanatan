@@ -4,12 +4,16 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.sanatan.core.panchang.Place
+import org.sanatan.core.text.SoundKey
 import kotlin.math.cos
 import kotlin.math.sqrt
 
 /** Offline list of about 34,000 cities (GeoNames, population over 15,000), sorted by population. */
 class CityRepository(private val context: Context) {
-    private class Row(val place: Place, val key: String, val keyHi: String)
+    private class Row(val place: Place, val key: String, val keyHi: String) {
+        /** Sound of the English name, for Hindi searches of towns with no Hindi name in the list. */
+        val sound: String by lazy { SoundKey.ofLatin(place.name) }
+    }
 
     @Volatile private var rows: List<Row>? = null
     @Volatile private var countries: Map<String, String> = emptyMap()
@@ -47,7 +51,18 @@ class CityRepository(private val context: Context) {
         if (q.isEmpty()) return@withContext all.filter { it.place.country == "IN" }.take(limit).map { it.place }
         val starts = all.filter { it.key.startsWith(q) || it.keyHi.startsWith(query.trim()) }
         val contains = if (starts.size < limit) all.filter { (it.key.contains(q) || it.keyHi.contains(query.trim())) && it !in starts } else emptyList()
-        (starts + contains).take(limit).map { it.place }
+        var found = starts + contains
+        // Typed in Hindi: most towns have only an English name in the list, so also match by sound
+        // (सतना finds Satna). Same sound first, then names that start with it; bigger towns first within each.
+        if (found.size < limit && SoundKey.isDevanagari(query)) {
+            val key = SoundKey.ofHindi(query)
+            if (key.isNotEmpty()) {
+                val seen = found.toHashSet()
+                val prefix = all.filter { it !in seen && it.sound.startsWith(key) }
+                found = found + prefix.filter { it.sound == key } + prefix.filter { it.sound != key }
+            }
+        }
+        found.take(limit).map { it.place }
     }
 
     suspend fun nearest(lat: Double, lon: Double): Place? = withContext(Dispatchers.IO) {

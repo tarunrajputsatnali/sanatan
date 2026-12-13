@@ -91,7 +91,61 @@ class FestivalEngine(private val engine: PanchangEngine) {
         if (d > 180) d -= 360 else if (d < -180) d += 360
         val mid = t + d / 12.19
         val m = engine.lunarMonthAt(mid)
-        return m.amantaIndex == rule.month && !m.adhik
+        return m.amantaIndex == rule.month && (!m.adhik || rule.special == Special.ADHIK)
+    }
+
+    private fun isAdhik(d: LocalDate, kala: Kala) = engine.lunarMonthAt(engine.kalaTime(d, kala) ?: engine.kalaTime(d, Kala.SUNRISE)!!).adhik
+
+    /** The part of [d] that a midday, afternoon or dusk rule looks at. */
+    private fun window(d: LocalDate, kala: Kala): Pair<Double, Double>? {
+        val f = engine.frame(d)
+        return when (kala) {
+            Kala.MADHYAHNA -> f.sunrise + f.day * 0.4 to f.sunrise + f.day * 0.6
+            Kala.APARAHNA -> f.sunrise + f.day * 0.6 to f.sunrise + f.day * 0.8
+            Kala.PRADOSH -> f.sunset to f.sunset + f.night * 0.2
+            else -> null
+        }
+    }
+
+    /** Of [d] and its neighbours, the day whose [kala] window the [tithi] covers the longest. */
+    private fun fullestDay(d: LocalDate, tithi: Int, kala: Kala): LocalDate {
+        var t = engine.kalaTime(d, kala) ?: return d
+        if (engine.tithiAt(t).number != tithi) t = engine.tithiStart(t) - 0.01
+        if (engine.tithiAt(t).number != tithi) return d
+        val start = engine.tithiStart(t)
+        val end = engine.tithiEnd(t)
+        var best = d
+        var bestCover = 0.0
+        for (c in listOf(d.minus(DatePeriod(days = 1)), d, d.plus(DatePeriod(days = 1)))) {
+            val (a, b) = window(c, kala) ?: return d
+            val cover = minOf(b, end) - maxOf(a, start)
+            // A later day must cover clearly more, so that two full days go to the first one.
+            if (cover > bestCover + 0.005) { best = c; bestCover = cover }
+        }
+        return best
+    }
+
+    /** Smarta Ekadashi, given the first day [d] that matchDays found for [tithi] at sunrise. */
+    private fun ekadashiDay(d: LocalDate, tithi: Int): LocalDate {
+        val next = d.plus(DatePeriod(days = 1))
+        val atNext = tithiAtKala(next, Kala.SUNRISE)
+        return when {
+            // Ekadashi at two sunrises: the second day.
+            atNext == tithi -> next
+            // Dwadashi touches no sunrise, so the fast could not be broken on it: the day before.
+            tithiAtKala(d, Kala.SUNRISE) == tithi && atNext == nextTithi(nextTithi(tithi)) -> d.minus(DatePeriod(days = 1))
+            else -> d
+        }
+    }
+
+    /** The Purnima fast: the day the tithi begins, or the next when Chaturdashi lasts past 18 ghatis (7h 12m) of that day. */
+    private fun purnimaVratDay(d: LocalDate): LocalDate {
+        var t = engine.kalaTime(d, Kala.PRADOSH) ?: return d
+        if (engine.tithiAt(t).number != 15) t = engine.tithiStart(t) - 0.01
+        val start = engine.tithiStart(t)
+        var day = engine.localDate(start)
+        if (start < engine.frame(day).sunrise) day = day.minus(DatePeriod(days = 1))
+        return if (start <= engine.frame(day).sunrise + 0.3) day else day.plus(DatePeriod(days = 1))
     }
 
     private fun lunarDates(rule: LunarRule, year: Int): List<LocalDate> {
@@ -99,6 +153,14 @@ class FestivalEngine(private val engine: PanchangEngine) {
         val to = LocalDate(year, 12, 31)
         return matchDays(rule.tithi, rule.kala, from.minus(DatePeriod(days = 3)), to.plus(DatePeriod(days = 3)))
             .filter { monthOk(it, rule) }
+            .let { found -> if (rule.special == Special.ADHIK && found.any { isAdhik(it, rule.kala) }) found.filter { isAdhik(it, rule.kala) } else found }
+            .map {
+                // Midday and afternoon rules go by how much of that window the tithi covers; dusk rules
+                // only when the tithi misses the usual dusk moment.
+                val byCover = rule.kala == Kala.MADHYAHNA || rule.kala == Kala.APARAHNA ||
+                    (rule.kala == Kala.PRADOSH && tithiAtKala(it, rule.kala) != rule.tithi)
+                if (byCover) fullestDay(it, rule.tithi, rule.kala) else it
+            }
             .map { applySpecial(it, rule) }
             .filter { it.year == year }
             .distinct()
@@ -107,10 +169,23 @@ class FestivalEngine(private val engine: PanchangEngine) {
     private fun applySpecial(d: LocalDate, rule: LunarRule): LocalDate {
         val next = d.plus(DatePeriod(days = 1))
         return when (rule.special) {
-            Special.NONE -> d
+            Special.NONE, Special.ADHIK -> d
+            Special.AKSHAYA -> {
+                val f = engine.frame(d)
+                val short = tithiAtKala(d, Kala.SUNRISE) == rule.tithi && engine.tithiEnd(f.sunrise) - f.sunrise < f.day / 5
+                if (short) d.minus(DatePeriod(days = 1)) else d
+            }
             Special.HOLIKA -> {
                 val pd = engine.kalaTime(d, Kala.PRADOSH)!!
-                if (engine.isBhadra(pd) && tithiAtKala(next, Kala.PRADOSH) == rule.tithi) next else d
+                val f = engine.frame(next)
+                when {
+                    !engine.isBhadra(pd) -> d
+                    tithiAtKala(next, Kala.PRADOSH) == rule.tithi -> next
+                    // Bhadra runs past midnight and Purnima lasts 3.5 prahars into the next day.
+                    engine.isBhadra(engine.kalaTime(d, Kala.NISHITA)!!) &&
+                        engine.tithiAt(f.sunrise + f.day * 7 / 8).number == rule.tithi -> next
+                    else -> d
+                }
             }
             Special.RAKHI -> {
                 val ap = engine.kalaTime(d, Kala.APARAHNA)!!
@@ -129,18 +204,23 @@ class FestivalEngine(private val engine: PanchangEngine) {
         }
     }
 
-    private fun solarDate(sign: Int, year: Int): Pair<LocalDate, Double> {
+    private fun solarDate(sign: Int, year: Int, day: SolarDay = SolarRule(sign).day): Pair<LocalDate, Double> {
         val jan1 = engine.localMidnightJd(LocalDate(year, 1, 1))
         var t = engine.sankranti(sign, jan1 - 1)
         if (engine.localDate(t).year < year) t = engine.sankranti(sign, t + 300)
         var d = engine.localDate(t)
-        if (t > engine.frame(d).sunset) d = d.plus(DatePeriod(days = 1))
+        val late = when (day) {
+            SolarDay.ENTRY -> false
+            SolarDay.AFTER_SUNSET -> t > engine.frame(d).sunset
+            SolarDay.AFTER_SUNRISE -> t > engine.frame(d).sunrise
+        }
+        if (late) d = d.plus(DatePeriod(days = 1))
         return d to t
     }
 
     private fun ruleDates(rule: Rule, year: Int): List<LocalDate> = when (rule) {
         is LunarRule -> lunarDates(rule, year)
-        is SolarRule -> listOf(solarDate(rule.sign, year).first)
+        is SolarRule -> listOf(solarDate(rule.sign, year, rule.day).first)
         is OffsetRule -> {
             val base = Catalog.byId.getValue(rule.baseId).rule
             (ruleDates(base, year - 1) + ruleDates(base, year) + ruleDates(base, year + 1))
@@ -187,8 +267,10 @@ class FestivalEngine(private val engine: PanchangEngine) {
             out += Observance("${type.name.lowercase()}@$d", type.name.lowercase(), type, Category.VRAT, en, hi, aboutEn, aboutHi, rule, d,
                 start = s?.first, end = s?.second, paranaStart = parana?.first, paranaEnd = parana?.second, minor = minor, ruleHi = ruleHi)
         }
-        // Ekadashi (Smarta: Ekadashi at sunrise; the first day if it holds at two sunrises).
-        for (t in intArrayOf(11, 26)) for (d in matchDays(t, Kala.SUNRISE, from, to)) {
+        val wideFrom = from.minus(DatePeriod(days = 2))
+        val wideTo = to.plus(DatePeriod(days = 2))
+        // Ekadashi (Smarta).
+        for (t in intArrayOf(11, 26)) for (d in matchDays(t, Kala.SUNRISE, wideFrom, wideTo).map { ekadashiDay(it, t) }.filter { it.year == year }) {
             val m = monthOf(d, Kala.SUNRISE)
             val names = if (m.adhik) Catalog.EKADASHI_EN[12] else Catalog.EKADASHI_EN[m.amantaIndex]
             val namesHi = if (m.adhik) Catalog.EKADASHI_HI[12] else Catalog.EKADASHI_HI[m.amantaIndex]
@@ -197,16 +279,16 @@ class FestivalEngine(private val engine: PanchangEngine) {
             add(RecurringType.EKADASHI, d, "$en Ekadashi", "$hi एकादशी",
                 "Fast for Vishnu from sunrise, broken on the next day within the parana time.",
                 "सूर्योदय से भगवान विष्णु का व्रत, अगले दिन पारण समय में खोला जाता है।",
-                "Ekadashi at sunrise (Smarta).", Kala.SUNRISE, parana(d))
+                EKADASHI_RULE, Kala.SUNRISE, parana(d, t))
         }
         // Purnima and Amavasya carry their month name, North Indian style (e.g. "Paush Purnima").
-        for (d in matchDays(15, Kala.PRADOSH, from, to)) {
+        for (d in matchDays(15, Kala.PRADOSH, wideFrom, wideTo).map(::purnimaVratDay).distinct().filter { it.year == year }) {
             val m = monthOf(d, Kala.PRADOSH)
             val (en, hi) = monthName(m.amantaIndex, m.adhik)
             add(RecurringType.PURNIMA, d, "$en Purnima", "$hi पूर्णिमा",
                 "Full moon fast and Satyanarayan puja in many homes; holy dip and charity.",
                 "पूर्णिमा का व्रत, कई घरों में सत्यनारायण पूजा; स्नान और दान।",
-                "Purnima prevailing in the evening.", Kala.PRADOSH)
+                PURNIMA_RULE, Kala.PRADOSH)
         }
         for (d in matchDays(30, Kala.SUNRISE, from, to)) {
             val m = monthOf(d, Kala.SUNRISE)
@@ -221,15 +303,15 @@ class FestivalEngine(private val engine: PanchangEngine) {
                 "New moon day for ancestor offerings and charity.", "पितरों के तर्पण और दान का दिन।",
                 "Amavasya at sunrise; the month is named the North Indian way.", Kala.SUNRISE)
         }
-        for (d in matchDays(23, Kala.NISHITA, from, to)) {
-            if (monthOf(d, Kala.NISHITA).let { it.amantaIndex == 7 && !it.adhik }) continue // Kalabhairav Jayanti instead
+        for (d in matchDays(23, Kala.PRADOSH, wideFrom, wideTo).map { fullestDay(it, 23, Kala.PRADOSH) }.filter { it.year == year }) {
+            if (monthOf(d, Kala.PRADOSH).let { it.amantaIndex == 7 && !it.adhik }) continue // Kalabhairav Jayanti instead
             add(RecurringType.KALASHTAMI, d, "Kalashtami", "कालाष्टमी",
                 "Monthly worship of Kala Bhairav on Krishna Ashtami.", "कृष्ण अष्टमी को काल भैरव की मासिक पूजा।",
-                "Krishna Ashtami prevailing at midnight.", Kala.NISHITA, minor = true)
+                KALASHTAMI_RULE, Kala.PRADOSH, minor = true)
         }
-        for (d in matchDays(6, Kala.SUNRISE, from, to)) add(RecurringType.SKANDA_SHASHTHI, d, "Skanda Shashthi", "स्कंद षष्ठी",
+        for (d in matchDays(6, Kala.SUNSET, from, to)) add(RecurringType.SKANDA_SHASHTHI, d, "Skanda Shashthi", "स्कंद षष्ठी",
             "Monthly fast for Lord Kartikeya (Skanda, Murugan).", "भगवान कार्तिकेय (स्कंद) का मासिक व्रत।",
-            "Shukla Shashthi at sunrise.", Kala.SUNRISE, minor = true)
+            SHASHTHI_RULE, Kala.SUNSET, minor = true)
         for (d in matchDays(8, Kala.SUNRISE, from, to)) {
             if (monthOf(d, Kala.SUNRISE).let { !it.adhik && (it.amantaIndex == 6 || it.amantaIndex == 0) }) continue // Navratri Ashtami
             add(RecurringType.MASIK_DURGASHTAMI, d, "Masik Durgashtami", "मासिक दुर्गाष्टमी",
@@ -238,16 +320,16 @@ class FestivalEngine(private val engine: PanchangEngine) {
         }
         val pradoshEn = listOf("Ravi Pradosh", "Som Pradosh", "Bhauma Pradosh", "Budha Pradosh", "Guru Pradosh", "Shukra Pradosh", "Shani Pradosh")
         val pradoshHi = listOf("रवि प्रदोष", "सोम प्रदोष", "भौम प्रदोष", "बुध प्रदोष", "गुरु प्रदोष", "शुक्र प्रदोष", "शनि प्रदोष")
-        for (t in intArrayOf(13, 28)) for (d in matchDays(t, Kala.PRADOSH, from, to)) {
+        for (t in intArrayOf(13, 28)) for (d in matchDays(t, Kala.PRADOSH, wideFrom, wideTo).map { fullestDay(it, t, Kala.PRADOSH) }.filter { it.year == year }) {
             val w = d.dayOfWeek.ordinal.let { (it + 1) % 7 }
             add(RecurringType.PRADOSH, d, "${pradoshEn[w]} Vrat", "${pradoshHi[w]} व्रत",
                 "Shiva worship at dusk on Trayodashi.", "त्रयोदशी को संध्या समय शिव पूजा।",
-                "Trayodashi prevailing at pradosh (after sunset).", Kala.PRADOSH)
+                PRADOSH_RULE, Kala.PRADOSH)
         }
         for (d in matchDays(19, Kala.MOONRISE, from, to)) add(RecurringType.SANKASHTI, d, "Sankashti Chaturthi", "संकष्टी चतुर्थी",
             "Ganesha fast broken after moonrise.", "गणेश जी का व्रत, चंद्रोदय के बाद खोला जाता है।",
             "Krishna Chaturthi prevailing at moonrise.", Kala.MOONRISE)
-        for (d in matchDays(4, Kala.MADHYAHNA, from, to)) add(RecurringType.VINAYAKA, d, "Vinayaka Chaturthi", "विनायक चतुर्थी",
+        for (d in matchDays(4, Kala.MADHYAHNA, wideFrom, wideTo).map { fullestDay(it, 4, Kala.MADHYAHNA) }.filter { it.year == year }) add(RecurringType.VINAYAKA, d, "Vinayaka Chaturthi", "विनायक चतुर्थी",
             "Monthly Ganesha worship at midday.", "मासिक गणेश पूजा, मध्याह्न में।",
             "Shukla Chaturthi at midday.", Kala.MADHYAHNA)
         for (d in matchDays(29, Kala.NISHITA, from, to)) {
@@ -262,8 +344,8 @@ class FestivalEngine(private val engine: PanchangEngine) {
             out += Observance("sankranti@$d", "sankranti", RecurringType.SANKRANTI, Category.SANKRANTI,
                 "${Catalog.SIGN_EN[sign]} Sankranti", "${Catalog.SIGN_HI[sign]} संक्रांति",
                 "The Sun enters ${Catalog.SIGN_EN[sign]}.", "सूर्य का ${Catalog.SIGN_HI[sign]} राशि में प्रवेश।",
-                "Day of the Sun's sidereal ingress; the next day if after sunset.", d, start = jdToInstant(t), end = jdToInstant(t),
-                ruleHi = "सूर्य के राशि प्रवेश का दिन; प्रवेश सूर्यास्त के बाद हो तो अगला दिन।")
+                "Day of the Sun's sidereal ingress.", d, start = jdToInstant(t), end = jdToInstant(t),
+                ruleHi = "सूर्य के राशि प्रवेश का दिन।")
         }
         out += sawanSomwar(year)
         onam(year)?.let { out += it }
@@ -352,11 +434,13 @@ class FestivalEngine(private val engine: PanchangEngine) {
     }
 
     /** Parana: after Hari Vasara (first quarter of Dwadashi) and sunrise, within the morning. (guess on the end) */
-    private fun parana(d: LocalDate): Pair<Instant, Instant>? {
+    private fun parana(d: LocalDate, tithi: Int): Pair<Instant, Instant>? {
         val next = d.plus(DatePeriod(days = 1))
         val f = engine.frame(next)
         val sr = engine.frame(d).sunrise
-        val ekEnd = engine.tithiEnd(sr)
+        // At sunrise it may still be Dashami (when the fast is moved a day earlier, or Ekadashi touches no sunrise).
+        val inEkadashi = if (engine.tithiAt(sr).number == prevTithi(tithi)) engine.tithiEnd(sr) + 1e-4 else sr
+        val ekEnd = engine.tithiEnd(inEkadashi)
         val dwEnd = engine.tithiEnd(ekEnd + 1e-4)
         val hariVasaraEnd = ekEnd + (dwEnd - ekEnd) / 4
         val start = maxOf(f.sunrise, hariVasaraEnd)
@@ -388,14 +472,19 @@ class FestivalEngine(private val engine: PanchangEngine) {
         (year(from.year) + year(from.year + 1)).filter { it.date >= from }.take(count)
 
     private companion object {
+        const val EKADASHI_RULE = "Ekadashi at sunrise (Smarta); the second day if at two sunrises, the day before if Dwadashi touches no sunrise."
+        const val PURNIMA_RULE = "The day Purnima begins, or the next if it begins more than 7 hours 12 minutes after sunrise."
+        const val KALASHTAMI_RULE = "The evening that Krishna Ashtami covers most of pradosh (after sunset)."
+        const val SHASHTHI_RULE = "Shukla Shashthi at sunset."
+        const val PRADOSH_RULE = "The evening that Trayodashi covers most of pradosh (after sunset)."
         val RULE_HI = mapOf(
-            "Ekadashi at sunrise (Smarta)." to "सूर्योदय के समय एकादशी (स्मार्त)।",
-            "Purnima prevailing in the evening." to "संध्या (प्रदोष) के समय पूर्णिमा।",
+            EKADASHI_RULE to "सूर्योदय के समय एकादशी (स्मार्त); दो सूर्योदयों पर हो तो दूसरा दिन, द्वादशी किसी सूर्योदय पर न हो तो एक दिन पहले।",
+            PURNIMA_RULE to "पूर्णिमा आरंभ होने का दिन; सूर्योदय के 7 घंटे 12 मिनट बाद आरंभ हो तो अगला दिन।",
             "Amavasya at sunrise; the month is named the North Indian way." to "सूर्योदय के समय अमावस्या; मास का नाम उत्तर भारतीय (पूर्णिमांत) पद्धति से।",
-            "Krishna Ashtami prevailing at midnight." to "मध्यरात्रि में कृष्ण अष्टमी।",
-            "Shukla Shashthi at sunrise." to "सूर्योदय के समय शुक्ल षष्ठी।",
+            KALASHTAMI_RULE to "जिस संध्या के प्रदोष काल में कृष्ण अष्टमी अधिक समय रहे।",
+            SHASHTHI_RULE to "सूर्यास्त के समय शुक्ल षष्ठी।",
             "Shukla Ashtami at sunrise." to "सूर्योदय के समय शुक्ल अष्टमी।",
-            "Trayodashi prevailing at pradosh (after sunset)." to "प्रदोष काल (सूर्यास्त के बाद) में त्रयोदशी।",
+            PRADOSH_RULE to "जिस संध्या के प्रदोष काल में त्रयोदशी अधिक समय रहे।",
             "Krishna Chaturthi prevailing at moonrise." to "चंद्रोदय के समय कृष्ण चतुर्थी।",
             "Shukla Chaturthi at midday." to "मध्याह्न में शुक्ल चतुर्थी।",
             "Krishna Chaturdashi at midnight." to "मध्यरात्रि में कृष्ण चतुर्दशी।",

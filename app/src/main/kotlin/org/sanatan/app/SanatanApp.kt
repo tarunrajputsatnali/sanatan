@@ -15,6 +15,7 @@ class SanatanApp : Application() {
     lateinit var settings: SettingsStore
     lateinit var reminders: ReminderStore
     lateinit var events: EventStore
+    lateinit var alerts: org.sanatan.app.data.AlertLog
     lateinit var cycle: org.sanatan.app.data.CycleStore
     lateinit var cities: CityRepository
     lateinit var panchang: PanchangRepository
@@ -25,12 +26,13 @@ class SanatanApp : Application() {
         settings = SettingsStore(this)
         reminders = ReminderStore(this)
         events = EventStore(this)
+        alerts = org.sanatan.app.data.AlertLog(this)
         cycle = org.sanatan.app.data.CycleStore(this)
-        org.sanatan.app.data.VersionGate.init(this)
         cities = CityRepository(this)
         ReminderScheduler.ensureChannel(this)
         // Keep every alarm scheduled: reminders, event alarms, 7 AM / 6 PM notifications, cycle (also on boot and update).
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            if (settings.forgetGender() && cycle.current().enabled) cycle.turnOff(deleteData = false)
             // Every alarm, re-armed at each start (after an update the system has dropped them), catching up missed ones.
             org.sanatan.app.notify.AlarmRearm.all(this@SanatanApp, catchUp = true)
         }

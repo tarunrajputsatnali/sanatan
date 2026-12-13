@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.sanatan.app.SanatanApp
+import org.sanatan.app.data.AlertEntry
 import org.sanatan.app.data.AlertStyle
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -21,18 +22,25 @@ class ReminderReceiver : BroadcastReceiver() {
                 val now = Clock.System.now()
                 // Everything due since the last ring, not older than 6 hours (phone was off), not past when last edited.
                 val (due, dueEvents) = ReminderScheduler.dueNow(context, now)
-                // A reminder posts a normal notification, an alarm rings.
+                // A reminder posts a normal notification, an alarm rings. Both are logged so they can be marked complete.
                 for (d in due) {
                     val (title, body) = ReminderScheduler.message(context, d)
                     val id = "${d.observance.key}#${d.reminder.style}".hashCode()
-                    if (d.reminder.style == AlertStyle.NOTIFY) ReminderScheduler.notify(context, id, title, body, "festival/${android.net.Uri.encode(d.observance.key)}")
-                    else ReminderScheduler.post(context, id, title, body)
+                    val key = AlertEntry.festivalKey(d.observance.key)
+                    val route = "festival/${android.net.Uri.encode(d.observance.key)}"
+                    val name = if (app.settings.current().lang == org.sanatan.core.i18n.Lang.HI) d.observance.nameHi else d.observance.nameEn
+                    app.alerts.fired(AlertEntry(key, name, d.observance.date.toString(), route, now.toEpochMilliseconds(), d.reminder.style == AlertStyle.REMIND), id)
+                    if (d.reminder.style == AlertStyle.NOTIFY) ReminderScheduler.notify(context, id, title, body, route, key)
+                    else ReminderScheduler.post(context, id, title, body, key, route)
                 }
                 for (d in dueEvents) {
                     val (title, body) = ReminderScheduler.eventMessage(context, d)
                     val id = "${d.event.id}@${d.date}#${d.style}".hashCode()
-                    if (d.style == AlertStyle.NOTIFY) ReminderScheduler.notify(context, id, title, body, "event/edit/${android.net.Uri.encode(d.event.id)}")
-                    else ReminderScheduler.post(context, id, title, body)
+                    val key = AlertEntry.eventKey(d.event.id, d.date.toString())
+                    val route = "event/edit/${android.net.Uri.encode(d.event.id)}"
+                    app.alerts.fired(AlertEntry(key, d.event.name, d.date.toString(), route, now.toEpochMilliseconds(), d.style == AlertStyle.REMIND), id)
+                    if (d.style == AlertStyle.NOTIFY) ReminderScheduler.notify(context, id, title, body, route, key)
+                    else ReminderScheduler.post(context, id, title, body, key, route)
                 }
                 // Up to the end of the window just posted, so an alarm a few seconds ahead does not ring twice.
                 app.reminders.setLastFired((now + 1.minutes).toEpochMilliseconds())
