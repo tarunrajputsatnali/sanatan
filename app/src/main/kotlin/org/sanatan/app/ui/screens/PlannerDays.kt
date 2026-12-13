@@ -44,8 +44,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -125,7 +127,7 @@ private fun inOrder(entries: List<DayEntry>) = entries.sortedWith(compareBy<DayE
     .groupBy { it.date }.entries.toList()
 
 /**
- * The Planner list: what is past due, then month headings with one card per date and everything on that date inside.
+ * The Planner list: what is pending, then month headings with one card per date and everything on that date inside.
  * [past] stays out of sight until the list is pulled down from its top; [top] adds anything above the first month.
  */
 @Composable
@@ -216,7 +218,7 @@ internal fun PlannerList(
             }
         }
         if (pending.isNotEmpty()) item(key = "due") {
-            PastDueCard(nav, pending) { alert -> scope.launch { AlarmActionReceiver.markComplete(context, alert.key) } }
+            PendingCard(nav, pending) { alert -> scope.launch { AlarmActionReceiver.markComplete(context, alert.key) } }
         }
         top()
         if (days.isEmpty()) item(key = "none") {
@@ -226,17 +228,28 @@ internal fun PlannerList(
     }
 }
 
-/** Reminders and alarms that went off and were not marked complete, newest first. */
+/** Reminders and alarms that went off and were not marked complete: the newest one, and the rest behind "+N". */
 @Composable
-private fun PastDueCard(nav: NavController, pending: List<AlertEntry>, onComplete: (AlertEntry) -> Unit) {
+private fun PendingCard(nav: NavController, pending: List<AlertEntry>, onComplete: (AlertEntry) -> Unit) {
     val f = LocalFormat.current
     val shape = RoundedCornerShape(14.dp)
     var all by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).glass(shape)
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).animateContentSize().glass(shape)
         .background(Sanatan.Holiday.copy(alpha = 0.08f)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text("${f.str.pastDue} · ${f.num(pending.size)}", style = MaterialTheme.typography.titleSmall, color = Sanatan.Holiday,
-            fontWeight = FontWeight.Bold)
-        (if (all) pending else pending.take(3)).forEachIndexed { i, alert ->
+        val more = pending.size - 1
+        // The whole heading opens and closes the rest.
+        Row(Modifier.fillMaxWidth().then(if (more > 0) Modifier.clickable(role = Role.Button) { all = !all } else Modifier)
+            .heightIn(min = if (more > 0) 40.dp else 24.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(f.str.pending, style = MaterialTheme.typography.titleSmall, color = Sanatan.Holiday, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f))
+            if (more > 0) Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Sanatan.Holiday.copy(alpha = 0.12f))
+                .padding(start = 10.dp, end = 4.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("+${f.num(more)}", style = MaterialTheme.typography.labelMedium, color = Sanatan.Holiday, fontWeight = FontWeight.Bold)
+                Icon(if (all) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown, null, tint = Sanatan.Holiday,
+                    modifier = Modifier.size(18.dp))
+            }
+        }
+        (if (all) pending else pending.take(1)).forEachIndexed { i, alert ->
             if (i > 0) Divider()
             Row(Modifier.fillMaxWidth().clickable { nav.go(alert.route) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -253,7 +266,6 @@ private fun PastDueCard(nav: NavController, pending: List<AlertEntry>, onComplet
                 }
             }
         }
-        if (!all && pending.size > 3) TextButton(onClick = { all = true }) { Text("+ ${f.num(pending.size - 3)}") }
     }
 }
 
