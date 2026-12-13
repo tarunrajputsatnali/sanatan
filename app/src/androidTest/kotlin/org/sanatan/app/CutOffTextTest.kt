@@ -98,7 +98,7 @@ class CutOffTextTest {
     private fun skipFirstLaunch() {
         repeat(20) {
             if (homeShown()) return
-            if (!click("Skip", "छोड़ें", "Not now", "अभी नहीं", "Continue", "आगे बढ़ें")) {
+            if (!click("Skip", "छोड़ें", "Not now", "अभी नहीं", "Not for me", "मेरे लिए नहीं", "Continue", "आगे बढ़ें")) {
                 app.onRoot().performTouchInput { swipeUp() }; settle()
             }
         }

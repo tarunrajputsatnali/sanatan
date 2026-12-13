@@ -96,8 +96,6 @@ class Strings(val lang: Lang) {
     val permissions get() = s("Permissions", "अनुमतियाँ")
     val permissionsSummary get() = s("Notifications and alarms", "सूचनाएँ और अलार्म")
     val profileSummary get() = s("Name, city, month system and time", "नाम, शहर, मास पद्धति और समय")
-    val rateApp get() = s("Give feedback or rate the app", "सुझाव या रेटिंग दें")
-    val rateAppNote get() = s("Opens the app's Play Store page", "प्ले स्टोर पर ऐप का पेज खुलेगा")
     val allowNotificationsToggle get() = s("Allow notifications", "सूचनाओं की अनुमति")
     val off get() = s("Off", "बंद")
     val selectAll get() = s("Select all", "सभी चुनें")
@@ -126,12 +124,6 @@ class Strings(val lang: Lang) {
         "त्योहारों और व्रतों के रिमाइंडर या अलार्म लगाएँ", "जन्मदिन और सालगिरह जोड़ें", "अपना शहर और मास पद्धति चुनें",
     ) else listOf(
         "Set reminders or alarms for festivals", "Add birthdays and anniversaries", "Choose your city and month system",
-    )
-    val aboutShareLine get() = s("Know someone who would like it? Share Calendar Chrono with family and friends.", "कोई ऐसा जानते हैं जिसे यह पसंद आए? Calendar Chrono को परिवार और दोस्तों के साथ साझा करें।")
-    val shareApp get() = s("Share app", "ऐप साझा करें")
-    val shareAppMessage get() = s(
-        "I use Calendar Chrono, a free Hindu calendar and Panchang app with no ads. A little more meaning in every day. Get it here: ",
-        "मैं Calendar Chrono इस्तेमाल करता/करती हूँ। यह बिना विज्ञापन वाला निःशुल्क हिंदू कैलेंडर और पंचांग ऐप है। हर दिन में थोड़ा और अर्थ। यहाँ से पाएँ: ",
     )
     // Personal events
     val addEvent get() = s("+ Add event", "+ इवेंट जोड़ें")
@@ -485,6 +477,11 @@ class Strings(val lang: Lang) {
     val backupOptional get() = s("Optional. The app works fully without it.", "वैकल्पिक है। ऐप इसके बिना भी पूरा चलता है।")
     val backupPrivacy get() = s("Saved in a hidden app folder in your own Google Drive. We have no server and cannot see it.",
         "आपकी अपनी Google Drive के एक छिपे ऐप फ़ोल्डर में सहेजा जाता है। हमारा कोई सर्वर नहीं है और हम इसे नहीं देख सकते।")
+    val comingSoon get() = s("Coming soon", "जल्द आ रहा है")
+    val setUpNow get() = s("Set up now", "अभी सेट करें")
+    val notForMe get() = s("Not for me", "मेरे लिए नहीं")
+    val cycleOffer get() = s("Note your period dates and get a private reminder. Optional: you can also turn it on later under More or Alerts.",
+        "मासिक धर्म की तारीख़ें लिखें और निजी रिमाइंडर पाएँ। वैकल्पिक: इसे बाद में \"अधिक\" या अलर्ट से भी चालू कर सकते हैं।")
     val signInGoogle get() = s("Sign in with Google", "Google से साइन इन करें")
     val remindTitle get() = s("Keep your events safe", "अपने इवेंट सुरक्षित रखें")
     val remindBody get() = s("Sign in to back up your events and reminders, and get them back on a new phone.",

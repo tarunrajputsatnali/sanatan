@@ -52,8 +52,8 @@ import org.sanatan.app.ui.theme.Sanatan
 import org.sanatan.core.i18n.Lang
 
 /**
- * First launch: one screen for Name and Language, then city and notifications. Everything but the language
- * can be skipped. Cycle tracking is not offered here: it is turned on from Settings or Alerts.
+ * First launch: one screen for Name and Language, then city, notifications and one optional offer of cycle
+ * tracking ("Set up now" or "Not for me"). Everything but the language can be skipped.
  */
 @Composable
 fun OnboardingScreen() {
@@ -65,7 +65,7 @@ fun OnboardingScreen() {
     var step by rememberSaveable { mutableIntStateOf(0) }
     fun finish() = scope.launch { a.settings.setOnboarded() }
     // System back goes to the previous step instead of leaving the app half set up.
-    androidx.activity.compose.BackHandler(enabled = step > 0) { step = if (step == 5) 2 else step - 1 }
+    androidx.activity.compose.BackHandler(enabled = step > 0) { step = when (step) { 4 -> 3; 3 -> 5; 5 -> 2; else -> step - 1 } }
 
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     Page(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -101,7 +101,36 @@ fun OnboardingScreen() {
                 }
             }
             2 -> NotificationStep(onNext = { step = 5 })
-            else -> AlarmReadyStep(onNext = { finish() })
+            5 -> AlarmReadyStep(onNext = { step = 3 })
+            // Offered to everyone, once; off unless they set it up.
+            3 -> Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 12.dp),
+                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    org.sanatan.app.ui.components.IconBadge(androidx.compose.material.icons.Icons.Rounded.WaterDrop, size = 72.dp)
+                    Spacer(Modifier.height(16.dp))
+                    Text(f.str.cycleTitle, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(8.dp))
+                    Text(f.str.cycleOffer, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(12.dp))
+                    Text(f.str.cycleEstimateNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, textAlign = TextAlign.Center)
+                }
+                Spacer(Modifier.height(10.dp))
+                PrimaryButton(f.str.setUpNow, onClick = { step = 4 }, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = { finish() }) { Text(f.str.notForMe) }
+                Spacer(Modifier.height(16.dp))
+            }
+            else -> Column(Modifier.fillMaxSize()) {
+                Text(f.str.cycleTitle, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp))
+                CycleSetupForm(org.sanatan.app.data.CycleSettings(), f.str.continueLabel, onSave = { c, earlier ->
+                    fun store(cs: org.sanatan.app.data.CycleSettings) = scope.launch {
+                        a.cycle.saveWithLogs(cs, earlier)
+                        org.sanatan.app.notify.CycleReminder.reschedule(ctx)
+                        a.settings.setOnboarded()
+                    }
+                    // The reminder stays on only if notifications are allowed.
+                    if (c.remind) AlertGate.ensure(ctx, onDeclined = { store(c.copy(remind = false)) }) { store(c) } else store(c)
+                }, onSkip = { finish() })
+            }
         }
         }
         }

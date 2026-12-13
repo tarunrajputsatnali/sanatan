@@ -39,6 +39,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import org.sanatan.app.ui.riseIn
@@ -73,7 +74,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.sanatan.app.PLAY_STORE_URL
 import org.sanatan.app.notify.ReminderScheduler
 import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.LocalSettings
@@ -154,12 +154,12 @@ fun SettingsScreen(nav: NavController) {
                 SCard(onClick = { nav.go(Routes.PERMISSIONS) }) {
                     LinkRow(Icons.Rounded.GppGood, f.str.permissions, f.str.permissionsSummary)
                 }
-                // Hidden until Google sign-in is set up: a row that only says so would look broken.
-                if (app().backup.cloud.configured) {
-                    Spacer(Modifier.height(12.dp))
-                    SCard(onClick = { nav.go(Routes.BACKUP) }) {
-                        LinkRow(Icons.Rounded.CloudUpload, f.str.backup, f.str.backupSummary)
-                    }
+                Spacer(Modifier.height(12.dp))
+                // Until Google sign-in is set up for this build the row only shows where it will be.
+                if (app().backup.cloud.configured) SCard(onClick = { nav.go(Routes.BACKUP) }) {
+                    LinkRow(Icons.Rounded.CloudUpload, f.str.backup, f.str.backupSummary)
+                } else SCard(Modifier.alpha(0.6f)) {
+                    LinkRow(Icons.Rounded.CloudUpload, f.str.signInGoogle, f.str.comingSoon, opens = false)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -185,13 +185,6 @@ fun SettingsScreen(nav: NavController) {
                 Text(f.str.aboutTryTitle, style = MaterialTheme.typography.titleSmall)
                 for (line in f.str.aboutTry) BulletLine(line)
                 Spacer(Modifier.height(14.dp))
-                Text(f.str.aboutShareLine, style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(10.dp))
-                PrimaryButton(f.str.shareApp, icon = Icons.Rounded.Share, modifier = Modifier.fillMaxWidth(), onClick = {
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, f.str.shareAppMessage + PLAY_STORE_URL)
-                    ctx.startActivity(Intent.createChooser(send, f.str.shareApp))
-                })
-                Spacer(Modifier.height(10.dp))
                 Text(f.str.cityData, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                 // Play requires the policy to be readable inside the app too.
                 var policy by remember { mutableStateOf(false) }
@@ -204,17 +197,13 @@ fun SettingsScreen(nav: NavController) {
                     containerColor = Sanatan.Card,
                 )
             }
-            Spacer(Modifier.height(12.dp))
-            SCard(onClick = { openStoreListing(ctx) }) {
-                LinkRow(Icons.Rounded.Star, f.str.rateApp, f.str.rateAppNote)
-            }
         }
     }
 }
 
 /** One row that opens something: an icon, a label, an optional line under it and an arrow. */
 @Composable
-private fun LinkRow(icon: ImageVector, title: String, note: String? = null) {
+private fun LinkRow(icon: ImageVector, title: String, note: String? = null, opens: Boolean = true) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconBadge(icon)
         Spacer(Modifier.width(12.dp))
@@ -222,14 +211,7 @@ private fun LinkRow(icon: ImageVector, title: String, note: String? = null) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
         }
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Sanatan.Muted)
-    }
-}
-
-/** The app's Play Store page, where people rate it and leave feedback; the web page where there is no Play Store. */
-private fun openStoreListing(ctx: Context) {
-    for (uri in listOf("market://details?id=${ctx.packageName}", "https://play.google.com/store/apps/details?id=${ctx.packageName}")) {
-        if (runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri))) }.isSuccess) return
+        if (opens) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Sanatan.Muted)
     }
 }
 

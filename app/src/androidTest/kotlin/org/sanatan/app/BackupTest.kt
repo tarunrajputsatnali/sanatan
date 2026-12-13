@@ -264,7 +264,7 @@ class BackupTest {
         // A fresh copy still shows the first-launch pages.
         repeat(20) {
             if (shown("More")) return@repeat
-            val next = listOf("Skip", "Not now", "Continue").filter(::shown)
+            val next = listOf("Skip", "Not now", "Not for me", "Continue").filter(::shown)
             if (next.isEmpty()) { ui.onRoot().performTouchInput { swipeUp() }; settle() } else next.forEach { if (shown(it)) click(it) }
         }
         click("More"); click("Backup")
