@@ -1,5 +1,8 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.SolidColor
 import org.sanatan.app.ui.go
 import org.sanatan.app.ui.Routes
 import org.sanatan.app.data.MonthCell
@@ -157,12 +160,12 @@ fun SuggestedLeavesScreen(nav: NavController) {
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
             TopBar(f.str.suggestedLeaves, onBack = { nav.back() })
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(f.str.maxLeaveDays, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 12.dp))
+                LeaveCount(max, Modifier.weight(1f)) { max = it; open = null }
+            }
             LazyColumn(Modifier.fillMaxSize().softTopEdge(), state = list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + LocalBarSpace.current)) {
                 item(key = "pick") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(f.str.maxLeaveDays, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 12.dp))
-                        LeaveCount(max, Modifier.weight(1f)) { max = it; open = null }
-                    }
                     for (y in today.year..today.year + 1) if (GazettedHolidays.year(y) == null)
                         Text(f.str.noOfficialList(f.num(y)), style = MaterialTheme.typography.caption, color = Sanatan.Warn, modifier = Modifier.padding(top = 8.dp))
                 }
@@ -256,22 +259,22 @@ private fun NoSuggestions(today: LocalDate, leaves: Int) {
     }
 }
 
-/** How many leave days to plan with, as one segmented control with a sliding highlight. */
+/** How many leave days to plan with: four outlined boxes, the chosen one solid blue. */
 @Composable
 private fun LeaveCount(value: Int, modifier: Modifier, onChange: (Int) -> Unit) {
     val f = LocalFormat.current
-    val shape = RoundedCornerShape(16.dp)
-    val at by animateFloatAsState((value - 1).toFloat(), Motion.medium(LocalReducedMotion.current), label = "segment")
-    BoxWithConstraints(modifier.clip(shape).background(Sanatan.Card).border(1.dp, Sanatan.Border, shape).padding(3.dp)) {
-        val w = maxWidth / 4
-        Box(Modifier.offset { IntOffset((w.toPx() * at).roundToInt(), 0) }.width(w).height(40.dp).clip(RoundedCornerShape(12.dp)).background(Sanatan.hero))
-        Row(Modifier.selectableGroup()) {
-            for (n in 1..4) Box(
-                Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp))
-                    .selectable(selected = value == n, role = Role.RadioButton) { onChange(n) },
+    val shape = RoundedCornerShape(12.dp)
+    Row(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (n in 1..4) {
+            val on = value == n
+            Box(
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(shape)
+                    .background(if (on) Sanatan.hero else SolidColor(Sanatan.Card))
+                    .border(1.5.dp, if (on) Sanatan.Blue700 else Sanatan.BorderStrong, shape)
+                    .selectable(selected = on, role = Role.RadioButton) { onChange(n) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(f.num(n), style = MaterialTheme.typography.titleMedium, color = if (value == n) Color.White else Sanatan.Blue700)
+                Text(f.num(n), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (on) Color.White else Sanatan.Blue700)
             }
         }
     }
