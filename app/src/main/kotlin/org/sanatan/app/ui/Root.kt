@@ -1,15 +1,15 @@
 package org.sanatan.app.ui
 
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.Arrangement
 import org.sanatan.app.ui.theme.softGlow
-import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Assignment
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.spring
@@ -152,12 +152,37 @@ fun Root(startRoute: String? = null) {
 
 private data class Tab(val route: String, val icon: ImageVector, val filled: ImageVector, val label: (Strings) -> String)
 
+/** A vertical timeline: three moments on a line, each with its entry. The middle entry is shorter, for a little play. */
+private object TimelineIcon {
+    private fun dot(y: Float, r: Float) = "M6,${y - r}a$r,$r 0 1,1 0,${2 * r}a$r,$r 0 1,1 0,${-2 * r}z"
+    private fun pill(y: Float, width: Float, r: Float) = "M${11f + r},${y - r}h${width - 2 * r}a$r,$r 0 0,1 0,${2 * r}h${2 * r - width}a$r,$r 0 0,1 0,${-2 * r}z"
+    private val rows = listOf(5f to 11f, 12f to 8f, 19f to 11f)
+
+    val filled: ImageVector by lazy {
+        build("TimelineFilled") {
+            solid("M5,5h2v14h-2z")
+            for ((y, width) in rows) { solid(dot(y, 2.8f)); solid(pill(y, width, 2.1f)) }
+        }
+    }
+    val outlined: ImageVector by lazy {
+        build("TimelineOutlined") {
+            solid("M5.25,7.4h1.5v2.2h-1.5zM5.25,14.4h1.5v2.2h-1.5z")
+            for ((y, width) in rows) { line(dot(y, 2f)); line(pill(y, width, 1.8f)) }
+        }
+    }
+
+    private fun build(name: String, paths: ImageVector.Builder.() -> Unit) =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply(paths).build()
+    private fun ImageVector.Builder.solid(d: String) { addPath(addPathNodes(d), fill = SolidColor(Color.Black)) }
+    private fun ImageVector.Builder.line(d: String) { addPath(addPathNodes(d), stroke = SolidColor(Color.Black), strokeLineWidth = 1.5f) }
+}
+
 private val tabRoutes = setOf(Routes.CALENDAR, Routes.FESTIVALS, Routes.REMINDERS, Routes.SETTINGS)
 
 /** Two tabs each side of the raised + button. Today's Panchang is reached from the Calendar. */
 private val tabs = listOf(
     Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth, Icons.Rounded.CalendarMonth) { it.calendar },
-    Tab(Routes.FESTIVALS, Icons.Outlined.Assignment, Icons.Rounded.Assignment) { it.occasions },
+    Tab(Routes.FESTIVALS, TimelineIcon.outlined, TimelineIcon.filled) { it.occasions },
     Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone, Icons.Rounded.Notifications) { it.alertsTab },
     Tab(Routes.SETTINGS, Icons.Outlined.Settings, Icons.Rounded.Settings) { it.settings },
 )

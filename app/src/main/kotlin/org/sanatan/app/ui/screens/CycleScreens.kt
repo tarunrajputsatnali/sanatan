@@ -531,7 +531,7 @@ fun CycleSettingsCard(nav: NavController) {
     )
 }
 
-/** The cycle page: dashboard, expected dates and history. Opened from Settings and from Upcoming's Cycle view; back returns there. */
+/** The cycle page: dashboard, expected dates and history. Opened from Settings and from Timeline's Cycle view; back returns there. */
 @Composable
 fun CycleDashboardScreen(nav: NavController) {
     val f = LocalFormat.current

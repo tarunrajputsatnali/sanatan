@@ -51,7 +51,7 @@ class CutOffTextTest {
     private fun walk(lang: String) {
         tab("Calendar", "पंचांग"); check("$lang calendar")
         if (click("Check Panchang", "पंचांग देखें")) { check("$lang day"); back() }
-        tab("Upcoming", "आगामी"); check("$lang upcoming")
+        tab("Timeline", "समयरेखा"); check("$lang timeline")
         if (click("Kharmas", "खरमास", "Vivah Panchami", "विवाह पंचमी")) { check("$lang festival"); back() }
         tab("Alerts", "अलर्ट"); check("$lang alerts")
         if (click("Add event", "इवेंट जोड़ें")) { check("$lang add event"); back() }
@@ -93,7 +93,7 @@ class CutOffTextTest {
 
     private fun back() { Espresso.pressBack(); settle() }
 
-    private fun homeShown() = listOf("Upcoming", "आगामी").any { app.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() }
+    private fun homeShown() = listOf("Timeline", "समयरेखा").any { app.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun skipFirstLaunch() {
         repeat(20) {

@@ -3,8 +3,8 @@ package org.sanatan.app.ui
 import org.sanatan.core.i18n.Lang
 
 /** Name of the festivals/vrats/events tab, kept in one place. */
-const val OCCASIONS_EN = "Upcoming"
-const val OCCASIONS_HI = "आगामी" // Hindi wording to be reviewed
+const val OCCASIONS_EN = "Timeline"
+const val OCCASIONS_HI = "समयरेखा" // Hindi wording to be reviewed
 
 /** UI strings in English and Hindi. Hindi needs native review before release. */
 class Strings(val lang: Lang) {

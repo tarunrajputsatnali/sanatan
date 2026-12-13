@@ -139,7 +139,7 @@ private const val LIST_DAYS = 400
 
 /**
  * Reminders tab: every reminder (a notification) and alarm (rings) coming up in the next year, festivals, vrats,
- * the user's own events and the cycle together, one card per date (as on Upcoming), grouped by month. Each row
+ * the user's own events and the cycle together, one card per date (as on Timeline), grouped by month. Each row
  * is tagged as a reminder (bell) or an alarm (alarm clock). Tap one to change it.
  */
 @OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -282,7 +282,7 @@ fun RemindersScreen(nav: NavController) {
             }
             else {
                 val zone = TimeZone.of(s.place.timeZone)
-                // Laid out like Upcoming: a heading per month, then one card per date holding that date's alerts in time order.
+                // Laid out like Timeline: a heading per month, then one card per date holding that date's alerts in time order.
                 val days = shown.groupBy { it.at.toLocalDateTime(zone).date }.entries.toList()
                 for ((ym, month) in days.groupBy { it.key.year * 100 + it.key.month.number }) {
                     item(key = "m$ym") {
