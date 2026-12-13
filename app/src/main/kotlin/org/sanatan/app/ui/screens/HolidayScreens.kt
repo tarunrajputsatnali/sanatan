@@ -217,7 +217,7 @@ fun HolidaySettingsScreen(nav: NavController) {
                         }
                     }
                 }
-                Text(f.str.holidayNote, style = MaterialTheme.typography.caption, color = Sanatan.Muted,
+                Text(f.str.holidayNote + " " + f.str.holidaySource, style = MaterialTheme.typography.caption, color = Sanatan.Muted,
                     modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp))
             }
         }

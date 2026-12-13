@@ -263,11 +263,11 @@ class BackupTest {
         fun shown(label: String) = ui.onAllNodes(hasClickAction() and hasText(label, substring = true)).fetchSemanticsNodes().isNotEmpty()
         // A fresh copy still shows the first-launch pages.
         repeat(20) {
-            if (shown("Settings")) return@repeat
+            if (shown("More")) return@repeat
             val next = listOf("Skip", "Not now", "Continue").filter(::shown)
             if (next.isEmpty()) { ui.onRoot().performTouchInput { swipeUp() }; settle() } else next.forEach { if (shown(it)) click(it) }
         }
-        click("Settings"); click("Backup")
+        click("More"); click("Backup")
         picture("backup-signed-out")
         click("Sign in with Google")
         picture("backup-signed-in")

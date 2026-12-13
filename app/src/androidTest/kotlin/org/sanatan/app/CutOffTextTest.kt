@@ -43,7 +43,7 @@ class CutOffTextTest {
         settle(4000)
         skipFirstLaunch()
         for (lang in listOf("English", "हिन्दी")) {
-            tab("Settings", "सेटिंग्स"); click(lang); walk(lang)
+            tab("More", "अधिक"); click(lang); walk(lang)
         }
         assertTrue("Cut-off text:\n" + found.joinToString("\n"), found.isEmpty())
     }
@@ -55,10 +55,10 @@ class CutOffTextTest {
         if (click("Kharmas", "खरमास", "Vivah Panchami", "विवाह पंचमी")) { check("$lang festival"); back() }
         tab("Alerts", "अलर्ट"); check("$lang alerts")
         if (click("Add event", "इवेंट जोड़ें")) { check("$lang add event"); back() }
-        tab("Settings", "सेटिंग्स"); check("$lang settings")
+        tab("More", "अधिक"); check("$lang settings")
         for ((name, labels) in listOf("profile" to listOf("Profile", "प्रोफ़ाइल"), "permissions" to listOf("Permissions", "अनुमतियाँ"),
             "holidays" to listOf("Holiday settings", "अवकाश सेटिंग"), "backup" to listOf("Backup", "बैकअप"), "cycle" to listOf("dashboard", "डैशबोर्ड"))) {
-            tab("Settings", "सेटिंग्स")
+            tab("More", "अधिक")
             if (click(*labels.toTypedArray())) {
                 check("$lang $name")
                 if (name == "holidays" && click("Suggested leaves", "छुट्टी के सुझाव")) { check("$lang suggested leaves"); back() }

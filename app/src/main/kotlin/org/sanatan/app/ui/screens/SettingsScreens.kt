@@ -116,7 +116,7 @@ fun SettingsScreen(nav: NavController) {
     val scope = rememberCoroutineScope()
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize().softTopEdge().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 14.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
-            Text(f.str.settings, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+            Text(f.str.more, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
             Spacer(Modifier.height(12.dp))
             // Name, city, month system and the clock are set once, so they have a page of their own.
             Column(Modifier.riseIn(0)) {
@@ -154,9 +154,12 @@ fun SettingsScreen(nav: NavController) {
                 SCard(onClick = { nav.go(Routes.PERMISSIONS) }) {
                     LinkRow(Icons.Rounded.GppGood, f.str.permissions, f.str.permissionsSummary)
                 }
-                Spacer(Modifier.height(12.dp))
-                SCard(onClick = { nav.go(Routes.BACKUP) }) {
-                    LinkRow(Icons.Rounded.CloudUpload, f.str.backup, f.str.backupSummary)
+                // Hidden until Google sign-in is set up: a row that only says so would look broken.
+                if (app().backup.cloud.configured) {
+                    Spacer(Modifier.height(12.dp))
+                    SCard(onClick = { nav.go(Routes.BACKUP) }) {
+                        LinkRow(Icons.Rounded.CloudUpload, f.str.backup, f.str.backupSummary)
+                    }
                 }
             }
             Spacer(Modifier.height(12.dp))

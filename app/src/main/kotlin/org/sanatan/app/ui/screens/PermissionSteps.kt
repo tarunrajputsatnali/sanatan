@@ -225,9 +225,9 @@ private fun RingingExample() {
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val pill = RoundedCornerShape(50)
-            Text(str.sampleSnooze, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, textAlign = TextAlign.Center,
+            Text(str.snooze10, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700, textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).background(Sanatan.Blue50, pill).padding(vertical = 10.dp))
-            Text(str.sampleStop, style = MaterialTheme.typography.labelLarge, color = Color.White, textAlign = TextAlign.Center,
+            Text(str.markComplete, style = MaterialTheme.typography.labelLarge, color = Color.White, textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).background(Sanatan.hero, pill).padding(vertical = 10.dp))
         }
     }

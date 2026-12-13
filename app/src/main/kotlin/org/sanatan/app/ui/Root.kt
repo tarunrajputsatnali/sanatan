@@ -54,6 +54,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.foundation.layout.safeDrawing
@@ -179,7 +181,7 @@ private val tabs = listOf(
     Tab(Routes.CALENDAR, Icons.Outlined.CalendarMonth, Icons.Rounded.CalendarMonth) { it.calendar },
     Tab(Routes.FESTIVALS, TimelineIcon.outlined, TimelineIcon.filled) { it.occasions },
     Tab(Routes.REMINDERS, Icons.Outlined.NotificationsNone, Icons.Rounded.Notifications) { it.alertsTab },
-    Tab(Routes.SETTINGS, Icons.Outlined.Settings, Icons.Rounded.Settings) { it.settings },
+    Tab(Routes.SETTINGS, Icons.Outlined.GridView, Icons.Rounded.GridView) { it.more },
 )
 
 @Composable

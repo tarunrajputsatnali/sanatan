@@ -23,6 +23,7 @@ class Strings(val lang: Lang) {
     val upcomingHeading get() = s("Upcoming", "आने वाले")
     val alertsTab get() = s("Alerts", "अलर्ट") // the tab and its screen title: holds both reminders and alarms
     val settings get() = s("Settings", "सेटिंग्स")
+    val more get() = s("More", "अधिक")
     val year get() = s("Year", "वर्ष")
     val sunrise get() = s("Sunrise", "सूर्योदय")
     val sunset get() = s("Sunset", "सूर्यास्त")
@@ -208,11 +209,11 @@ class Strings(val lang: Lang) {
     val cycleInProgress get() = s("Expected now", "अभी अपेक्षित")
     val cycleStartedToday get() = s("My period started today", "आज मासिक धर्म शुरू हुआ")
     val cycleStartedSaved get() = s("Saved. Future dates updated.", "सहेजा गया। आगे की तिथियाँ अपडेट हुईं।")
-    val cycleEstimate get() = s("Estimates based on your average cycle. Not medical advice.", "आपके औसत चक्र पर आधारित अनुमान। चिकित्सकीय सलाह नहीं।")
+    val cycleEstimate get() = s("Estimates from your average cycle. Not a medical device or medical advice; ask a doctor.", "आपके औसत चक्र से अनुमान। यह चिकित्सा उपकरण या सलाह नहीं है; डॉक्टर से पूछें।")
     val cycleCalendarLine get() = s("Expected period day (estimate)", "अपेक्षित मासिक दिन (अनुमान)")
     val cycleNotifTitle get() = s("Personal reminder", "निजी रिमाइंडर")
     val cycleNotifBody get() = s("Open Calendar Chrono to see your calendar.", "अपना कैलेंडर देखने के लिए Calendar Chrono खोलें।")
-    val cycleNotSet get() = s("Cycle tracking is off. Turn it on in Settings.", "मासिक चक्र ट्रैकिंग बंद है। इसे सेटिंग्स में चालू करें।")
+    val cycleNotSet get() = s("Cycle tracking is off. Turn it on under More.", "मासिक चक्र ट्रैकिंग बंद है। इसे \"अधिक\" में चालू करें।")
     val cycleCheckBody get() = s("Quick check-in: did it start? Tap to update.", "छोटा सवाल: क्या यह शुरू हुआ? अपडेट करने के लिए टैप करें।")
     val cycleCheckYes get() = s("Yes, today", "हाँ, आज")
     val cycleCheckNotYet get() = s("Not yet", "अभी नहीं")
@@ -244,7 +245,7 @@ class Strings(val lang: Lang) {
         "Internet: used only for Google sign-in and backup, if you choose it.\n\n" +
             "Google sign-in and backup (optional): your events, reminders, alarm history and settings are saved to a hidden app folder in your own Google Drive. " +
             "Cycle data is included only if you tick it, locked with your password. We cannot see the backup. " +
-            "You can delete it here under Settings, Backup. The app's use of information from Google APIs follows the Google API Services User Data Policy, including the Limited Use requirements.\n\n" +
+            "You can delete it here under More, Backup. The app's use of information from Google APIs follows the Google API Services User Data Policy, including the Limited Use requirements.\n\n" +
             "Android's own phone backup may copy app data to your Google account. Cycle data is left out of that cloud backup.\n\n" +
             "Uninstalling the app removes its data from your phone.\n\nQuestions: use the contact email on our Google Play page.",
         "Calendar Chrono में कोई विज्ञापन, ट्रैकिंग या अपना सर्वर नहीं है। खाते की ज़रूरत नहीं।\n\n" +
@@ -253,7 +254,7 @@ class Strings(val lang: Lang) {
             "इंटरनेट: सिर्फ़ Google साइन इन और बैकअप के लिए, अगर आप चुनें।\n\n" +
             "Google साइन इन और बैकअप (वैकल्पिक): इवेंट, रिमाइंडर, अलार्म इतिहास और सेटिंग आपकी अपनी Google Drive के एक छिपे ऐप फ़ोल्डर में सहेजे जाते हैं। " +
             "चक्र की जानकारी आपके टिक करने पर ही, आपके पासवर्ड से बंद होकर जाती है। हम बैकअप नहीं देख सकते। " +
-            "आप इसे सेटिंग्स, बैकअप में हटा सकते हैं। Google API से मिली जानकारी का उपयोग Google API Services User Data Policy और उसकी Limited Use शर्तों के अनुसार होता है।\n\n" +
+            "आप इसे अधिक, बैकअप में हटा सकते हैं। Google API से मिली जानकारी का उपयोग Google API Services User Data Policy और उसकी Limited Use शर्तों के अनुसार होता है।\n\n" +
             "Android का अपना फ़ोन बैकअप ऐप की जानकारी आपके Google खाते में रख सकता है। चक्र की जानकारी उस क्लाउड बैकअप में नहीं जाती।\n\n" +
             "ऐप हटाने पर फ़ोन से उसकी जानकारी हट जाती है।\n\nसवाल हों तो हमारे Google Play पेज पर दिए ईमेल पर लिखें।")
     val cityData get() = s("City data: GeoNames (CC BY 4.0). Font: Inter (OFL).", "शहर डेटा: GeoNames (CC BY 4.0)। फ़ॉन्ट: Inter (OFL)।")
@@ -270,15 +271,14 @@ class Strings(val lang: Lang) {
     val sampleTask get() = s("Task: Pay electricity bill today", "कार्य: आज बिजली बिल भरें")
     val samplePuja get() = s("Alarm: Puja at 6:00 AM", "अलार्म: सुबह 6:00 बजे पूजा")
     val sampleEkadashi get() = s("Ekadashi tomorrow", "कल एकादशी है")
-    val permDeniedBody get() = s("No problem. You can turn them on any time in Settings, under Permissions.", "कोई बात नहीं। आप कभी भी सेटिंग्स में अनुमतियाँ से इन्हें चालू कर सकते हैं।")
+    val permDeniedBody get() = s("No problem. You can turn them on any time under More, Permissions.", "कोई बात नहीं। आप कभी भी \"अधिक\" में अनुमतियाँ से इन्हें चालू कर सकते हैं।")
     val openPhoneSettings get() = s("Open phone settings", "फ़ोन की सेटिंग्स खोलें")
     val alarmReadyTitle get() = s("Alarms for important work", "ज़रूरी कामों के अलार्म")
     val alarmReadyBody get() = s("Allow these so they ring on time.", "समय पर बजने के लिए इन्हें चालू करें।")
     val batteryNote get() = s("Light on battery: the app wakes only when an alarm is due.", "बैटरी कम लगती है: ऐप केवल अलार्म के समय जागता है।")
+    val snooze10 get() = s("Snooze 10 min", "10 मिनट बाद")
     val sampleAlarmTime get() = s("9:00 AM", "सुबह 9:00")
     val sampleAlarmTitle get() = s("Submit tax form", "टैक्स फ़ॉर्म जमा करें")
-    val sampleSnooze get() = s("Snooze", "स्नूज़")
-    val sampleStop get() = s("Stop", "बंद करें")
     val permExactTitle get() = s("Exact alarms", "सटीक अलार्म")
     val permExactSub get() = s("Ring at the exact minute you chose", "चुने हुए मिनट पर ही बजें")
     val permFullTitle get() = s("Alarm over the lock screen", "लॉक स्क्रीन पर अलार्म")
@@ -414,6 +414,8 @@ class Strings(val lang: Lang) {
     val repeatYearly get() = s("Repeat every year", "हर साल दोहराएँ")
     val everyYear get() = s("Every year", "हर साल")
     val noHolidaysYet get() = s("Added days show in red on the calendar.", "जोड़े गए दिन कैलेंडर में लाल दिखेंगे।")
+    val holidaySource get() = s("Source: Department of Personnel and Training holiday list (dopt.gov.in). This app does not represent any government.",
+        "स्रोत: कार्मिक एवं प्रशिक्षण विभाग की अवकाश सूची (dopt.gov.in)। यह ऐप किसी सरकार का प्रतिनिधित्व नहीं करता।")
     val holidayNote get() = s("Government holidays are always included.", "सरकारी अवकाश हमेशा शामिल रहते हैं।")
     val holidayLegend get() = s("Holiday", "अवकाश")
     /** [weekly] are the weekly days off, 0 = Sunday. */
@@ -433,7 +435,7 @@ class Strings(val lang: Lang) {
     val yearLegendCycle get() = s("Shaded: expected period days (estimates).", "रंगीन दिन: मासिक धर्म के अनुमानित दिन।")
     val yearLegendEvents get() = s("Shaded: days with your events.", "रंगीन दिन: आपके इवेंट वाले दिन।")
     val yearLegendNoEvents get() = s("You have no events in this year.", "इस वर्ष आपका कोई इवेंट नहीं है।")
-    val cycleEstimateNote get() = s("Dates are estimates, not medical advice.", "तिथियाँ अनुमान हैं, चिकित्सकीय सलाह नहीं।")
+    val cycleEstimateNote get() = s("Dates are estimates, not medical advice. Ask a doctor about your health.", "तिथियाँ अनुमान हैं, चिकित्सकीय सलाह नहीं। सेहत के लिए डॉक्टर से पूछें।")
     val cycleEarlier get() = s("Add past periods", "पिछले मासिक धर्म जोड़ें")
     val cycleEarlierNote get() = s("Optional. More dates, better estimates.", "ज़रूरी नहीं। ज़्यादा तारीख़ें, बेहतर अनुमान।")
     val cycleAddEarlier get() = s("Add another date", "एक और तारीख़ जोड़ें")
