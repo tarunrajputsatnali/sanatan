@@ -405,7 +405,7 @@ private fun KeyTag(name: String, modifier: Modifier, swatch: @Composable () -> U
 }
 
 @Composable
-private fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalDate, cycleDays: Set<LocalDate> = emptySet(), marks: Map<LocalDate, List<Mark>> = emptyMap(), festivals: Boolean = false, isHoliday: (LocalDate) -> Boolean = { false }, onPick: (LocalDate) -> Unit) {
+internal fun MonthGrid(cells: List<MonthCell>, today: LocalDate, selected: LocalDate, cycleDays: Set<LocalDate> = emptySet(), marks: Map<LocalDate, List<Mark>> = emptyMap(), festivals: Boolean = false, isHoliday: (LocalDate) -> Boolean = { false }, onPick: (LocalDate) -> Unit) {
     val f = LocalFormat.current
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     val lead = cells.first().date.dayOfWeek.isoDayNumber % 7

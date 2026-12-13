@@ -53,6 +53,7 @@ class Strings(val lang: Lang) {
     val remindMe get() = s("Set alarm", "अलार्म लगाएँ")
     val reminderOn get() = s("Alarm on", "अलार्म चालू")
     val search get() = s("Search", "खोजें")
+    val suggestedLeaveKey get() = s("Suggested leave", "सुझाई गई छुट्टी")
     val nothingFound get() = s("Nothing found.", "कुछ नहीं मिला।")
     val searchCity get() = s("Search city", "शहर खोजें")
     val useLocation get() = s("Use my location", "मेरा स्थान इस्तेमाल करें")
