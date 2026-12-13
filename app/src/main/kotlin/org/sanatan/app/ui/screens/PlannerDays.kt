@@ -36,6 +36,39 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.sanatan.app.data.AlertEntry
+import org.sanatan.app.notify.AlarmActionReceiver
+import org.sanatan.app.ui.app
+import kotlin.time.Instant
 import androidx.navigation.NavController
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -66,6 +99,8 @@ internal sealed class DayEntry(val date: LocalDate, val order: Int) {
     class Occasion(val obs: Observance) : DayEntry(obs.date, 2)
     class Mine(date: LocalDate, val event: PersonalEvent, val day: Int = 1, val length: Int = 1) : DayEntry(date, 3)
     class Period(val range: CycleRange, val first: Boolean) : DayEntry(range.start, 4)
+    /** A reminder or alarm that has been marked complete, shown among past things. */
+    class Alert(date: LocalDate, val alert: AlertEntry) : DayEntry(date, 5)
 }
 
 /** Government and the user's own holidays from [from] to [to] whose name matches [query]. */
@@ -85,31 +120,140 @@ private fun sameDay(o: Observance, h: GazettedHolidays.Holiday): Boolean {
     return within(h.nameEn, o.nameEn) || within(o.nameEn, h.nameEn)
 }
 
+private fun inOrder(entries: List<DayEntry>) = entries.sortedWith(compareBy<DayEntry> { it.date }.thenBy { it.order }
+    .thenBy { if (it is DayEntry.Mine && !it.event.allDay) it.event.minutes else -1 })
+    .groupBy { it.date }.entries.toList()
+
 /**
- * The Planner list: month headings, then one card per date with everything on that date inside.
- * [top] adds anything that goes above the first month.
+ * The Planner list: what is past due, then month headings with one card per date and everything on that date inside.
+ * [past] stays out of sight until the list is pulled down from its top; [top] adds anything above the first month.
  */
 @Composable
-internal fun PlannerList(nav: NavController, entries: List<DayEntry>, today: LocalDate, reminderIds: Set<String>, top: LazyListScope.() -> Unit = {}) {
+internal fun PlannerList(
+    nav: NavController, entries: List<DayEntry>, today: LocalDate, reminderIds: Set<String>,
+    past: List<DayEntry> = emptyList(), top: LazyListScope.() -> Unit = {},
+) {
     val f = LocalFormat.current
-    val days = entries.sortedWith(compareBy<DayEntry> { it.date }.thenBy { it.order }
-        .thenBy { if (it is DayEntry.Mine && !it.event.allDay) it.event.minutes else -1 })
-        .groupBy { it.date }.entries.toList()
-    LazyColumn(Modifier.fillMaxSize().softTopEdge(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + LocalBarSpace.current)) {
-        top()
-        if (days.isEmpty()) item(key = "none") {
-            Text(f.str.nothingFound, style = MaterialTheme.typography.bodyMedium, color = org.sanatan.app.ui.theme.Sanatan.Muted, modifier = Modifier.padding(8.dp))
+    val s = LocalSettings.current
+    val a = app()
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val alerts by a.alerts.entries.collectAsStateWithLifecycle(initialValue = emptyList())
+    val events by a.events.events.collectAsStateWithLifecycle<List<PersonalEvent>?>(initialValue = null)
+    // An alert of an event that has since been deleted is nothing to complete.
+    val known = events?.map { it.id }?.toSet()
+    val live = alerts.filter { it.eventId == null || known == null || it.eventId in known }
+    val pending = live.filter { !it.done }.sortedByDescending { it.firedAt }
+    val zone = TimeZone.of(s.place.timeZone)
+    val done = live.filter { it.done }.map {
+        DayEntry.Alert(Instant.fromEpochMilliseconds(it.firedAt).toLocalDateTime(zone).date, it)
+    }
+
+    val days = inOrder(entries)
+    val pastDays = inOrder(past + done)
+    var showPast by rememberSaveable { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val pullDistance = with(LocalDensity.current) { 72.dp.toPx() }
+    val hasPast by rememberUpdatedState(pastDays.isNotEmpty())
+    // Pulling down when the list is already at its top brings in the past, above what is on screen.
+    val pull = remember {
+        object : NestedScrollConnection {
+            var pulled = 0f
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                pulled = if (available.y > 0) pulled + available.y else 0f
+                return Offset.Zero
+            }
+            // Shown when the finger lifts, so the drag itself cannot carry the list on into the oldest days.
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                val enough = pulled > pullDistance && hasPast && !showPast
+                pulled = 0f
+                if (!enough) return Velocity.Zero
+                showPast = true
+                return available
+            }
         }
-        for ((ym, month) in days.groupBy { it.key.year * 100 + it.key.month.number }) {
-            item(key = "h$ym") {
+    }
+    // Once shown, stay where the upcoming part begins, with the latest past days just above it.
+    var placed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(showPast, pastDays.size) {
+        if (showPast && !placed && pastDays.isNotEmpty()) {
+            val pastItems = pastDays.size + pastDays.map { it.key.year * 100 + it.key.month.number }.distinct().size
+            listState.scrollToItem(pastItems)
+            listState.animateScrollBy(-pullDistance * 3)
+            placed = true
+        }
+    }
+
+    fun LazyListScope.months(list: List<Map.Entry<LocalDate, List<DayEntry>>>, prefix: String) {
+        for ((ym, month) in list.groupBy { it.key.year * 100 + it.key.month.number }) {
+            item(key = "${prefix}h$ym") {
                 Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted,
                     modifier = Modifier.animateItem().padding(top = 10.dp, bottom = 6.dp))
             }
             // Cards fade and slide into place when the filter or search changes.
-            itemsIndexed(month, key = { _, day -> "d${day.key}" }) { i, day ->
+            itemsIndexed(month, key = { _, day -> "${prefix}d${day.key}" }) { i, day ->
                 DayCard(nav, day.key, day.value, today, reminderIds, Modifier.animateItem().riseIn(i))
             }
         }
+    }
+
+    LazyColumn(Modifier.fillMaxSize().softTopEdge().nestedScroll(pull), state = listState,
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + LocalBarSpace.current)) {
+        if (showPast) {
+            months(pastDays, "p")
+            item(key = "now") {
+                Text(f.str.upcomingHeading, style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue700,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+            }
+        } else if (pastDays.isNotEmpty()) {
+            item(key = "pull") {
+                Row(Modifier.fillMaxWidth().clickable { showPast = true }.heightIn(min = 40.dp),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Sanatan.Muted, modifier = Modifier.size(18.dp))
+                    Text(f.str.pullForPast, style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted)
+                }
+            }
+        }
+        if (pending.isNotEmpty()) item(key = "due") {
+            PastDueCard(nav, pending) { alert -> scope.launch { AlarmActionReceiver.markComplete(context, alert.key) } }
+        }
+        top()
+        if (days.isEmpty()) item(key = "none") {
+            Text(f.str.nothingFound, style = MaterialTheme.typography.bodyMedium, color = org.sanatan.app.ui.theme.Sanatan.Muted, modifier = Modifier.padding(8.dp))
+        }
+        months(days, "")
+    }
+}
+
+/** Reminders and alarms that went off and were not marked complete, newest first. */
+@Composable
+private fun PastDueCard(nav: NavController, pending: List<AlertEntry>, onComplete: (AlertEntry) -> Unit) {
+    val f = LocalFormat.current
+    val shape = RoundedCornerShape(14.dp)
+    var all by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).glass(shape)
+        .background(Sanatan.Holiday.copy(alpha = 0.08f)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Text("${f.str.pastDue} · ${f.num(pending.size)}", style = MaterialTheme.typography.titleSmall, color = Sanatan.Holiday,
+            fontWeight = FontWeight.Bold)
+        (if (all) pending else pending.take(3)).forEachIndexed { i, alert ->
+            if (i > 0) Divider()
+            Row(Modifier.fillMaxWidth().clickable { nav.go(alert.route) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(alert.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("${f.shortDate(LocalDate.parse(alert.date))} · ${if (alert.alarm) f.str.alarmLabel else f.str.reminderLabel}",
+                        style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                }
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(onClick = { onComplete(alert) }, contentPadding = PaddingValues(horizontal = 12.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = Sanatan.Blue100, contentColor = Sanatan.Blue700)) {
+                    Icon(Icons.Rounded.Check, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(f.str.markComplete, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                }
+            }
+        }
+        if (!all && pending.size > 3) TextButton(onClick = { all = true }) { Text("+ ${f.num(pending.size - 3)}") }
     }
 }
 
@@ -164,6 +308,8 @@ private fun DayCard(nav: NavController, date: LocalDate, all: List<DayEntry>, to
                         ).joinToString(" · ").ifEmpty { str.myEvents }
                         EntryRow(Icons.Rounded.EventNote, ev.name, sub, dim, alarm = ev.remind) { nav.go(Routes.editEvent(ev.id)) }
                     }
+                    is DayEntry.Alert -> EntryRow(Icons.Rounded.CheckCircle, e.alert.title,
+                        "${if (e.alert.alarm) str.alarmLabel else str.reminderLabel} · ${str.completed}", dim) { nav.go(e.alert.route) }
                     is DayEntry.Period -> {
                         val r = e.range
                         val label = when { today in r -> str.cycleInProgress; e.first -> str.cycleNext; else -> str.cycleExpected }

@@ -42,7 +42,7 @@ import kotlin.time.Instant
  * notification that is due and sets the next alarm. Works offline.
  */
 object ReminderScheduler {
-    const val CHANNEL = "reminders"
+    const val CHANNEL = "reminders_v2"
     /** Alarm-style channel: alarm sound, high importance. Channel sound cannot change later, hence the version. */
     const val ALARM_CHANNEL = "reminder_alarms_v1"
     private const val HORIZON_DAYS = 400
@@ -169,9 +169,12 @@ object ReminderScheduler {
 
     fun ensureChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_DEFAULT),
-        )
+        // A channel's sound cannot change once made, so the chime came with a new channel.
+        nm.deleteNotificationChannel("reminders")
+        val reminders = NotificationChannel(CHANNEL, context.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_HIGH)
+        reminders.setSound(AlertCard.chime(context), AlertCard.chimeAttributes)
+        reminders.enableVibration(true)
+        nm.createNotificationChannel(reminders)
         val alarm = NotificationChannel(ALARM_CHANNEL, context.getString(R.string.channel_alarms), NotificationManager.IMPORTANCE_HIGH)
         alarm.setSound(
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
@@ -220,37 +223,49 @@ object ReminderScheduler {
         return title to body.toString()
     }
 
-    /** A normal notification ("Notify me"): default sound, opens [route]. */
-    fun notify(context: Context, id: Int, title: String, body: String, route: String?) {
+    private fun openIntent(context: Context, code: Int, route: String?) = PendingIntent.getActivity(
+        context, code, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, route)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    private fun completeIntent(context: Context, id: Int, key: String) = PendingIntent.getBroadcast(
+        context, id * 10 + 4, Intent(context, AlarmActionReceiver::class.java).setAction(AlarmActionReceiver.COMPLETE)
+            .putExtra("id", id).putExtra("key", key),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    private fun isHindi(context: Context): Boolean =
+        runCatching { kotlinx.coroutines.runBlocking { (context.applicationContext as SanatanApp).settings.current().lang } }.getOrNull() == Lang.HI
+
+    /** A normal notification ("Notify me"): the app's chime, opens [route]; [key] adds "Mark complete". */
+    fun notify(context: Context, id: Int, title: String, body: String, route: String?, key: String? = null) {
         if (!canNotify(context)) return
         ensureChannel(context)
-        val open = PendingIntent.getActivity(
-            context, id, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, route)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val n = NotificationCompat.Builder(context, CHANNEL)
+        val hi = isHindi(context)
+        val open = openIntent(context, id, route)
+        val b = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(body.lineSequence().first())
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(open)
             .setAutoCancel(true)
-            .build()
+        AlertCard.style(context, b, AlertCard.Kind.REMINDER, title, body, hi)
+        if (key != null) b.addAction(0, if (hi) "✓ पूरा हुआ" else "✓ Mark complete", completeIntent(context, id, key))
+        b.addAction(0, if (hi) "ऐप खोलें" else "Open app", open)
         @Suppress("MissingPermission")
-        NotificationManagerCompat.from(context).notify(id, n)
+        NotificationManagerCompat.from(context).notify(id, b.build())
     }
 
     /**
-     * Rings like an alarm: alarm sound that repeats until dismissed, full screen over the lock
-     * screen when allowed, with Dismiss and Snooze (10 minutes).
+     * Rings like an alarm: alarm sound that repeats until dismissed, full screen over the lock screen when
+     * allowed, with Complete (when [key] is given), Snooze (10 minutes) and Dismiss.
      */
-    fun post(context: Context, id: Int, title: String, body: String) {
+    fun post(context: Context, id: Int, title: String, body: String, key: String? = null, route: String? = null) {
         if (!canNotify(context)) return
         ensureChannel(context)
         val open = PendingIntent.getActivity(
-            context, id, AlarmActivity.intent(context, id, title, body),
+            context, id, AlarmActivity.intent(context, id, title, body, key, route),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val dismiss = PendingIntent.getBroadcast(
@@ -259,23 +274,22 @@ object ReminderScheduler {
         )
         val snooze = PendingIntent.getBroadcast(
             context, id * 10 + 2, Intent(context, AlarmActionReceiver::class.java).setAction(AlarmActionReceiver.SNOOZE)
-                .putExtra("id", id).putExtra("title", title).putExtra("body", body),
+                .putExtra("id", id).putExtra("title", title).putExtra("body", body).putExtra("key", key).putExtra("route", route),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val hi = runCatching { kotlinx.coroutines.runBlocking { (context.applicationContext as SanatanApp).settings.current().lang } }.getOrNull() == Lang.HI
-        val n = NotificationCompat.Builder(context, ALARM_CHANNEL)
+        val hi = isHindi(context)
+        val b = NotificationCompat.Builder(context, ALARM_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setFullScreenIntent(open, true)
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(0, if (hi) "बंद करें" else "Dismiss", dismiss)
-            .addAction(0, if (hi) "10 मिनट बाद" else "Snooze 10 min", snooze)
-            .build()
+        AlertCard.style(context, b, AlertCard.Kind.ALARM, title, body, hi)
+        if (key != null) b.addAction(0, if (hi) "✓ पूरा हुआ" else "✓ Complete", completeIntent(context, id, key))
+        b.addAction(0, if (hi) "बाद में" else "Snooze", snooze)
+        b.addAction(0, if (hi) "बंद करें" else "Dismiss", dismiss)
+        val n = b.build()
         n.flags = n.flags or Notification.FLAG_INSISTENT
         @Suppress("MissingPermission")
         NotificationManagerCompat.from(context).notify(id, n)

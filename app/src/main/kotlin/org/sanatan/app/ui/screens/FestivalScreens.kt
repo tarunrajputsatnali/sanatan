@@ -97,6 +97,8 @@ import org.sanatan.core.festival.Category
 import org.sanatan.core.festival.Observance
 import org.sanatan.core.i18n.Lang
 
+private const val PAST_DAYS = 90
+
 private val DISPUTED = setOf("holika_dahan", "holi", "janmashtami", "ekadashi", "raksha_bandhan")
 
 @Composable
@@ -117,6 +119,12 @@ fun FestivalsScreen(nav: NavController) {
         // Merged by key: a period running over New Year (Panchak) is in both years, and a repeated key crashes the list.
         value = org.sanatan.core.festival.mergeYears(a.panchang.observances(s.place, today.year), a.panchang.observances(s.place, today.year + 1))
             .filter { (it.endDate ?: it.date) >= today && it.date <= LocalDate(today.year + 1, today.month.number, 1) }
+    }
+    // The last three months, for the pulled-down part.
+    val before by produceState(emptyList<Observance>(), s.place, today) {
+        val from = today.minus(kotlinx.datetime.DatePeriod(days = PAST_DAYS))
+        value = org.sanatan.core.festival.mergeYears(*(from.year..today.year).map { a.panchang.observances(s.place, it) }.toTypedArray())
+            .filter { (it.endDate ?: it.date) < today && it.date >= from }
     }
     val reminders by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
     val reminderIds = reminders.map { it.targetId }.toSet()
@@ -148,7 +156,7 @@ fun FestivalsScreen(nav: NavController) {
             if (filter == 2) { MyEventsList(nav, query, today); return@Column }
             if (filter == 1 && cycleOn) { CycleUpcoming(nav, today); return@Column }
             if (filter == 3) {
-                CustomViewList(nav, list, picked, query, today, cycleOn, reminderIds)
+                CustomViewList(nav, list, before, picked, query, today, cycleOn, reminderIds)
                 return@Column
             }
             val all = list
@@ -162,7 +170,16 @@ fun FestivalsScreen(nav: NavController) {
                     events.filter { q.isEmpty() || it.name.lowercase().contains(q) }.flatMap { e -> e.days(today, to).map { DayEntry.Mine(it.date, e, it.day, it.length) } } +
                     holidayEntries(s, today, to, query)
             }
-            PlannerList(nav, entries, today, reminderIds)
+            val past = remember(before, query, events, s, today) {
+                val q = query.trim().lowercase()
+                val from = today.minus(kotlinx.datetime.DatePeriod(days = PAST_DAYS))
+                val yesterday = today.minus(kotlinx.datetime.DatePeriod(days = 1))
+                before.filter { o -> !o.minor && o.recurring?.name != "PANCHAK" && (q.isEmpty() || o.nameEn.lowercase().contains(q) || o.nameHi.contains(query.trim())) }
+                    .map { DayEntry.Occasion(it) } +
+                    events.filter { q.isEmpty() || it.name.lowercase().contains(q) }.flatMap { e -> e.days(from, yesterday).map { DayEntry.Mine(it.date, e, it.day, it.length) } } +
+                    holidayEntries(s, from, yesterday, query)
+            }
+            PlannerList(nav, entries, today, reminderIds, past)
         }
     }
 }
@@ -324,7 +341,7 @@ private fun CustomViewDialog(picked: Set<Int>, cycleOn: Boolean, onDismiss: () -
 }
 
 @Composable
-private fun CustomViewList(nav: NavController, list: List<Observance>?, picked: Set<Int>, query: String, today: LocalDate, cycleOn: Boolean, reminderIds: Set<String>) {
+private fun CustomViewList(nav: NavController, list: List<Observance>?, before: List<Observance>, picked: Set<Int>, query: String, today: LocalDate, cycleOn: Boolean, reminderIds: Set<String>) {
     val a = app()
     val f = LocalFormat.current
     val s = LocalSettings.current
@@ -340,7 +357,7 @@ private fun CustomViewList(nav: NavController, list: List<Observance>?, picked: 
         list?.filter { inView(it, picked) && (q.isEmpty() || it.nameEn.lowercase().contains(q) || it.nameHi.contains(query.trim())) }
             ?.forEach { out += DayEntry.Occasion(it) }
         if (8 in picked) {
-            val from = LocalDate(today.year, 1, 1)
+            val from = today
             val to = today.plus(kotlinx.datetime.DatePeriod(years = 1))
             for (e in events) if (q.isEmpty() || e.name.lowercase().contains(q)) for (d in e.days(from, to)) out += DayEntry.Mine(d.date, e, d.day, d.length)
         }
@@ -353,5 +370,16 @@ private fun CustomViewList(nav: NavController, list: List<Observance>?, picked: 
         out
     }
     if (list == null) { Box(Modifier.padding(horizontal = 16.dp)) { org.sanatan.app.ui.components.SkeletonCards(6, 2) }; return }
-    PlannerList(nav, entries, today, reminderIds)
+    val past = remember(before, events, picked, query, today, s) {
+        val q = query.trim().lowercase()
+        val from = today.minus(kotlinx.datetime.DatePeriod(days = PAST_DAYS))
+        val yesterday = today.minus(kotlinx.datetime.DatePeriod(days = 1))
+        val out = ArrayList<DayEntry>()
+        before.filter { inView(it, picked) && (q.isEmpty() || it.nameEn.lowercase().contains(q) || it.nameHi.contains(query.trim())) }
+            .forEach { out += DayEntry.Occasion(it) }
+        if (8 in picked) for (e in events) if (q.isEmpty() || e.name.lowercase().contains(q)) for (d in e.days(from, yesterday)) out += DayEntry.Mine(d.date, e, d.day, d.length)
+        if (11 in picked) out += holidayEntries(s, from, yesterday, query)
+        out
+    }
+    PlannerList(nav, entries, today, reminderIds, past)
 }

@@ -16,6 +16,11 @@ class Strings(val lang: Lang) {
     val calendar get() = s("Calendar", "पंचांग")
     val festivals get() = s("Festivals", "त्योहार")
     val reminders get() = s("Reminders", "रिमाइंडर")
+    val pastDue get() = s("Past due", "बकाया")
+    val markComplete get() = s("Mark complete", "पूरा हुआ")
+    val completed get() = s("Completed", "पूरा हुआ")
+    val pullForPast get() = s("Pull down to see past", "पिछले देखने के लिए नीचे खींचें")
+    val upcomingHeading get() = s("Upcoming", "आने वाले")
     val alertsTab get() = s("Alerts", "अलर्ट") // the tab and its screen title: holds both reminders and alarms
     val settings get() = s("Settings", "सेटिंग्स")
     val year get() = s("Year", "वर्ष")

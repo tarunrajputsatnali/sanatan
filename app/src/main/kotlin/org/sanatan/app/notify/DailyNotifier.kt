@@ -36,14 +36,15 @@ import kotlin.time.Instant
  * One alarm is kept set: the next morning in the city's time zone.
  */
 object DailyNotifier {
-    const val CHANNEL = "daily"
+    const val CHANNEL = "daily_v2"
     private const val ID = 7001
 
     fun ensureChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.channel_daily), NotificationManager.IMPORTANCE_DEFAULT),
-        )
+        nm.deleteNotificationChannel("daily")
+        val channel = NotificationChannel(CHANNEL, context.getString(R.string.channel_daily), NotificationManager.IMPORTANCE_DEFAULT)
+        channel.setSound(AlertCard.chime(context), AlertCard.chimeAttributes)
+        nm.createNotificationChannel(channel)
     }
 
     /** The next morning slot after [now]; null when App Notifications are off. */
@@ -136,24 +137,28 @@ object DailyNotifier {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val n = androidx.core.app.NotificationCompat.Builder(context, CHANNEL)
+        val hi = Regex("[\\u0900-\\u097F]").containsMatchIn(title)
+        // The button says what opens: today's Panchang, or a new event.
+        val cta = when {
+            route?.startsWith("day") == true -> if (hi) "पंचांग देखें" else "See Panchang"
+            route?.startsWith("event") == true -> if (hi) "योजना बनाएँ" else "Plan my day"
+            else -> if (hi) "ऐप खोलें" else "Open app"
+        }
+        val b = androidx.core.app.NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(body.lineSequence().first())
-            .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(open)
             .setAutoCancel(true)
-            .apply {
-                if (addEventAction != null) {
-                    val add = PendingIntent.getActivity(
-                        context, id + 1, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, addEventAction.first)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                    )
-                    addAction(0, addEventAction.second, add)
-                }
-            }
-            .build()
+        AlertCard.style(context, b, AlertCard.Kind.MORNING, title, body, hi)
+        b.addAction(0, cta, open)
+        if (addEventAction != null) {
+            val add = PendingIntent.getActivity(
+                context, id + 1, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, addEventAction.first)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            b.addAction(0, addEventAction.second, add)
+        }
+        val n = b.build()
         @Suppress("MissingPermission")
         androidx.core.app.NotificationManagerCompat.from(context).notify(id, n)
     }

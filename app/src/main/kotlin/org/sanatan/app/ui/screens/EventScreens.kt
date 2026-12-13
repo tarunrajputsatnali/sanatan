@@ -474,7 +474,13 @@ fun MyEventsList(nav: NavController, query: String, today: LocalDate) {
         return
     }
     val entries = rows.map { (e, d) -> DayEntry.Mine(d.date, e, d.day, d.length) }
-    PlannerList(nav, entries, today, emptySet()) {
+    val past = remember(all, query, today) {
+        val q = query.trim().lowercase()
+        all.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.notes.lowercase().contains(q) }
+            .flatMap { e -> e.days(today.minus(DatePeriod(years = 1)), today.minus(DatePeriod(days = 1))).map { DayEntry.Mine(it.date, e, it.day, it.length) } }
+    }
+    // Days before today sit in the pulled-down part.
+    PlannerList(nav, entries.filter { it.date >= today }, today, emptySet(), past) {
         item(key = "top") {
             // The Add button shows only in the empty state; the + in the bottom bar adds events otherwise.
             Text(str.eventCount(all.size), style = MaterialTheme.typography.titleSmall, color = Sanatan.Muted, modifier = Modifier.padding(bottom = 4.dp))

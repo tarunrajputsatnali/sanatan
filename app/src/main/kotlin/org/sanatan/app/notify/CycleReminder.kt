@@ -94,6 +94,7 @@ object CycleReminder {
         val due = upcoming(context, now - 6.hours).filter { it.first <= now + 1.minutes }.map { it.second }.toSet()
         if (due.isNotEmpty() && ReminderScheduler.canNotify(context)) {
             val str = Strings(app.settings.current().lang)
+            val hi = app.settings.current().lang == org.sanatan.core.i18n.Lang.HI
             DailyNotifier.ensureChannel(context)
             val public = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
@@ -104,30 +105,30 @@ object CycleReminder {
                 // "Remind me": rings like an alarm, with the same discreet words.
                 ReminderScheduler.post(context, NOTIFICATION_ID, str.cycleNotifTitle, str.cycleNotifBody)
             } else if (Kind.REMIND in due) {
-                val n = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
+                val open = openIntent(context, NOTIFICATION_ID, "calendar")
+                val b = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
                     .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle(str.cycleNotifTitle)
-                    .setContentText(str.cycleNotifBody)
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     .setPublicVersion(public)
-                    .setContentIntent(openIntent(context, NOTIFICATION_ID, "calendar"))
+                    .setContentIntent(open)
                     .setAutoCancel(true)
-                    .build()
+                AlertCard.style(context, b, AlertCard.Kind.PRIVATE, str.cycleNotifTitle, str.cycleNotifBody, hi)
+                val n = b.addAction(0, if (hi) "ऐप खोलें" else "Open app", open).build()
                 @Suppress("MissingPermission")
                 nm.notify(NOTIFICATION_ID, n)
             }
             if (Kind.CHECK in due) {
-                val n = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
+                val b = NotificationCompat.Builder(context, DailyNotifier.CHANNEL)
                     .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle(str.cycleNotifTitle)
-                    .setContentText(str.cycleCheckBody)
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     .setPublicVersion(public)
                     .setContentIntent(openIntent(context, CHECK_NOTIFICATION_ID, LOG_ROUTE))
                     .addAction(0, str.cycleCheckYes, actionIntent(context, ACTION_YES, 41))
                     .addAction(0, str.cycleCheckNotYet, actionIntent(context, ACTION_NOT_YET, 42))
+                    .addAction(0, if (hi) "ऐप खोलें" else "Open app", openIntent(context, CHECK_NOTIFICATION_ID, LOG_ROUTE))
                     .setAutoCancel(true)
-                    .build()
+                AlertCard.style(context, b, AlertCard.Kind.PRIVATE, str.cycleNotifTitle, str.cycleCheckBody, hi)
+                val n = b.build()
                 @Suppress("MissingPermission")
                 nm.notify(CHECK_NOTIFICATION_ID, n)
             }

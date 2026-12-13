@@ -1,6 +1,5 @@
 package org.sanatan.app.ui.screens
 
-import org.sanatan.app.ui.theme.glassPanel
 import org.sanatan.app.ui.go
 import org.sanatan.app.ui.Routes
 import org.sanatan.app.data.MonthCell
@@ -12,7 +11,10 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.foundation.lazy.rememberLazyListState
 import org.sanatan.app.ui.theme.softTopEdge
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,7 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -135,14 +137,22 @@ fun SuggestedLeavesScreen(nav: NavController) {
     }
     // Most days off for each leave day; then the longer break, then the earlier one.
     val best = suggestions.maxWithOrNull(compareBy<LeaveBreak> { it.days }.thenByDescending { it.start })
-    // The calendar above the list opens on the first suggestion; tapping a break, or the arrows, moves it.
+    // Every card starts closed; one at a time opens, with its calendar inside it.
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
     var chosen by rememberSaveable { mutableStateOf<Int?>(null) }
     val firstMonth = today.year * 100 + today.month.number
-    val month = (chosen ?: suggestions.firstOrNull()?.leave?.first()?.let(::yearMonth) ?: firstMonth).coerceAtLeast(firstMonth)
+    val months = suggestions.groupBy { yearMonth(it.leave.first()) }.entries.toList()
+    // Where each card sits in the list: the picker and the best break, then each month's heading and its cards.
+    val places = remember(suggestions) {
+        var i = 2
+        buildMap { for ((_, breaks) in months) { i++; for (b in breaks) put(eventId(b), i++) } }
+    }
     val list = rememberLazyListState()
-    fun showOnCalendar(b: LeaveBreak) {
+    fun show(b: LeaveBreak) {
+        val id = eventId(b)
+        open = id
         chosen = yearMonth(b.leave.first())
-        scope.launch { list.animateScrollToItem(0) }
+        scope.launch { places[id]?.let { list.animateScrollToItem(it) } }
     }
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
@@ -151,25 +161,28 @@ fun SuggestedLeavesScreen(nav: NavController) {
                 item(key = "pick") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(f.str.maxLeaveDays, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 12.dp))
-                        LeaveCount(max, Modifier.weight(1f)) { max = it }
+                        LeaveCount(max, Modifier.weight(1f)) { max = it; open = null }
                     }
                     for (y in today.year..today.year + 1) if (GazettedHolidays.year(y) == null)
                         Text(f.str.noOfficialList(f.num(y)), style = MaterialTheme.typography.caption, color = Sanatan.Warn, modifier = Modifier.padding(top = 8.dp))
                 }
-                item(key = "calendar") {
-                    LeaveCalendar(month, firstMonth, (today.year + 1) * 100 + 12, today, suggestions, Modifier.padding(top = 12.dp),
-                        onMonth = { chosen = it }) { nav.go(Routes.day(it)) }
-                }
-                if (best != null) item(key = "best") { BestBreak(best, Modifier.padding(top = 12.dp).riseIn(0)) { showOnCalendar(best) } }
+                if (best != null) item(key = "best") { BestBreak(best, Modifier.padding(top = 12.dp).riseIn(0)) { show(best) } }
                 else item(key = "none") { NoSuggestions(today, max) }
-                val months = suggestions.groupBy { it.leave.first().let { d -> d.year * 100 + d.month.number } }
-                itemsIndexed(months.entries.toList(), key = { _, m -> m.key }) { i, (ym, month) ->
-                    Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.labelLarge, color = Sanatan.Muted,
-                        modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 6.dp))
-                    SCard(Modifier.riseIn(i), padding = 12.dp) {
-                        month.forEachIndexed { j, x ->
-                            if (j > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Sanatan.Border))
-                            LeaveRow(x, added = eventId(x) in eventIds, onShow = { showOnCalendar(x) }) { adding = x }
+                for ((ym, breaks) in months) {
+                    item(key = "h$ym") {
+                        Text(f.monthTitle(ym / 100, ym % 100), style = MaterialTheme.typography.labelLarge, color = Sanatan.Muted,
+                            modifier = Modifier.padding(start = 4.dp, top = 14.dp))
+                    }
+                    items(breaks, key = { eventId(it) }) { b ->
+                        val id = eventId(b)
+                        val opened = open == id
+                        SCard(Modifier.padding(top = 8.dp).animateContentSize(), padding = 8.dp) {
+                            LeaveRow(b, added = id in eventIds, opened = opened, onToggle = { if (opened) open = null else show(b) }) { adding = b }
+                            if (opened) {
+                                Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(1.dp).background(Sanatan.Border))
+                                LeaveCalendar(chosen ?: yearMonth(b.leave.first()), firstMonth, (today.year + 1) * 100 + 12, today, b,
+                                    onMonth = { chosen = it }) { nav.go(Routes.day(it)) }
+                            }
                         }
                     }
                 }
@@ -184,10 +197,10 @@ fun SuggestedLeavesScreen(nav: NavController) {
 
 private fun yearMonth(d: LocalDate) = d.year * 100 + d.month.number
 
-/** One month with the holidays in red and the suggested leave days shaded, so a break can be seen whole. */
+/** One month with the holidays in red and this break's leave days shaded, so the break can be seen whole. */
 @Composable
 private fun LeaveCalendar(
-    month: Int, first: Int, last: Int, today: LocalDate, breaks: List<LeaveBreak>, modifier: Modifier,
+    month: Int, first: Int, last: Int, today: LocalDate, b: LeaveBreak,
     onMonth: (Int) -> Unit, onDay: (LocalDate) -> Unit,
 ) {
     val a = app()
@@ -197,10 +210,10 @@ private fun LeaveCalendar(
     val m = month % 100
     val cells by produceState(emptyList<MonthCell>(), s.place, month) { value = a.panchang.monthTithis(s.place, y, m) }
     val green = Highlight.FESTIVALS.color // the calendar's one colour for an extra kind of date
-    val marks = remember(breaks, month, green, f.lang) {
-        breaks.flatMap { it.leave }.filter { yearMonth(it) == month }.associateWith { listOf(Mark(f.str.suggestedLeaveKey, green, setOf(it))) }
+    val marks = remember(b, month, green, f.lang) {
+        b.leave.filter { yearMonth(it) == month }.associateWith { listOf(Mark(f.str.suggestedLeaveKey, green, setOf(it))) }
     }
-    Column(modifier.fillMaxWidth().glassPanel(RoundedCornerShape(24.dp)).padding(8.dp)) {
+    Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onMonth(if (m == 1) (y - 1) * 100 + 12 else month - 1) }, enabled = month > first) {
                 Icon(Icons.Rounded.ChevronLeft, f.str.previousMonth, tint = if (month > first) Sanatan.Blue700 else Sanatan.Border)
@@ -293,14 +306,14 @@ private fun dateList(days: List<LocalDate>, f: Format): String {
 
 /** One break: days off, its dates, the leave to take, what it includes, and a bell to be reminded. */
 @Composable
-private fun LeaveRow(b: LeaveBreak, added: Boolean, onShow: () -> Unit, onRemind: () -> Unit) {
+private fun LeaveRow(b: LeaveBreak, added: Boolean, opened: Boolean, onToggle: () -> Unit, onRemind: () -> Unit) {
     val f = LocalFormat.current
     val s = LocalSettings.current
     val str = f.str
     val names = generateSequence(b.start) { it.plus(DatePeriod(days = 1)) }.takeWhile { it <= b.end }.toList().flatMap { d ->
         GazettedHolidays.on(d).map { if (f.lang == Lang.HI) it.nameHi else it.nameEn } + s.customHolidaysOn(d).map { it.name }
     }.distinct()
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onShow).padding(vertical = 8.dp),
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onToggle).padding(4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(
             Modifier.widthIn(min = 50.dp).clip(RoundedCornerShape(14.dp)).background(Sanatan.Blue100).padding(horizontal = 8.dp, vertical = 6.dp),
@@ -320,6 +333,8 @@ private fun LeaveRow(b: LeaveBreak, added: Boolean, onShow: () -> Unit, onRemind
                     modifier = Modifier.padding(start = 6.dp))
             }
         }
+        Icon(if (opened) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = Sanatan.Muted,
+            modifier = Modifier.padding(end = 6.dp).size(22.dp))
         val tint = if (added) Sanatan.Good else Sanatan.Blue700
         Box(
             Modifier.size(48.dp).clip(CircleShape).background(tint.copy(alpha = 0.10f)).clickable(enabled = !added, role = Role.Button, onClick = onRemind),
