@@ -47,6 +47,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.GppGood
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
@@ -154,6 +155,10 @@ fun SettingsScreen(nav: NavController) {
                 Spacer(Modifier.height(12.dp))
                 SCard(onClick = { nav.go(Routes.PERMISSIONS) }) {
                     LinkRow(Icons.Rounded.GppGood, f.str.permissions, f.str.permissionsSummary)
+                }
+                Spacer(Modifier.height(12.dp))
+                SCard(onClick = { nav.go(Routes.BACKUP) }) {
+                    LinkRow(Icons.Rounded.CloudUpload, f.str.backup, f.str.backupSummary)
                 }
             }
             Spacer(Modifier.height(12.dp))

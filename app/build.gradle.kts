@@ -29,6 +29,10 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Google sign-in for backup: the "Web application" OAuth client ID from Google Cloud Console. It is not
+        // a secret, but it belongs to one package name and signing key, so it is given at build time. Blank
+        // builds work as usual and say that sign-in is not set up.
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${secret("SANATAN_GOOGLE_WEB_CLIENT_ID").orEmpty()}\"")
     }
 
     signingConfigs {
@@ -95,6 +99,11 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.9.0")
     implementation("androidx.datastore:datastore-preferences:1.1.7")
     implementation("androidx.work:work-runtime-ktx:2.10.1")
+    // Optional Google sign-in and backup to the user's own Drive.
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("com.google.android.gms:play-services-auth:21.5.1")
 
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")

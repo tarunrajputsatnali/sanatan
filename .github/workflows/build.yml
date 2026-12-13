@@ -44,6 +44,7 @@ jobs:
           SANATAN_KEYSTORE_PASSWORD: ${{ secrets.SANATAN_KEYSTORE_PASSWORD }}
           SANATAN_KEY_ALIAS: ${{ secrets.SANATAN_KEY_ALIAS }}
           SANATAN_KEY_PASSWORD: ${{ secrets.SANATAN_KEY_PASSWORD }}
+          SANATAN_GOOGLE_WEB_CLIENT_ID: ${{ vars.SANATAN_GOOGLE_WEB_CLIENT_ID }}
         run: ./gradlew :app:assembleDebug :app:assembleRelease :app:bundleRelease --stacktrace
 
       - name: Remove release key
