@@ -51,9 +51,6 @@ data class CycleSettings(
 private val Context.cycleStore by preferencesDataStore(name = "cycle")
 
 class CycleStore(private val context: Context) {
-    /** The saved preferences as they are, for backup and restore. */
-    internal val raw get() = context.cycleStore
-
     private object K {
         val enabled = booleanPreferencesKey("enabled")
         val lastStart = stringPreferencesKey("last_start")

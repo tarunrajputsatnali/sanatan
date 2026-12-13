@@ -124,9 +124,6 @@ enum class NotifyType(val en: String, val hi: String) {
 private val Context.dataStore by preferencesDataStore(name = "settings")
 
 class SettingsStore(private val context: Context) {
-    /** The saved preferences as they are, for backup and restore. */
-    internal val raw get() = context.dataStore
-
     private val json = Json { ignoreUnknownKeys = true }
 
     private object K {

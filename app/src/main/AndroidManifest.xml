@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Reminders ring on time with exact alarms. On Android 14+ this is off by default for new installs:
          the app asks the user to allow it (AlertGate) and falls back to inexact alarms until then.

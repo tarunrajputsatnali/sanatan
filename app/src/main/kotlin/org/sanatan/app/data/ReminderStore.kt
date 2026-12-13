@@ -65,9 +65,6 @@ data class Reminder(
 private val Context.reminderStore by preferencesDataStore(name = "reminders")
 
 class ReminderStore(private val context: Context) {
-    /** The saved preferences as they are, for backup and restore. */
-    internal val raw get() = context.reminderStore
-
     private val json = Json { ignoreUnknownKeys = true }
     private val listKey = stringPreferencesKey("list")
     private val lastFiredKey = longPreferencesKey("last_fired")

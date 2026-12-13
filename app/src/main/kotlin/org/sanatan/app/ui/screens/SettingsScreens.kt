@@ -39,7 +39,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import org.sanatan.app.ui.riseIn
@@ -48,7 +47,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.GppGood
-import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
@@ -154,13 +152,6 @@ fun SettingsScreen(nav: NavController) {
                 SCard(onClick = { nav.go(Routes.PERMISSIONS) }) {
                     LinkRow(Icons.Rounded.GppGood, f.str.permissions, f.str.permissionsSummary)
                 }
-                Spacer(Modifier.height(12.dp))
-                // Until Google sign-in is set up for this build the row only shows where it will be.
-                if (app().backup.cloud.configured) SCard(onClick = { nav.go(Routes.BACKUP) }) {
-                    LinkRow(Icons.Rounded.CloudUpload, f.str.backup, f.str.backupSummary)
-                } else SCard(Modifier.alpha(0.6f)) {
-                    LinkRow(Icons.Rounded.CloudUpload, f.str.signInGoogle, f.str.comingSoon, opens = false)
-                }
             }
             Spacer(Modifier.height(12.dp))
             ExpandableCard(title = f.str.about, icon = Icons.Rounded.Info, subtitle = (if (f.lang == Lang.HI) "संस्करण " else "Version ") + versionName(ctx)) {
@@ -203,7 +194,7 @@ fun SettingsScreen(nav: NavController) {
 
 /** One row that opens something: an icon, a label, an optional line under it and an arrow. */
 @Composable
-private fun LinkRow(icon: ImageVector, title: String, note: String? = null, opens: Boolean = true) {
+private fun LinkRow(icon: ImageVector, title: String, note: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconBadge(icon)
         Spacer(Modifier.width(12.dp))
@@ -211,7 +202,7 @@ private fun LinkRow(icon: ImageVector, title: String, note: String? = null, open
             Text(title, style = MaterialTheme.typography.titleSmall)
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
         }
-        if (opens) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Sanatan.Muted)
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Sanatan.Muted)
     }
 }
 

@@ -57,7 +57,7 @@ class CutOffTextTest {
         if (click("Add event", "इवेंट जोड़ें")) { check("$lang add event"); back() }
         tab("More", "अधिक"); check("$lang settings")
         for ((name, labels) in listOf("profile" to listOf("Profile", "प्रोफ़ाइल"), "permissions" to listOf("Permissions", "अनुमतियाँ"),
-            "holidays" to listOf("Holiday settings", "अवकाश सेटिंग"), "backup" to listOf("Backup", "बैकअप"), "cycle" to listOf("dashboard", "डैशबोर्ड"))) {
+            "holidays" to listOf("Holiday settings", "अवकाश सेटिंग"), "cycle" to listOf("dashboard", "डैशबोर्ड"))) {
             tab("More", "अधिक")
             if (click(*labels.toTypedArray())) {
                 check("$lang $name")

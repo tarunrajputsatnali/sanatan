@@ -44,9 +44,6 @@ data class AlertEntry(
 private val Context.alertStore by preferencesDataStore(name = "alerts")
 
 class AlertLog(private val context: Context) {
-    /** The saved preferences as they are, for backup and restore. */
-    internal val raw get() = context.alertStore
-
     private val json = Json { ignoreUnknownKeys = true }
     private val listKey = stringPreferencesKey("list")
     private val ser = ListSerializer(AlertEntry.serializer())

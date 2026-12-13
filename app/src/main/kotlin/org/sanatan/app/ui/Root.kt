@@ -117,7 +117,6 @@ object Routes {
     const val HOLIDAY_SETTINGS = "holiday_settings"
     const val PROFILE = "profile"
     const val PERMISSIONS = "permissions"
-    const val BACKUP = "backup"
     const val SUGGESTED_LEAVES = "suggested_leaves"
     fun day(d: LocalDate) = "day/$d"
     fun muhurat(d: LocalDate) = "muhurat/$d"
@@ -191,8 +190,6 @@ private fun Main(startRoute: String?) {
     val resets = remember { mutableStateMapOf<String, Int>() }
     val extra = org.sanatan.core.text.SafeRoute.check(startRoute)?.takeIf { it != Routes.TODAY && it != Routes.CALENDAR && it.isNotBlank() }
     LaunchedEffect(extra) { if (extra != null) nav.navigate(extra) { launchSingleTop = true } }
-    // Not when the app was opened from an alert: the person came for that.
-    if (startRoute == null) org.sanatan.app.ui.screens.SignInReminder(nav)
     val reduced = LocalReducedMotion.current
     // The bar floats over the screens, which run underneath it and show through its glass.
     val backdrop = androidx.compose.ui.graphics.rememberGraphicsLayer()
@@ -233,7 +230,6 @@ private fun Main(startRoute: String?) {
             composable(Routes.CITY) { CityPickerScreen(onDone = { nav.popBackStack() }) }
             composable(Routes.PROFILE) { org.sanatan.app.ui.screens.ProfileScreen(nav) }
             composable(Routes.PERMISSIONS) { org.sanatan.app.ui.screens.PermissionsScreen(nav) }
-            composable(Routes.BACKUP) { org.sanatan.app.ui.screens.BackupScreen(nav) }
             composable(Routes.HOLIDAY_SETTINGS) { org.sanatan.app.ui.screens.HolidaySettingsScreen(nav) }
             composable(Routes.SUGGESTED_LEAVES) { org.sanatan.app.ui.screens.SuggestedLeavesScreen(nav) }
             composable("day/{d}") { DayScreen(nav, LocalDate.parse(it.arguments?.getString("d")!!)) }

@@ -178,8 +178,8 @@ class Strings(val lang: Lang) {
     val cycleTitle get() = s("Cycle tracking", "मासिक चक्र")
     val cycleChip get() = s("Cycle", "चक्र")
     val cyclePrivacy get() = s(
-        "Stays on this phone unless you add it to your Google backup. Dates are estimates, not medical advice.",
-        "यह जानकारी इसी फ़ोन पर रहती है, जब तक आप इसे अपने Google बैकअप में न जोड़ें। तिथियाँ अनुमान हैं, चिकित्सकीय सलाह नहीं।")
+        "Stays only on this phone. Never uploaded or shared. Dates are estimates, not medical advice.",
+        "यह जानकारी केवल इसी फ़ोन पर रहती है, कभी अपलोड या साझा नहीं होती। तिथियाँ अनुमान हैं, चिकित्सकीय सलाह नहीं।")
     val cycleLastStart get() = s("Last period started on", "पिछला मासिक धर्म शुरू हुआ")
     val cycleLength get() = s("Average cycle length", "औसत चक्र अवधि")
     val periodLength get() = s("Period length", "मासिक धर्म की अवधि")
@@ -231,24 +231,16 @@ class Strings(val lang: Lang) {
     val privacyPolicy get() = s("Privacy policy", "गोपनीयता नीति")
     val close get() = s("Close", "बंद करें")
     val privacyText get() = s(
-        "Calendar Chrono has no ads, no tracking and no server of its own. You do not need an account.\n\n" +
+        "Calendar Chrono has no ads, no tracking and no server. There is no account, and the app does not use the internet.\n\n" +
             "On your phone: your name, city, settings, events, reminders, holidays and cycle data stay on this phone.\n\n" +
             "Location: only if you tap \"Use my location\". It is used on the phone to pick the nearest city and is not sent anywhere.\n\n" +
-        "Internet: used only for Google sign-in and backup, if you choose it.\n\n" +
-            "Google sign-in and backup (optional): your events, reminders, alarm history and settings are saved to a hidden app folder in your own Google Drive. " +
-            "Cycle data is included only if you tick it, locked with your password. We cannot see the backup. " +
-            "You can delete it here under More, Backup. The app's use of information from Google APIs follows the Google API Services User Data Policy, including the Limited Use requirements.\n\n" +
             "Android's own phone backup may copy app data to your Google account. Cycle data is left out of that cloud backup.\n\n" +
-            "Uninstalling the app removes its data from your phone.\n\nQuestions: use the contact email on our Google Play page.",
-        "Calendar Chrono में कोई विज्ञापन, ट्रैकिंग या अपना सर्वर नहीं है। खाते की ज़रूरत नहीं।\n\n" +
+            "Uninstalling the app removes its data from your phone.\n\nQuestions: udaybuildingapps@gmail.com",
+        "Calendar Chrono में कोई विज्ञापन, ट्रैकिंग या सर्वर नहीं है। कोई खाता नहीं है, और ऐप इंटरनेट का इस्तेमाल नहीं करता।\n\n" +
             "आपके फ़ोन पर: नाम, शहर, सेटिंग, इवेंट, रिमाइंडर, छुट्टियाँ और चक्र की जानकारी इसी फ़ोन पर रहती है।\n\n" +
             "स्थान: सिर्फ़ \"मेरा स्थान इस्तेमाल करें\" दबाने पर। पास का शहर चुनने के लिए फ़ोन पर ही इस्तेमाल होता है, कहीं भेजा नहीं जाता।\n\n" +
-            "इंटरनेट: सिर्फ़ Google साइन इन और बैकअप के लिए, अगर आप चुनें।\n\n" +
-            "Google साइन इन और बैकअप (वैकल्पिक): इवेंट, रिमाइंडर, अलार्म इतिहास और सेटिंग आपकी अपनी Google Drive के एक छिपे ऐप फ़ोल्डर में सहेजे जाते हैं। " +
-            "चक्र की जानकारी आपके टिक करने पर ही, आपके पासवर्ड से बंद होकर जाती है। हम बैकअप नहीं देख सकते। " +
-            "आप इसे अधिक, बैकअप में हटा सकते हैं। Google API से मिली जानकारी का उपयोग Google API Services User Data Policy और उसकी Limited Use शर्तों के अनुसार होता है।\n\n" +
             "Android का अपना फ़ोन बैकअप ऐप की जानकारी आपके Google खाते में रख सकता है। चक्र की जानकारी उस क्लाउड बैकअप में नहीं जाती।\n\n" +
-            "ऐप हटाने पर फ़ोन से उसकी जानकारी हट जाती है।\n\nसवाल हों तो हमारे Google Play पेज पर दिए ईमेल पर लिखें।")
+            "ऐप हटाने पर फ़ोन से उसकी जानकारी हट जाती है।\n\nसवाल हों तो लिखें: udaybuildingapps@gmail.com")
     val cityData get() = s("City data: GeoNames (CC BY 4.0). Font: Inter (OFL).", "शहर डेटा: GeoNames (CC BY 4.0)। फ़ॉन्ट: Inter (OFL)।")
     val welcome get() = s("Welcome to Calendar Chrono", "Calendar Chrono में आपका स्वागत है")
     val chooseCity get() = s("Choose your city", "अपना शहर चुनें")
@@ -347,7 +339,7 @@ class Strings(val lang: Lang) {
     val cycleYesterday get() = s("Yesterday", "बीता कल")
     val cycleLastStartHint get() = s("Roughly is fine.", "मोटा अंदाज़ा भी ठीक है।")
     val cycleOtherDate get() = s("Other date", "कोई और तारीख़")
-    val cyclePrivacyShort get() = s("Stays on this phone unless you back it up.", "बैकअप न करें तो सिर्फ़ इसी फ़ोन पर रहता है।")
+    val cyclePrivacyShort get() = s("Stays only on this phone.", "सिर्फ़ इसी फ़ोन पर रहता है।")
     val cycleLengthsTitle get() = s("Your usual cycle", "आपका सामान्य चक्र")
     val cycleLengthsHint get() = s("Change if yours differ.", "अलग हों तो बदलें।")
     val daysUnit get() = s("days", "दिन")
@@ -465,77 +457,13 @@ class Strings(val lang: Lang) {
     val profile get() = s("Profile", "प्रोफ़ाइल")
     val yourName get() = s("Your name", "आपका नाम")
     val yourNameHint get() = s("Used only to greet you", "सिर्फ़ आपको शुभकामना देने के लिए")
-    val profilePrivacy get() = s("Kept on this phone, and in your backup if you use one.", "इसी फ़ोन पर, और बैकअप करें तो उसमें भी।")
+    val profilePrivacy get() = s("Stays on this phone.", "यह जानकारी केवल इसी फ़ोन पर रहती है।")
     val edit get() = s("Edit", "बदलें")
 
-    // Optional Google backup.
-    val backup get() = s("Backup", "बैकअप")
-    val backupSummary get() = s("Save to your Google Drive (optional)", "अपनी Google Drive में सहेजें (वैकल्पिक)")
-    val backupTitle get() = s("Keep your data safe", "अपनी जानकारी सुरक्षित रखें")
-    val backupIntro get() = s("Back up your events, reminders, alarms and settings, and get them back on a new phone.",
-        "अपने इवेंट, रिमाइंडर, अलार्म और सेटिंग का बैकअप लें, और नए फ़ोन पर वापस पाएँ।")
-    val backupOptional get() = s("Optional. The app works fully without it.", "वैकल्पिक है। ऐप इसके बिना भी पूरा चलता है।")
-    val backupPrivacy get() = s("Saved in a hidden app folder in your own Google Drive. We have no server and cannot see it.",
-        "आपकी अपनी Google Drive के एक छिपे ऐप फ़ोल्डर में सहेजा जाता है। हमारा कोई सर्वर नहीं है और हम इसे नहीं देख सकते।")
-    val comingSoon get() = s("Coming soon", "जल्द आ रहा है")
     val setUpNow get() = s("Set up now", "अभी सेट करें")
     val notForMe get() = s("Not for me", "मेरे लिए नहीं")
     val cycleOffer get() = s("Note your period dates and get a private reminder. Optional: you can also turn it on later under More or Alerts.",
         "मासिक धर्म की तारीख़ें लिखें और निजी रिमाइंडर पाएँ। वैकल्पिक: इसे बाद में \"अधिक\" या अलर्ट से भी चालू कर सकते हैं।")
-    val signInGoogle get() = s("Sign in with Google", "Google से साइन इन करें")
-    val remindTitle get() = s("Keep your events safe", "अपने इवेंट सुरक्षित रखें")
-    val remindBody get() = s("Sign in to back up your events and reminders, and get them back on a new phone.",
-        "साइन इन करके इवेंट और रिमाइंडर का बैकअप लें, और नए फ़ोन पर वापस पाएँ।")
-    val remindNote get() = s("Optional. Saved in your own Google Drive.", "वैकल्पिक। आपकी अपनी Google Drive में सहेजा जाता है।")
-    val dontAskAgain get() = s("Don't ask again", "दोबारा न पूछें")
-    val signInAgain get() = s("Sign in again", "फिर साइन इन करें")
-    val signInNeeded get() = s("Automatic backup stopped. Sign in again to continue.", "स्वचालित बैकअप रुक गया है। जारी रखने के लिए फिर साइन इन करें।")
-    val signOut get() = s("Sign out", "साइन आउट करें")
-    fun lastBackup(at: String) = s("Last backup: $at", "पिछला बैकअप: $at")
-    val noBackupYet get() = s("Not backed up yet", "अभी तक बैकअप नहीं लिया")
-    val backupNow get() = s("Back up now", "अभी बैकअप लें")
-    val restore get() = s("Restore", "वापस लाएँ")
-    val backupAuto get() = s("Also backs up by itself after changes, when you are online.", "ऑनलाइन होने पर बदलाव के बाद अपने-आप भी बैकअप होता है।")
-    val backupFound get() = s("Your Drive already has a backup. Restore it to this phone, or replace it with what is on this phone.",
-        "आपकी Drive में पहले से एक बैकअप है। उसे इस फ़ोन पर वापस लाएँ, या इस फ़ोन की जानकारी से बदल दें।")
-    val backupReplace get() = s("Replace backup", "बैकअप बदलें")
-    val backupReplaceTitle get() = s("Replace the backup?", "बैकअप बदलें?")
-    val backupReplaceNote get() = s("The backup in your Drive will be overwritten with what is on this phone.",
-        "आपकी Drive का बैकअप इस फ़ोन की जानकारी से बदल दिया जाएगा।")
-    val restoreTitle get() = s("Restore your backup?", "बैकअप वापस लाएँ?")
-    val restoreNote get() = s("Events, reminders and settings on this phone will be replaced by the backup.",
-        "इस फ़ोन के इवेंट, रिमाइंडर और सेटिंग की जगह बैकअप की जानकारी आ जाएगी।")
-    val restoreCycleNote get() = s("This backup has cycle data. Enter your backup password to restore it too.",
-        "इस बैकअप में चक्र की जानकारी है। उसे भी वापस लाने के लिए बैकअप पासवर्ड डालें।")
-    val restoreSkipCycle get() = s("Skip cycle data", "चक्र की जानकारी छोड़ें")
-    val backupCycle get() = s("Include my cycle data in the backup", "मेरे चक्र की जानकारी भी बैकअप में रखें")
-    val backupCycleNote get() = s("Off unless you tick it. It is locked with a password you choose.",
-        "आपके टिक करने पर ही शामिल होती है, और आपके चुने पासवर्ड से बंद रहती है।")
-    val backupPasswordTitle get() = s("Choose a backup password", "बैकअप पासवर्ड चुनें")
-    val backupPasswordNote get() = s("At least 6 characters. If you forget it, the cycle data in the backup cannot be recovered.",
-        "कम से कम 6 अक्षर। भूल गए तो बैकअप की चक्र जानकारी वापस नहीं मिल सकती।")
-    val password get() = s("Password", "पासवर्ड")
-    val passwordAgain get() = s("Password again", "पासवर्ड दोबारा")
-    val passwordMismatch get() = s("The two passwords do not match.", "दोनों पासवर्ड अलग हैं।")
-    val deleteBackup get() = s("Delete my backup", "मेरा बैकअप हटाएँ")
-    val deleteBackupTitle get() = s("Delete your backup?", "बैकअप हटाएँ?")
-    val deleteBackupNote get() = s("It is removed from your Google Drive. What is on this phone stays.",
-        "यह आपकी Google Drive से हट जाएगा। इस फ़ोन की जानकारी बनी रहेगी।")
-    val backedUp get() = s("Backed up.", "बैकअप हो गया।")
-    val restored get() = s("Restored.", "जानकारी वापस आ गई।")
-    val backupDeleted get() = s("Backup deleted.", "बैकअप हटा दिया गया।")
-    fun backupError(kind: org.sanatan.app.data.backup.BackupError.Kind): String = when (kind) {
-        org.sanatan.app.data.backup.BackupError.Kind.NOT_CONFIGURED -> s("Google sign-in is not set up in this version of the app yet.", "ऐप के इस संस्करण में Google साइन इन अभी चालू नहीं है।")
-        org.sanatan.app.data.backup.BackupError.Kind.CANCELLED -> s("Sign-in was not finished. Nothing changed.", "साइन इन पूरा नहीं हुआ। कुछ नहीं बदला।")
-        org.sanatan.app.data.backup.BackupError.Kind.NO_ACCOUNT -> s("Add a Google account to this phone first.", "पहले इस फ़ोन में Google खाता जोड़ें।")
-        org.sanatan.app.data.backup.BackupError.Kind.OFFLINE -> s("No internet. Try again when you are online.", "इंटरनेट नहीं है। ऑनलाइन होने पर फिर कोशिश करें।")
-        org.sanatan.app.data.backup.BackupError.Kind.SIGN_IN_AGAIN -> s("Please sign in again.", "कृपया फिर साइन इन करें।")
-        org.sanatan.app.data.backup.BackupError.Kind.NO_BACKUP -> s("There is no backup in your Drive yet.", "आपकी Drive में अभी कोई बैकअप नहीं है।")
-        org.sanatan.app.data.backup.BackupError.Kind.BAD_FILE -> s("The backup could not be read. Nothing on this phone changed.", "बैकअप पढ़ा नहीं जा सका। इस फ़ोन में कुछ नहीं बदला।")
-        org.sanatan.app.data.backup.BackupError.Kind.NEWER_APP -> s("This backup is from a newer version. Update the app first.", "यह बैकअप नए संस्करण का है। पहले ऐप अपडेट करें।")
-        org.sanatan.app.data.backup.BackupError.Kind.WRONG_PASSWORD -> s("Wrong password. Nothing on this phone changed.", "पासवर्ड गलत है। इस फ़ोन में कुछ नहीं बदला।")
-        org.sanatan.app.data.backup.BackupError.Kind.FAILED -> s("That did not work. Please try again.", "यह नहीं हो पाया। कृपया फिर कोशिश करें।")
-    }
     fun forDate(d: String) = s("For $d", "$d के लिए")
     val moonNew get() = s("New moon", "अमावस्या")
     val moonFull get() = s("Full moon", "पूर्णिमा")

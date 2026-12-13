@@ -92,9 +92,6 @@ data class PersonalEvent(
 private val Context.eventStore by preferencesDataStore(name = "events")
 
 class EventStore(private val context: Context) {
-    /** The saved preferences as they are, for backup and restore. */
-    internal val raw get() = context.eventStore
-
     private val json = Json { ignoreUnknownKeys = true }
     private val listKey = stringPreferencesKey("list")
     private val ser = ListSerializer(PersonalEvent.serializer())
