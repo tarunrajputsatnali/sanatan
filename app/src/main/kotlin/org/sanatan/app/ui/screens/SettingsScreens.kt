@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import org.sanatan.app.ui.theme.softTopEdge
@@ -160,8 +161,8 @@ fun SettingsScreen(nav: NavController) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // The app icon, as on the home screen.
                     Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(
-                        androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF2563EB), androidx.compose.ui.graphics.Color(0xFF1D4ED8))))) {
-                        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(org.sanatan.app.R.drawable.ic_launcher_foreground), null, modifier = Modifier.size(52.dp))
+                        androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF0A63FF), androidx.compose.ui.graphics.Color(0xFF0442C4))))) {
+                        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(org.sanatan.app.R.drawable.ic_launcher_foreground), null, modifier = Modifier.requiredSize(78.dp))
                     }
                     Spacer(Modifier.width(12.dp))
                     Column {

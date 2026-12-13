@@ -10,7 +10,7 @@ const val OCCASIONS_HI = "समयरेखा" // Hindi wording to be reviewed
 class Strings(val lang: Lang) {
     private fun s(en: String, hi: String) = if (lang == Lang.HI) hi else en
 
-    val appName get() = s("Calendar Uday", "कैलेंडर उदय")
+    val appName get() = s("Calendar Chrono", "Calendar Chrono")
     val today get() = s("Today", "आज")
     val goToday get() = s("Go to today", "आज पर जाएँ")
     val calendar get() = s("Calendar", "पंचांग")
@@ -114,7 +114,7 @@ class Strings(val lang: Lang) {
     /** Tagline chosen by lu (Dec 2026). Hindi needs native review. */
     val tagline get() = s("A little more meaning in every day.", "हर दिन में थोड़ा और अर्थ।")
     val aboutTagline get() = s("Free for everyone. No ads, no subscriptions, no paid features.", "सबके लिए निःशुल्क। कोई विज्ञापन नहीं, कोई सदस्यता नहीं, कोई सशुल्क सुविधा नहीं।")
-    val aboutFeaturesTitle get() = s("What Calendar Uday gives you", "कैलेंडर उदय में क्या मिलता है")
+    val aboutFeaturesTitle get() = s("What Calendar Chrono gives you", "Calendar Chrono में क्या मिलता है")
     val aboutFeatures get() = if (lang == Lang.HI) listOf(
         "हर दिन का पंचांग और मुहूर्त", "त्योहार, व्रत, जयंती और राष्ट्रीय दिवस", "आपके शहर के अनुसार समय", "हिंदी और अंग्रेज़ी, बिना इंटरनेट और पंजीकरण के",
     ) else listOf(
@@ -126,14 +126,14 @@ class Strings(val lang: Lang) {
     ) else listOf(
         "Set reminders or alarms for festivals", "Add birthdays and anniversaries", "Choose your city and month system",
     )
-    val aboutShareLine get() = s("Know someone who would like it? Share Calendar Uday with family and friends.", "कोई ऐसा जानते हैं जिसे यह पसंद आए? कैलेंडर उदय को परिवार और दोस्तों के साथ साझा करें।")
+    val aboutShareLine get() = s("Know someone who would like it? Share Calendar Chrono with family and friends.", "कोई ऐसा जानते हैं जिसे यह पसंद आए? Calendar Chrono को परिवार और दोस्तों के साथ साझा करें।")
     val shareApp get() = s("Share app", "ऐप साझा करें")
     val shareAppMessage get() = s(
-        "I use Calendar Uday, a free Hindu calendar and Panchang app with no ads. A little more meaning in every day. Get it here: ",
-        "मैं कैलेंडर उदय इस्तेमाल करता/करती हूँ। यह बिना विज्ञापन वाला निःशुल्क हिंदू कैलेंडर और पंचांग ऐप है। हर दिन में थोड़ा और अर्थ। यहाँ से पाएँ: ",
+        "I use Calendar Chrono, a free Hindu calendar and Panchang app with no ads. A little more meaning in every day. Get it here: ",
+        "मैं Calendar Chrono इस्तेमाल करता/करती हूँ। यह बिना विज्ञापन वाला निःशुल्क हिंदू कैलेंडर और पंचांग ऐप है। हर दिन में थोड़ा और अर्थ। यहाँ से पाएँ: ",
     )
     val updateTitle get() = s("Please update to continue", "जारी रखने के लिए कृपया अपडेट करें")
-    val updateBody get() = s("This version of Calendar Uday is no longer supported. Please install the latest version to keep using the app.", "कैलेंडर उदय का यह संस्करण अब समर्थित नहीं है। ऐप का उपयोग जारी रखने के लिए कृपया नवीनतम संस्करण इंस्टॉल करें।")
+    val updateBody get() = s("This version of Calendar Chrono is no longer supported. Please install the latest version to keep using the app.", "Calendar Chrono का यह संस्करण अब समर्थित नहीं है। ऐप का उपयोग जारी रखने के लिए कृपया नवीनतम संस्करण इंस्टॉल करें।")
     val updateButton get() = s("Update", "अपडेट करें")
     // Personal events
     val addEvent get() = s("+ Add event", "+ इवेंट जोड़ें")
@@ -213,7 +213,7 @@ class Strings(val lang: Lang) {
     val cycleEstimate get() = s("Estimates based on your average cycle. Not medical advice.", "आपके औसत चक्र पर आधारित अनुमान। चिकित्सकीय सलाह नहीं।")
     val cycleCalendarLine get() = s("Expected period day (estimate)", "अपेक्षित मासिक दिन (अनुमान)")
     val cycleNotifTitle get() = s("Personal reminder", "निजी रिमाइंडर")
-    val cycleNotifBody get() = s("Open Calendar Uday to see your calendar.", "अपना कैलेंडर देखने के लिए कैलेंडर उदय खोलें।")
+    val cycleNotifBody get() = s("Open Calendar Chrono to see your calendar.", "अपना कैलेंडर देखने के लिए Calendar Chrono खोलें।")
     val cycleNotSet get() = s("Cycle tracking is off. Turn it on in Settings.", "मासिक चक्र ट्रैकिंग बंद है। इसे सेटिंग्स में चालू करें।")
     val cycleCheckBody get() = s("Quick check-in: did it start? Tap to update.", "छोटा सवाल: क्या यह शुरू हुआ? अपडेट करने के लिए टैप करें।")
     val cycleCheckYes get() = s("Yes, today", "हाँ, आज")
@@ -238,7 +238,7 @@ class Strings(val lang: Lang) {
     val cycleRemoveTitle get() = s("Remove this date?", "यह तिथि हटाएँ?")
     val remove get() = s("Remove", "हटाएँ")
     val cityData get() = s("City data: GeoNames (CC BY 4.0). Font: Inter (OFL).", "शहर डेटा: GeoNames (CC BY 4.0)। फ़ॉन्ट: Inter (OFL)।")
-    val welcome get() = s("Welcome to Calendar Uday", "कैलेंडर उदय में आपका स्वागत है")
+    val welcome get() = s("Welcome to Calendar Chrono", "Calendar Chrono में आपका स्वागत है")
     val chooseCity get() = s("Choose your city", "अपना शहर चुनें")
     val cityWhy get() = s("Timings depend on where you are.", "समय आपके स्थान पर निर्भर करता है।")
     val allow get() = s("Allow", "अनुमति दें")
@@ -246,7 +246,7 @@ class Strings(val lang: Lang) {
     // Permission step in onboarding and the alarm permissions card in Settings.
     val permTitle get() = s("Never miss an important day", "कोई खास दिन न छूटे")
     val permBody get() = s("Reminders and alarms, right on time.", "रिमाइंडर और अलार्म, ठीक समय पर।")
-    val brandName get() = s("Calendar Uday", "कैलेंडर उदय")
+    val brandName get() = s("Calendar Chrono", "Calendar Chrono")
     val sampleBirthday get() = s("Rahul's birthday is tomorrow", "कल राहुल का जन्मदिन है")
     val sampleTask get() = s("Task: Pay electricity bill today", "कार्य: आज बिजली बिल भरें")
     val samplePeriod get() = s("Period expected tomorrow", "कल मासिक धर्म अपेक्षित है")
@@ -299,8 +299,8 @@ class Strings(val lang: Lang) {
     val nextYear get() = s("Next year", "अगला वर्ष")
     val locationDenied get() = s("Location permission was not given. Search for your city.", "स्थान की अनुमति नहीं मिली। शहर खोजें।")
     val notNow get() = s("Not now", "अभी नहीं")
-    val alarmNeedsNotifications get() = s("Notifications are off, so reminders and alarms cannot reach you. Turn them on for Calendar Uday.",
-        "सूचनाएँ बंद हैं, इसलिए रिमाइंडर और अलार्म आप तक नहीं पहुँच सकते। कैलेंडर उदय के लिए सूचनाएँ चालू करें।")
+    val alarmNeedsNotifications get() = s("Notifications are off, so reminders and alarms cannot reach you. Turn them on for Calendar Chrono.",
+        "सूचनाएँ बंद हैं, इसलिए रिमाइंडर और अलार्म आप तक नहीं पहुँच सकते। Calendar Chrono के लिए सूचनाएँ चालू करें।")
     val alarmNeedsFullScreen get() = s("Allow full-screen alarms so alarms show over the lock screen.",
         "पूरी स्क्रीन वाले अलार्म की अनुमति दें, ताकि अलार्म लॉक स्क्रीन पर दिखें।")
     val alarmBatteryNote get() = s("Battery saver can delay alarms. Set this app's battery use to Unrestricted. On Xiaomi, Oppo, Vivo or Realme, also turn on Autostart.",

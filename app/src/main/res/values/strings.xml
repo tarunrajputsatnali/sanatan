@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Calendar Uday</string>
+    <string name="app_name">Calendar Chrono</string>
     <string name="channel_reminders">Reminders</string>
     <string name="channel_daily">App notifications</string>
     <string name="channel_alarms">Alarms</string>

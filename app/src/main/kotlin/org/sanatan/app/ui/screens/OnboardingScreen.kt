@@ -1,5 +1,6 @@
 package org.sanatan.app.ui.screens
 
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.foundation.layout.Arrangement
@@ -167,10 +168,10 @@ fun ProfileForm(button: String, showWelcome: Boolean, onDone: () -> Unit) {
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // The app icon: calendar with the rising sun, on the blue gradient.
-        Box(Modifier.size(80.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(Sanatan.hero)) {
+        // The app icon, cropped as a launcher crops it.
+        Box(Modifier.size(80.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF0A63FF), androidx.compose.ui.graphics.Color(0xFF0442C4))))) {
             androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(org.sanatan.app.R.drawable.ic_launcher_foreground), null,
-                modifier = Modifier.size(80.dp))
+                modifier = Modifier.requiredSize(120.dp))
         }
         Spacer(Modifier.height(16.dp))
         Text(if (showWelcome) f.str.welcome else f.str.aboutYou, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)

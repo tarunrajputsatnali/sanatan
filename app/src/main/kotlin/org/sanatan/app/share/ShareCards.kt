@@ -55,7 +55,7 @@ object ShareCards {
             appendLine(subtitle)
             festivals.forEach { appendLine("✦ $it") }
             lines.forEach { appendLine("${it.first}: ${it.second}") }
-            append(if (hi) "— कैलेंडर उदय ऐप से · हर दिन में थोड़ा और अर्थ।" else "— from the Calendar Uday app · A little more meaning in every day.")
+            append(if (hi) "— Calendar Chrono ऐप से · हर दिन में थोड़ा और अर्थ।" else "— from the Calendar Chrono app · A little more meaning in every day.")
         }
         val bmp = withContext(Dispatchers.Default) { card(ctx, title, subtitle, place, festivals, lines, hi) }
         send(ctx, bmp, text)
@@ -74,7 +74,7 @@ object ShareCards {
         val text = buildString {
             appendLine(name); appendLine(date); appendLine(about)
             lines.forEach { appendLine("${it.first}: ${it.second}") }
-            append(if (hi) "($place) — कैलेंडर उदय ऐप से · हर दिन में थोड़ा और अर्थ।" else "($place) — from the Calendar Uday app · A little more meaning in every day.")
+            append(if (hi) "($place) — Calendar Chrono ऐप से · हर दिन में थोड़ा और अर्थ।" else "($place) — from the Calendar Chrono app · A little more meaning in every day.")
         }
         val bmp = card(ctx, name, date, place, listOf(about), lines, hi)
         send(ctx, bmp, text)
@@ -121,14 +121,15 @@ object ShareCards {
         val icon = 68
         val iy = h - 118
         val iconBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(pad.toFloat(), iy.toFloat(), pad + icon.toFloat(), iy + icon.toFloat(), 0xFF2563EB.toInt(), 0xFF1D4ED8.toInt(), Shader.TileMode.CLAMP)
+            shader = LinearGradient(pad.toFloat(), iy.toFloat(), pad + icon.toFloat(), iy + icon.toFloat(), 0xFF0A63FF.toInt(), 0xFF0442C4.toInt(), Shader.TileMode.CLAMP)
         }
         c.drawRoundRect(RectF(pad.toFloat(), iy.toFloat(), pad + icon.toFloat(), iy + icon.toFloat()), 16f, 16f, iconBg)
         androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.ic_launcher_foreground)?.let { d ->
-            d.setBounds(pad, iy, pad + icon, iy + icon); d.draw(c)
+            // A quarter larger on each side, the way a launcher crops the layer.
+            d.setBounds(pad - icon / 4, iy - icon / 4, pad + icon + icon / 4, iy + icon + icon / 4); d.draw(c)
         }
         val tx = pad + icon + 22f
-        c.drawText((if (hi) "कैलेंडर उदय · $place" else "Calendar Uday · $place"), tx, iy + 30f, foot)
+        c.drawText((if (hi) "Calendar Chrono · $place" else "Calendar Chrono · $place"), tx, iy + 30f, foot)
         c.drawText(if (hi) "हर दिन में थोड़ा और अर्थ।" else "A little more meaning in every day.", tx, iy + 64f, tp(26f, 0xFF94A3B8.toInt()))
         return bmp
     }

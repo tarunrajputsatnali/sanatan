@@ -1,4 +1,4 @@
-# Calendar Uday (कैलेंडर उदय)
+# Calendar Chrono
 
 *A little more meaning in every day.* (हर दिन में थोड़ा और अर्थ।)
 

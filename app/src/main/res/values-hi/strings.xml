@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">कैलेंडर उदय</string>
+    <string name="app_name">Calendar Chrono</string>
     <string name="channel_reminders">रिमाइंडर</string>
     <string name="channel_daily">ऐप सूचनाएँ</string>
     <string name="channel_alarms">अलार्म</string>
