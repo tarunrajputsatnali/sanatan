@@ -23,7 +23,9 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "org.sanatan.app"
+        // The identity on Google Play; it can never change after the first upload. The code keeps its
+        // original folder name (the namespace above), which users never see.
+        applicationId = "com.calendarchrono.app"
         minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode

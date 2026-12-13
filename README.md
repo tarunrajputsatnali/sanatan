@@ -3,7 +3,7 @@
 *A little more meaning in every day.* (हर दिन में थोड़ा और अर्थ।)
 
 A free, ad-free Hindu calendar and Panchang app. Android first, iOS later.
-The code and repository keep the original project name, Sanatan (package `org.sanatan.app`).
+The code and repository keep the original project name, Sanatan (app ID `com.calendarchrono.app`, code package `org.sanatan.app`).
 
 - **Accurate:** every tithi, nakshatra, sunrise and muhurat is computed on the phone for your city
   (drik ganita), with the Swiss Ephemeris (Moshier) and Lahiri ayanamsa.
