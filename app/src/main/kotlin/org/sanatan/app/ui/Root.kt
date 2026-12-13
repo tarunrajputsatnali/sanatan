@@ -136,13 +136,9 @@ fun Root(startRoute: String? = null) {
         val update by org.sanatan.app.data.VersionGate.state.collectAsStateWithLifecycle()
         val reduced = LocalReducedMotion.current
         if (update.required) UpdateRequiredScreen(update)
-        else androidx.compose.animation.Crossfade(if (!s.onboarded) 0 else if (!s.profileAsked) 1 else 2, animationSpec = Motion.medium(reduced), label = "onboarding") { stage ->
+        else androidx.compose.animation.Crossfade(if (s.onboarded) 1 else 0, animationSpec = Motion.medium(reduced), label = "onboarding") { stage ->
             when (stage) {
                 0 -> OnboardingScreen()
-                // Set up before Name / Gender were asked: the same single screen, once.
-                1 -> org.sanatan.app.ui.components.Page(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                    org.sanatan.app.ui.screens.ProfileForm(LocalFormat.current.str.continueLabel, showWelcome = false) {}
-                }
                 else -> Main(startRoute)
             }
         }
@@ -195,6 +191,8 @@ private fun Main(startRoute: String?) {
     val resets = remember { mutableStateMapOf<String, Int>() }
     val extra = org.sanatan.core.text.SafeRoute.check(startRoute)?.takeIf { it != Routes.TODAY && it != Routes.CALENDAR && it.isNotBlank() }
     LaunchedEffect(extra) { if (extra != null) nav.navigate(extra) { launchSingleTop = true } }
+    // Not when the app was opened from an alert: the person came for that.
+    if (startRoute == null) org.sanatan.app.ui.screens.SignInReminder(nav)
     val reduced = LocalReducedMotion.current
     // The bar floats over the screens, which run underneath it and show through its glass.
     val backdrop = androidx.compose.ui.graphics.rememberGraphicsLayer()

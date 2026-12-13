@@ -36,6 +36,7 @@ class SanatanApp : Application() {
         ReminderScheduler.ensureChannel(this)
         // Keep every alarm scheduled: reminders, event alarms, 7 AM / 6 PM notifications, cycle (also on boot and update).
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            if (settings.forgetGender() && cycle.current().enabled) cycle.turnOff(deleteData = false)
             // Every alarm, re-armed at each start (after an update the system has dropped them), catching up missed ones.
             org.sanatan.app.notify.AlarmRearm.all(this@SanatanApp, catchUp = true)
         }

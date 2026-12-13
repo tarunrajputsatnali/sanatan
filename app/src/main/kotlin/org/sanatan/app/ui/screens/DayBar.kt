@@ -137,7 +137,7 @@ internal fun DayBar(
     val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
     val dayEvents = remember(events, date) { events.filter { it.occursOn(date) } }
     val cycleState by a.cycle.settings.collectAsStateWithLifecycle(initialValue = null)
-    val cycle = cycleState?.takeIf { s.cycleAllowed }
+    val cycle = cycleState
     val inCycle = remember(cycle, date) { cycle?.periods(date, date)?.firstOrNull() != null }
     // The festival that gives the day its sticker goes first, so tag and sticker agree.
     val motif = org.sanatan.app.ui.components.FestivalArt.forDay(data?.observances.orEmpty().filter { !it.minor })

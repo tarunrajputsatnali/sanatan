@@ -94,7 +94,7 @@ class Strings(val lang: Lang) {
     val display get() = s("Display", "प्रदर्शन")
     val permissions get() = s("Permissions", "अनुमतियाँ")
     val permissionsSummary get() = s("Notifications and alarms", "सूचनाएँ और अलार्म")
-    val profileSummary get() = s("Name, gender, city, month system and time", "नाम, लिंग, शहर, मास पद्धति और समय")
+    val profileSummary get() = s("Name, city, month system and time", "नाम, शहर, मास पद्धति और समय")
     val rateApp get() = s("Give feedback or rate the app", "सुझाव या रेटिंग दें")
     val rateAppNote get() = s("Opens the app's Play Store page", "प्ले स्टोर पर ऐप का पेज खुलेगा")
     val allowNotificationsToggle get() = s("Allow notifications", "सूचनाओं की अनुमति")
@@ -196,11 +196,12 @@ class Strings(val lang: Lang) {
     fun days(n: String) = s(if (n == "1" || n == "१") "1 day".replace("1", n) else "$n days", "$n दिन")
     val cycleRemind get() = s("Remind me before it starts", "शुरू होने से पहले याद दिलाएँ")
     val cycleSetUp get() = s("Set up", "सेट करें")
+    val cycleTurnOn get() = s("Turn on cycle tracking", "मासिक चक्र ट्रैकिंग चालू करें")
     val cycleViewData get() = s("View dashboard and data", "डैशबोर्ड और जानकारी देखें")
     val cycleEdit get() = s("Edit details", "विवरण बदलें")
     val cycleTurnOff get() = s("Turn off", "बंद करें")
     val cycleOffTitle get() = s("Turn off cycle tracking?", "मासिक चक्र ट्रैकिंग बंद करें?")
-    val cycleOffNote get() = s("You can delete the saved dates, or keep them for later.", "आप सहेजी तिथियाँ हटा सकती हैं या बाद के लिए रख सकती हैं।")
+    val cycleOffNote get() = s("You can delete the saved dates, or keep them for later.", "आप सहेजी तिथियाँ हटा सकते हैं या बाद के लिए रख सकती हैं।")
     val cycleOffDelete get() = s("Turn off and delete", "बंद करें और हटाएँ")
     val cycleOffKeep get() = s("Turn off, keep data", "बंद करें, डेटा रखें")
     val cycleOffSummary get() = s("Off", "बंद")
@@ -249,7 +250,6 @@ class Strings(val lang: Lang) {
     val brandName get() = s("Calendar Chrono", "Calendar Chrono")
     val sampleBirthday get() = s("Rahul's birthday is tomorrow", "कल राहुल का जन्मदिन है")
     val sampleTask get() = s("Task: Pay electricity bill today", "कार्य: आज बिजली बिल भरें")
-    val samplePeriod get() = s("Period expected tomorrow", "कल मासिक धर्म अपेक्षित है")
     val samplePuja get() = s("Alarm: Puja at 6:00 AM", "अलार्म: सुबह 6:00 बजे पूजा")
     val sampleEkadashi get() = s("Ekadashi tomorrow", "कल एकादशी है")
     val permDeniedBody get() = s("No problem. You can turn them on any time in Settings, under Permissions.", "कोई बात नहीं। आप कभी भी सेटिंग्स में अनुमतियाँ से इन्हें चालू कर सकते हैं।")
@@ -332,15 +332,7 @@ class Strings(val lang: Lang) {
     val cycleAlertName get() = s("Cycle reminder", "चक्र रिमाइंडर")
     val eventAlert get() = s("Reminder and alarm", "रिमाइंडर और अलार्म")
 
-    // Cycle feature for women (onboarding, setup, dashboard).
-    val cycleExclusive get() = s("Exclusive for women", "सिर्फ़ महिलाओं के लिए")
-    val cycleFeatureTitle get() = s("Your private cycle companion", "आपकी निजी चक्र साथी")
-    /** One line each, in the order of the icons in the feature card. */
-    val cycleFeatures: List<String> get() = if (lang == Lang.HI) listOf(
-        "कैलेंडर पर अपेक्षित तारीख़ें", "पहले से निजी रिमाइंडर", "आपके चक्र का सार", "निजी, आपके फ़ोन पर",
-    ) else listOf(
-        "Expected dates on your calendar", "A private reminder before", "Simple insights on your cycle", "Private, on your phone",
-    )
+    // Cycle tracking (setup and dashboard).
     fun cycleStepOf(n: String, total: String) = s("Step $n of $total", "चरण $n / $total")
     val cycleYesterday get() = s("Yesterday", "बीता कल")
     val cycleLastStartHint get() = s("Roughly is fine.", "मोटा अंदाज़ा भी ठीक है।")
@@ -424,9 +416,6 @@ class Strings(val lang: Lang) {
     val yearLegendEvents get() = s("Shaded: days with your events.", "रंगीन दिन: आपके इवेंट वाले दिन।")
     val yearLegendNoEvents get() = s("You have no events in this year.", "इस वर्ष आपका कोई इवेंट नहीं है।")
     val cycleEstimateNote get() = s("Dates are estimates, not medical advice.", "तिथियाँ अनुमान हैं, चिकित्सकीय सलाह नहीं।")
-    val cycleSetUpForMe get() = s("Set it up for me", "मेरे लिए सेट करें")
-    val notForMe get() = s("Not for me", "मेरे लिए नहीं")
-    val cycleLaterNote get() = s("You can turn it on later in Settings.", "आप इसे बाद में सेटिंग्स में चालू कर सकती हैं।")
     val cycleEarlier get() = s("Add past periods", "पिछले मासिक धर्म जोड़ें")
     val cycleEarlierNote get() = s("Optional. More dates, better estimates.", "ज़रूरी नहीं। ज़्यादा तारीख़ें, बेहतर अनुमान।")
     val cycleAddEarlier get() = s("Add another date", "एक और तारीख़ जोड़ें")
@@ -462,13 +451,8 @@ class Strings(val lang: Lang) {
     val turnOn get() = s("Turn on", "चालू करें")
     val addEventShort get() = s("Add event", "इवेंट जोड़ें")
     val profile get() = s("Profile", "प्रोफ़ाइल")
-    val aboutYou get() = s("A little about you", "अपने बारे में थोड़ा")
     val yourName get() = s("Your name", "आपका नाम")
     val yourNameHint get() = s("Used only to greet you", "सिर्फ़ आपको शुभकामना देने के लिए")
-    val gender get() = s("Gender", "लिंग")
-    val female get() = s("Female", "महिला")
-    val male get() = s("Male", "पुरुष")
-    val otherGender get() = s("Other", "अन्य")
     val profilePrivacy get() = s("Kept on this phone, and in your backup if you use one.", "इसी फ़ोन पर, और बैकअप करें तो उसमें भी।")
     val edit get() = s("Edit", "बदलें")
 
@@ -482,6 +466,11 @@ class Strings(val lang: Lang) {
     val backupPrivacy get() = s("Saved in a hidden app folder in your own Google Drive. We have no server and cannot see it.",
         "आपकी अपनी Google Drive के एक छिपे ऐप फ़ोल्डर में सहेजा जाता है। हमारा कोई सर्वर नहीं है और हम इसे नहीं देख सकते।")
     val signInGoogle get() = s("Sign in with Google", "Google से साइन इन करें")
+    val remindTitle get() = s("Keep your events safe", "अपने इवेंट सुरक्षित रखें")
+    val remindBody get() = s("Sign in to back up your events and reminders, and get them back on a new phone.",
+        "साइन इन करके इवेंट और रिमाइंडर का बैकअप लें, और नए फ़ोन पर वापस पाएँ।")
+    val remindNote get() = s("Optional. Saved in your own Google Drive.", "वैकल्पिक। आपकी अपनी Google Drive में सहेजा जाता है।")
+    val dontAskAgain get() = s("Don't ask again", "दोबारा न पूछें")
     val signInAgain get() = s("Sign in again", "फिर साइन इन करें")
     val signInNeeded get() = s("Automatic backup stopped. Sign in again to continue.", "स्वचालित बैकअप रुक गया है। जारी रखने के लिए फिर साइन इन करें।")
     val signOut get() = s("Sign out", "साइन आउट करें")

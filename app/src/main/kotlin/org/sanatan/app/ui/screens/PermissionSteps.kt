@@ -76,8 +76,6 @@ import org.sanatan.app.ui.theme.Sanatan
 fun NotificationStep(onNext: () -> Unit) {
     val ctx = LocalContext.current
     val str = LocalFormat.current.str
-    // The cycle example is never shown to men; they see a puja alarm instead.
-    val cycle = LocalSettings.current.cycleAllowed
     var denied by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) onNext() else denied = true
@@ -93,7 +91,7 @@ fun NotificationStep(onNext: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text(str.permBody, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
             Spacer(Modifier.height(24.dp))
-            PhoneExamples(cycle)
+            PhoneExamples()
             Spacer(Modifier.height(12.dp))
         }
         if (denied) {
@@ -113,14 +111,13 @@ fun NotificationStep(onNext: () -> Unit) {
 
 /** The top of a phone, fading out downwards, with one-line example notifications lying a little wider than it. */
 @Composable
-private fun PhoneExamples(cycle: Boolean) {
+private fun PhoneExamples() {
     val str = LocalFormat.current.str
     PhoneFrame(318.dp) {
         Column(Modifier.fillMaxWidth().padding(top = 52.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Example(Icons.Rounded.Cake, str.sampleBirthday, 0)
             Example(Icons.Rounded.TaskAlt, str.sampleTask, 1)
-            if (cycle) Example(Icons.Rounded.WaterDrop, str.samplePeriod, 2)
-            else Example(Icons.Rounded.Alarm, str.samplePuja, 2)
+            Example(Icons.Rounded.Alarm, str.samplePuja, 2)
             Example(Icons.Rounded.TempleHindu, str.sampleEkadashi, 3)
         }
     }

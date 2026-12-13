@@ -55,10 +55,6 @@ data class AppSettings(
     val eveningOn: Boolean = true,
     /** First name for the morning greeting; blank when not given. */
     val name: String = "",
-    /** Null when not given. Male hides the cycle feature everywhere. */
-    val gender: Gender? = null,
-    /** The Name / Language / Gender screen was shown (new installs in onboarding, older installs once after updating). */
-    val profileAsked: Boolean = false,
     /** Holiday settings: Sundays count unless turned off; Saturdays and other weekdays only when chosen. */
     val saturdays: SaturdayRule = SaturdayRule.OFF,
     val sundayHoliday: Boolean = true,
@@ -71,8 +67,6 @@ data class AppSettings(
     fun customHolidaysOn(d: LocalDate) = customHolidays.filter { it.occursOn(d) }
     /** A weekly day off, a government holiday or one of the user's own: shown in red on the calendars. */
     fun isHoliday(d: LocalDate) = holidayRules.isHoliday(d)
-    /** The cycle feature (setup, filter, dashboard, calendar days, reminders) is never shown to men. */
-    val cycleAllowed get() = gender != Gender.MALE
     fun notifies(t: NotifyType) = t !in notifyOff
     /** The on-the-day notification (good morning, today's days and Muhurat). */
     // Always on: the setting to turn it off was removed. "Allow notifications" (the phone's own switch) turns everything off.
@@ -88,8 +82,6 @@ data class CustomHoliday(val id: String, val name: String, val date: String, val
         return if (yearly) own.month == d.month && own.day == d.day else own == d
     }
 }
-
-enum class Gender { FEMALE, MALE, OTHER }
 
 /** Kinds of automatic notification, each of which can be turned off in Settings. */
 enum class NotifyType(val en: String, val hi: String) {
@@ -150,8 +142,8 @@ class SettingsStore(private val context: Context) {
         val eveningMin = intPreferencesKey("evening_min")
         val eveningOn = booleanPreferencesKey("evening_on")
         val name = stringPreferencesKey("name")
+        /** Saved by older versions, which asked for it; cleared at start and never read otherwise. */
         val gender = stringPreferencesKey("gender")
-        val profileAsked = booleanPreferencesKey("profile_asked")
         /** The on/off switch older installs saved; read only until [saturdays] is written. */
         val saturdayHoliday = booleanPreferencesKey("saturday_holiday")
         val saturdays = stringPreferencesKey("saturday_rule")
@@ -175,9 +167,6 @@ class SettingsStore(private val context: Context) {
         eveningMin = p[K.eveningMin] ?: (18 * 60),
         eveningOn = p[K.eveningOn] ?: true,
         name = p[K.name].orEmpty(),
-        gender = p[K.gender]?.let { runCatching { Gender.valueOf(it) }.getOrNull() },
-        // Anyone who finished onboarding before this screen existed is asked once.
-        profileAsked = p[K.profileAsked] ?: false,
         saturdays = p[K.saturdays]?.let { runCatching { SaturdayRule.valueOf(it) }.getOrNull() }
             ?: if (p[K.saturdayHoliday] == true) SaturdayRule.ALL else SaturdayRule.OFF,
         sundayHoliday = p[K.sundayHoliday] ?: true,
@@ -217,10 +206,16 @@ class SettingsStore(private val context: Context) {
     suspend fun setMorningMin(m: Int) = context.dataStore.edit { it[K.morningMin] = m }
     suspend fun setEveningMin(m: Int) = context.dataStore.edit { it[K.eveningMin] = m }
     suspend fun setEveningOn(v: Boolean) = context.dataStore.edit { it[K.eveningOn] = v }
-    suspend fun setProfile(name: String, gender: Gender?) = context.dataStore.edit {
-        it[K.name] = name.trim().take(40)
-        if (gender != null) it[K.gender] = gender.name else it.remove(K.gender)
-        it[K.profileAsked] = true
+    suspend fun setName(name: String) = context.dataStore.edit { it[K.name] = name.trim().take(40) }
+
+    /**
+     * Removes the gender older versions saved. True when it was Male, which hid cycle tracking: the caller
+     * turns tracking off once, so what that person sees does not change.
+     */
+    suspend fun forgetGender(): Boolean {
+        var male = false
+        context.dataStore.edit { male = it[K.gender] == "MALE"; it.remove(K.gender) }
+        return male
     }
     suspend fun setOnboarded() = context.dataStore.edit { it[K.onboarded] = true }
 

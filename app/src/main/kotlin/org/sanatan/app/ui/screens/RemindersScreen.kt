@@ -153,8 +153,7 @@ fun RemindersScreen(nav: NavController) {
     val list by a.reminders.reminders.collectAsStateWithLifecycle(initialValue = emptyList())
     val events by a.events.events.collectAsStateWithLifecycle<List<PersonalEvent>>(initialValue = emptyList())
     val cycleState by a.cycle.settings.collectAsStateWithLifecycle<CycleSettings?>(initialValue = null)
-    // Never shown to men (see AppSettings.cycleAllowed).
-    val cycle = cycleState?.takeIf { s.cycleAllowed }
+    val cycle = cycleState
     var filter by rememberSaveable { mutableIntStateOf(0) } // 0 all, 1 reminders, 2 alarms
     var editing by remember { mutableStateOf<Reminder?>(null) }
     var quickSheet by remember { mutableStateOf(false) }
@@ -404,6 +403,11 @@ fun RemindersScreen(nav: NavController) {
                 if (cy != null && cy.active && !cy.remind) {
                     Spacer(Modifier.height(12.dp))
                     Chip(f.str.cycleAlertName, false, { quickSheet = false; editingCycle = true }, rose = true)
+                }
+                // Cycle tracking is off until someone chooses it; this and Settings are where to turn it on.
+                if (cy != null && !cy.active) {
+                    Spacer(Modifier.height(12.dp))
+                    Chip(f.str.cycleTurnOn, false, { quickSheet = false; nav.go(CYCLE_SETUP_ROUTE) }, rose = true)
                 }
             }
             val canApply = qSel.isNotEmpty() && (qRem != QChoice.Keep || qAlm != QChoice.Keep)

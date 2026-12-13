@@ -146,7 +146,7 @@ fun CalendarScreen(nav: NavController) {
     val selEvents = remember(events, sel) { events.filter { it.occursOn(sel) } }
     // Expected period days (estimates, only when the user turned cycle tracking on). Never leaves the phone.
     val cycleState by a.cycle.settings.collectAsStateWithLifecycle(initialValue = null)
-    val cycle = cycleState?.takeIf { s.cycleAllowed }
+    val cycle = cycleState
     val selCycle = remember(cycle, sel) { cycle?.periods(sel, sel)?.firstOrNull() }
     // What the month grid highlights: the user's own choice, kept on the phone.
     val uiPrefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("ui_state", android.content.Context.MODE_PRIVATE)
@@ -568,7 +568,7 @@ private fun YearOverview(year: Int, today: LocalDate, currentYm: Int, onShift: (
     val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
     val cycleState by a.cycle.settings.collectAsStateWithLifecycle(initialValue = null)
     // Cycle is offered only when the feature is allowed and tracking is on.
-    val cycle = cycleState?.takeIf { s.cycleAllowed && it.active }
+    val cycle = cycleState?.takeIf { it.active }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("ui_state", android.content.Context.MODE_PRIVATE) }
     var saved by remember { mutableStateOf(runCatching { YearMark.valueOf(prefs.getString("year_mark", null)!!) }.getOrDefault(YearMark.HOLIDAYS)) }

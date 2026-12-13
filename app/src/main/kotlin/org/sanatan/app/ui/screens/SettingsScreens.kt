@@ -118,7 +118,7 @@ fun SettingsScreen(nav: NavController) {
         Column(Modifier.fillMaxSize().softTopEdge().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 14.dp).padding(bottom = 24.dp + org.sanatan.app.ui.LocalBarSpace.current)) {
             Text(f.str.settings, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
             Spacer(Modifier.height(12.dp))
-            // Name, gender, city, month system and the clock are set once, so they have a page of their own.
+            // Name, city, month system and the clock are set once, so they have a page of their own.
             Column(Modifier.riseIn(0)) {
                 SCard(onClick = { nav.go(Routes.PROFILE) }) {
                     LinkRow(Icons.Rounded.Face, f.str.profile, f.str.profileSummary)
@@ -148,10 +148,8 @@ fun SettingsScreen(nav: NavController) {
                 SCard(onClick = { nav.go(Routes.HOLIDAY_SETTINGS) }) {
                     LinkRow(Icons.Rounded.BeachAccess, f.str.holidaySettings)
                 }
-                if (s.cycleAllowed) {
-                    Spacer(Modifier.height(12.dp))
-                    CycleSettingsCard(nav)
-                }
+                Spacer(Modifier.height(12.dp))
+                CycleSettingsCard(nav)
                 Spacer(Modifier.height(12.dp))
                 SCard(onClick = { nav.go(Routes.PERMISSIONS) }) {
                     LinkRow(Icons.Rounded.GppGood, f.str.permissions, f.str.permissionsSummary)
@@ -250,7 +248,7 @@ fun PermissionsScreen(nav: NavController) {
     }
 }
 
-/** Settings > Profile: name, gender, city, month system and 24-hour time. */
+/** Settings > Profile: name, city, month system and 24-hour time. */
 @Composable
 fun ProfileScreen(nav: NavController) {
     val a = app()
@@ -287,11 +285,10 @@ fun ProfileScreen(nav: NavController) {
     }
 }
 
-/** Settings > Profile: the name used in the morning greeting, and gender (Male hides the cycle feature). */
+/** Settings > Profile: the name used in the morning greeting. */
 @Composable
 fun ProfileCard() {
     val a = app()
-    val ctx = LocalContext.current
     val s = LocalSettings.current
     val f = LocalFormat.current
     val scope = rememberCoroutineScope()
@@ -306,10 +303,6 @@ fun ProfileCard() {
             }
             Text(f.str.edit, style = MaterialTheme.typography.labelLarge, color = Sanatan.Blue700)
         }
-        Spacer(Modifier.height(10.dp))
-        Text(f.str.gender, style = MaterialTheme.typography.labelMedium, color = Sanatan.Muted)
-        Spacer(Modifier.height(6.dp))
-        GenderChips(s.gender) { g -> scope.launch { setGender(a, ctx, s.name, g) } }
     }
     if (editingName) {
         var text by remember { mutableStateOf(s.name) }
@@ -322,32 +315,11 @@ fun ProfileCard() {
             },
             confirmButton = { androidx.compose.material3.TextButton(onClick = {
                 editingName = false
-                scope.launch { a.settings.setProfile(text, s.gender) }
+                scope.launch { a.settings.setName(text) }
             }) { Text(f.str.save) } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { editingName = false }) { Text(f.str.cancel) } },
             containerColor = Sanatan.Card,
         )
-    }
-}
-
-/** Female / Male / Other; tapping the chosen one again clears it. */
-@Composable
-fun GenderChips(value: org.sanatan.app.data.Gender?, onChange: (org.sanatan.app.data.Gender?) -> Unit) {
-    val f = LocalFormat.current
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((g, label) in listOf(org.sanatan.app.data.Gender.FEMALE to f.str.female, org.sanatan.app.data.Gender.MALE to f.str.male,
-            org.sanatan.app.data.Gender.OTHER to f.str.otherGender)) {
-            Chip(label, value == g, { onChange(if (value == g) null else g) })
-        }
-    }
-}
-
-/** Saves the profile; choosing Male turns the cycle feature off (dates kept) so its reminders stop too. */
-suspend fun setGender(a: org.sanatan.app.SanatanApp, ctx: Context, name: String, g: org.sanatan.app.data.Gender?) {
-    a.settings.setProfile(name, g)
-    if (g == org.sanatan.app.data.Gender.MALE && a.cycle.current().enabled) {
-        a.cycle.turnOff(deleteData = false)
-        org.sanatan.app.notify.CycleReminder.reschedule(ctx)
     }
 }
 

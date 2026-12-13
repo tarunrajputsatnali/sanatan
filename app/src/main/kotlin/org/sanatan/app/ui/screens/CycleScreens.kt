@@ -675,43 +675,6 @@ internal fun CycleRow(r: CycleRange, today: LocalDate, first: Boolean) {
     }
 }
 
-/** Cycle tracking introduced in onboarding: a short banner and four one-line points, small enough to fit one screen. */
-@Composable
-fun CycleFeatureCard() {
-    val str = LocalFormat.current.str
-    val hero = RoundedCornerShape(24.dp)
-    val icons = listOf(Icons.Rounded.CalendarMonth, Icons.Rounded.NotificationsNone, Icons.Rounded.Insights, Icons.Rounded.Lock)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(
-            Modifier.fillMaxWidth().clip(hero)
-                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(CycleColors.HeroTop, CycleColors.HeroBottom)))
-                .border(1.dp, Color.White.copy(alpha = 0.22f), hero).padding(18.dp).riseIn(0),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            androidx.compose.foundation.layout.Box(
-                Modifier.size(56.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
-                    .border(1.dp, Color(0xFFE8CF9C).copy(alpha = 0.6f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Female, null, tint = Color(0xFFF3E3C0), modifier = Modifier.size(30.dp)) }
-            Spacer(Modifier.height(10.dp))
-            Text(str.cycleExclusive, style = MaterialTheme.typography.labelLarge, color = Color(0xFFF3E3C0))
-            Spacer(Modifier.height(4.dp))
-            Text(str.cycleFeatureTitle, style = MaterialTheme.typography.titleLarge, color = Color.White, textAlign = TextAlign.Center)
-        }
-        val shape = RoundedCornerShape(20.dp)
-        Column(Modifier.fillMaxWidth().riseIn(1).clip(shape).glass(shape).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            str.cycleFeatures.forEachIndexed { i, line ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(icons[i], null, tint = CycleColors.Rose, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(14.dp))
-                    Text(line, style = MaterialTheme.typography.titleSmall, color = Sanatan.Text, modifier = Modifier.weight(1f))
-                }
-            }
-        }
-        Text(str.cycleEstimateNote, style = MaterialTheme.typography.labelSmall, color = Sanatan.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-    }
-}
-
 @Composable
 private fun CycleDashboard(s: CycleSettings, today: LocalDate) {
     val f = LocalFormat.current

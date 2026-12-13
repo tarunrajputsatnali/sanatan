@@ -98,7 +98,6 @@ class CutOffTextTest {
     private fun skipFirstLaunch() {
         repeat(20) {
             if (homeShown()) return
-            click("Male", "पुरुष") // the first page needs a gender before it lets you continue
             if (!click("Skip", "छोड़ें", "Not now", "अभी नहीं", "Continue", "आगे बढ़ें")) {
                 app.onRoot().performTouchInput { swipeUp() }; settle()
             }

@@ -23,6 +23,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material3.AlertDialog
+import org.sanatan.app.ui.go
+import org.sanatan.app.ui.Routes
+import kotlinx.coroutines.delay
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -87,6 +95,8 @@ fun BackupScreen(nav: NavController) {
     val str = f.str
     val scope = rememberCoroutineScope()
     val state by a.backup.state.collectAsState(BackupState())
+    // The cycle choice is offered only to someone who uses cycle tracking.
+    val cycle by a.cycle.settings.collectAsState(null)
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var ask by remember { mutableStateOf<Ask?>(null) }
@@ -176,7 +186,7 @@ fun BackupScreen(nav: NavController) {
                     Text(str.backupPrivacy, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
                 }
                 if (state.email != null) {
-                    if (s.cycleAllowed) {
+                    if (state.includeCycle || cycle?.lastStart != null) {
                         Spacer(Modifier.height(12.dp))
                         SCard {
                             fun toggle(on: Boolean) {
@@ -281,4 +291,70 @@ private fun PasswordBox(label: String, value: String, onChange: (String) -> Unit
         value, onChange, label = { Text(label) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
     )
+}
+
+/**
+ * A gentle suggestion to sign in, at most once in seven days and never blocking: it can be swiped away,
+ * put off, or turned off for good. See [org.sanatan.app.data.backup.BackupManager.takeSignInReminder].
+ */
+@Composable
+fun SignInReminder(nav: NavController) {
+    val a = app()
+    val ctx = LocalContext.current
+    val str = LocalFormat.current.str
+    val scope = rememberCoroutineScope()
+    var show by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val resumed = org.sanatan.app.ui.rememberResumeTick()
+    LaunchedEffect(resumed) {
+        delay(1500) // let the screen settle first
+        if (a.backup.takeSignInReminder()) show = true
+    }
+    if (!show) return
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    fun close(then: () -> Unit = {}) { scope.launch { sheet.hide() }.invokeOnCompletion { show = false; then() } }
+    ModalBottomSheet(onDismissRequest = { show = false }, sheetState = sheet, containerColor = Sanatan.GlassSheet) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            IconBadge(Icons.Rounded.CloudUpload, size = 72.dp)
+            Spacer(Modifier.height(14.dp))
+            Text(str.remindTitle, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(6.dp))
+            Text(str.remindBody, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(18.dp))
+            error?.let {
+                Text(it, style = MaterialTheme.typography.titleSmall, color = Sanatan.Sunday, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(10.dp))
+            }
+            PrimaryButton(str.signInGoogle, modifier = Modifier.fillMaxWidth(), enabled = !busy, onClick = {
+                val activity = ctx.activity() ?: return@PrimaryButton
+                busy = true
+                error = null
+                scope.launch {
+                    try {
+                        a.backup.signIn(activity)
+                        close { nav.go(Routes.BACKUP) } // shows the backup, or asks what to do with an existing one
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: BackupError) {
+                        error = str.backupError(e.kind)
+                    } catch (e: Exception) {
+                        android.util.Log.w("SanatanBackup", "sign in", e)
+                        error = str.backupError(BackupError.Kind.FAILED)
+                    } finally {
+                        busy = false
+                    }
+                }
+            })
+            Spacer(Modifier.height(4.dp))
+            TextButton(onClick = { close() }) { Text(str.notNow, style = MaterialTheme.typography.labelLarge) }
+            Text(str.remindNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, textAlign = TextAlign.Center)
+            TextButton(onClick = { scope.launch { a.backup.neverRemindSignIn() }; close() }) {
+                Text(str.dontAskAgain, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+            }
+        }
+    }
 }

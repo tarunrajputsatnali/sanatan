@@ -130,7 +130,7 @@ fun FestivalsScreen(nav: NavController) {
     val reminderIds = reminders.map { it.targetId }.toSet()
     val events by a.events.events.collectAsStateWithLifecycle(initialValue = emptyList())
     val cycleActive = a.cycle.settings.collectAsStateWithLifecycle(initialValue = null).value?.active == true
-    val cycleOn = s.cycleAllowed && cycleActive
+    val cycleOn = cycleActive
     Page(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize().imePadding()) {
             Text(f.str.occasions, style = MaterialTheme.typography.titleLarge, color = Sanatan.Blue700, fontWeight = FontWeight.Bold,

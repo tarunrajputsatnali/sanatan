@@ -52,8 +52,8 @@ import org.sanatan.app.ui.theme.Sanatan
 import org.sanatan.core.i18n.Lang
 
 /**
- * First launch: one screen for Name, Language and Gender, then city, notifications and (never for men) the
- * cycle feature. Everything but the language can be skipped.
+ * First launch: one screen for Name and Language, then city and notifications. Everything but the language
+ * can be skipped. Cycle tracking is not offered here: it is turned on from Settings or Alerts.
  */
 @Composable
 fun OnboardingScreen() {
@@ -65,14 +65,12 @@ fun OnboardingScreen() {
     var step by rememberSaveable { mutableIntStateOf(0) }
     fun finish() = scope.launch { a.settings.setOnboarded() }
     // System back goes to the previous step instead of leaving the app half set up.
-    androidx.activity.compose.BackHandler(enabled = step > 0) { step = when (step) { 4 -> 3; 3 -> 5; 5 -> 2; else -> step - 1 } }
-    // Men never see the cycle feature: onboarding ends after notifications.
-    fun afterNotifications() { if (s.cycleAllowed) step = 3 else finish() }
+    androidx.activity.compose.BackHandler(enabled = step > 0) { step = if (step == 5) 2 else step - 1 }
 
     val reduced = org.sanatan.app.ui.LocalReducedMotion.current
     Page(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
         Column(Modifier.fillMaxSize()) {
-        // Three short steps: profile, city, alerts. The cycle pages after that are a separate, optional extra.
+        // Three short steps: profile, city, alerts.
         StepDots(current = minOf(step, 2), total = 3)
         Box(Modifier.weight(1f)) {
         // Steps slide forward and back like pages, with a short fade.
@@ -91,7 +89,7 @@ fun OnboardingScreen() {
             label = "onboarding",
         ) { st ->
         when (st) {
-            0 -> ProfileForm(f.str.continueLabel, showWelcome = true) { step = 1 }
+            0 -> ProfileForm(f.str.continueLabel) { step = 1 }
             1 -> Column(Modifier.fillMaxSize()) {
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
                     Text(f.str.chooseCity, style = MaterialTheme.typography.headlineSmall)
@@ -103,31 +101,7 @@ fun OnboardingScreen() {
                 }
             }
             2 -> NotificationStep(onNext = { step = 5 })
-            5 -> AlarmReadyStep(onNext = { afterNotifications() })
-            // Presented as a special feature for women, never as a question to everyone; "Not for me" skips it.
-            // The buttons stay at the bottom; the text above scrolls only if very large text needs it.
-            3 -> Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 12.dp), verticalArrangement = Arrangement.Center) {
-                    CycleFeatureCard()
-                }
-                Spacer(Modifier.height(10.dp))
-                PrimaryButton(f.str.cycleSetUpForMe, onClick = { step = 4 }, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = { finish() }) { Text(f.str.notForMe) }
-                Text(f.str.cycleLaterNote, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(16.dp))
-            }
-            else -> Column(Modifier.fillMaxSize()) {
-                Text(f.str.cycleTitle, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp))
-                CycleSetupForm(org.sanatan.app.data.CycleSettings(), f.str.continueLabel, onSave = { c, earlier ->
-                    fun store(cs: org.sanatan.app.data.CycleSettings) = scope.launch {
-                        a.cycle.saveWithLogs(cs, earlier)
-                        org.sanatan.app.notify.CycleReminder.reschedule(ctx)
-                        a.settings.setOnboarded()
-                    }
-                    // The reminder stays on only if notifications are allowed.
-                    if (c.remind) AlertGate.ensure(ctx, onDeclined = { store(c.copy(remind = false)) }) { store(c) } else store(c)
-                }, onSkip = { finish() })
-            }
+            else -> AlarmReadyStep(onNext = { finish() })
         }
         }
         }
@@ -150,19 +124,14 @@ private fun StepDots(current: Int, total: Int) {
 
 @Suppress("unused") private val unusedWidth = Modifier.fillMaxWidth()
 
-/**
- * The single first screen: Name, Language and Gender. Also shown once to people who set the app up before it
- * existed. [onDone] runs after the answers are saved.
- */
+/** The first screen: Name and Language. [onDone] runs after the name is saved. */
 @Composable
-fun ProfileForm(button: String, showWelcome: Boolean, onDone: () -> Unit) {
+fun ProfileForm(button: String, onDone: () -> Unit) {
     val a = app()
-    val ctx = LocalContext.current
     val s = LocalSettings.current
     val f = LocalFormat.current
     val scope = rememberCoroutineScope()
     var name by rememberSaveable { mutableStateOf(s.name) }
-    var gender by rememberSaveable { mutableStateOf(s.gender) }
     var saving by androidx.compose.runtime.remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -174,11 +143,9 @@ fun ProfileForm(button: String, showWelcome: Boolean, onDone: () -> Unit) {
                 modifier = Modifier.requiredSize(120.dp))
         }
         Spacer(Modifier.height(16.dp))
-        Text(if (showWelcome) f.str.welcome else f.str.aboutYou, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        if (showWelcome) {
-            Spacer(Modifier.height(6.dp))
-            Text(f.str.tagline, style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue700, textAlign = TextAlign.Center)
-        }
+        Text(f.str.welcome, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        Text(f.str.tagline, style = MaterialTheme.typography.titleMedium, color = Sanatan.Blue700, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
         Column(Modifier.fillMaxWidth()) {
             Text(f.str.yourName, style = MaterialTheme.typography.titleSmall)
@@ -199,10 +166,6 @@ fun ProfileForm(button: String, showWelcome: Boolean, onDone: () -> Unit) {
                 Chip("English", s.lang == Lang.EN, { scope.launch { a.settings.setLang(Lang.EN) } })
                 Chip("हिन्दी", s.lang == Lang.HI, { scope.launch { a.settings.setLang(Lang.HI) } })
             }
-            Spacer(Modifier.height(18.dp))
-            Text(f.str.gender, style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.height(8.dp))
-            GenderChips(gender) { gender = it }
             Spacer(Modifier.height(10.dp))
             Text(f.str.profilePrivacy, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
         }
@@ -210,7 +173,7 @@ fun ProfileForm(button: String, showWelcome: Boolean, onDone: () -> Unit) {
         PrimaryButton(button, onClick = {
             if (!saving) {
                 saving = true
-                scope.launch { setGender(a, ctx, name, gender); saving = false; onDone() }
+                scope.launch { a.settings.setName(name); saving = false; onDone() }
             }
         }, modifier = Modifier.fillMaxWidth())
     }

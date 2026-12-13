@@ -46,6 +46,9 @@ data class BackupState(
 
 private val Context.backupStore by preferencesDataStore(name = "backup")
 
+/** The weekly "sign in" suggestion. Kept apart from [backupStore], which signing out empties. */
+private val Context.reminderPrefs by preferencesDataStore(name = "signin_reminder")
+
 /**
  * Optional backup of the user's own data to their Google Drive. Nothing is sent until the user signs in,
  * and nothing is overwritten in Drive that this phone has not either written or been told to replace.
@@ -82,6 +85,31 @@ class BackupManager(private val context: Context, var cloud: BackupCloud = Googl
     }
 
     suspend fun current() = state.first()
+
+    private val lastAskedKey = longPreferencesKey("last_asked")
+    private val neverKey = booleanPreferencesKey("never")
+
+    /**
+     * True when it is time to suggest signing in: signed out, sign-in set up in this build, and seven days
+     * since the app was first seen or since it last asked. Saying true counts as having asked.
+     */
+    suspend fun takeSignInReminder(now: Long = System.currentTimeMillis()): Boolean {
+        if (!cloud.configured || current().email != null) return false
+        var due = false
+        context.reminderPrefs.edit { p ->
+            if (p[neverKey] == true) return@edit
+            val last = p[lastAskedKey]
+            // The first time (and after the clock was set back) only the seven days start.
+            due = last != null && last <= now && now - last >= REMIND_EVERY
+            if (due || last == null || last > now) p[lastAskedKey] = now
+        }
+        return due
+    }
+
+    suspend fun neverRemindSignIn() { context.reminderPrefs.edit { it[neverKey] = true } }
+
+    /** For tests: as if the app had never asked. */
+    suspend fun forgetSignInReminder() { context.reminderPrefs.edit { it.clear() } }
 
     /** Emits whenever anything that goes into a backup changes. */
     fun changes(): Flow<Unit> = combine((stores.values + app.cycle.raw).map { it.data }) { }
@@ -250,8 +278,9 @@ class BackupManager(private val context: Context, var cloud: BackupCloud = Googl
     }
 
     private companion object {
-        val PHONE_ONLY = setOf("last_fired", "last_edited")
+        val PHONE_ONLY = setOf("last_fired", "last_edited", "gender")
         const val SOON = "backup-soon"
+        const val REMIND_EVERY = 7L * 24 * 60 * 60 * 1000
         const val DAILY = "backup-daily"
     }
 }

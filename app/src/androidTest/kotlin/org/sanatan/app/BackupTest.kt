@@ -186,6 +186,39 @@ class BackupTest {
         clearEvents()
     }
 
+    @Test fun signInIsSuggestedOnceInSevenDays() = runBlocking {
+        backup.forgetSignInReminder()
+        val day = 24L * 60 * 60 * 1000
+        val start = 1_000_000_000_000L
+        assertFalse(backup.takeSignInReminder(start)) // never on the first launch
+        assertFalse(backup.takeSignInReminder(start + 6 * day))
+        assertTrue(backup.takeSignInReminder(start + 7 * day))
+        assertFalse(backup.takeSignInReminder(start + 7 * day + 1))
+        assertTrue(backup.takeSignInReminder(start + 14 * day))
+        assertFalse(backup.takeSignInReminder(start)) // clock set back: start counting again
+        assertTrue(backup.takeSignInReminder(start + 8 * day))
+        backup.signIn(ui.activity)
+        assertFalse(backup.takeSignInReminder(start + 100 * day)) // signed in
+        backup.signOut()
+        backup.neverRemindSignIn()
+        assertFalse(backup.takeSignInReminder(start + 200 * day))
+        backup.forgetSignInReminder()
+    }
+
+    /** The pop-up itself, a week after the app was first seen. */
+    @Test fun theSignInPopUp() {
+        runBlocking { backup.forgetSignInReminder(); backup.takeSignInReminder(System.currentTimeMillis() - 8L * 24 * 60 * 60 * 1000) }
+        runBlocking { app.settings.setOnboarded() }
+        ui.activityRule.scenario.recreate()
+        ui.waitUntil(20_000) { ui.onAllNodes(hasText("Keep your events safe")).fetchSemanticsNodes().isNotEmpty() }
+        Thread.sleep(1500)
+        val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        File(context.getExternalFilesDir(null), "backup-popup.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        ui.onNode(hasClickAction() and hasText("Not now")).performClick()
+        ui.waitUntil(5_000) { ui.onAllNodes(hasText("Keep your events safe")).fetchSemanticsNodes().isEmpty() }
+        runBlocking { backup.forgetSignInReminder() }
+    }
+
     @Test fun driveRequestsStayInTheAppFolder() = runBlocking {
         val sent = mutableListOf<String>()
         var reply = HttpReply(200, "{\"files\":[]}")
@@ -225,13 +258,13 @@ class BackupTest {
         }
         val english = runBlocking { app.settings.settings.first().lang } == org.sanatan.core.i18n.Lang.EN
         assumeTrue(english)
-        runBlocking { app.settings.setProfile("", org.sanatan.app.data.Gender.FEMALE) }
+        runBlocking { app.cycle.save(CycleSettings(enabled = true, lastStart = kotlinx.datetime.LocalDate.parse("2026-12-01"))) }
         settle(3000)
         fun shown(label: String) = ui.onAllNodes(hasClickAction() and hasText(label, substring = true)).fetchSemanticsNodes().isNotEmpty()
         // A fresh copy still shows the first-launch pages.
         repeat(20) {
             if (shown("Settings")) return@repeat
-            val next = listOf("Female", "Skip", "Not now", "Continue").filter(::shown)
+            val next = listOf("Skip", "Not now", "Continue").filter(::shown)
             if (next.isEmpty()) { ui.onRoot().performTouchInput { swipeUp() }; settle() } else next.forEach { if (shown(it)) click(it) }
         }
         click("Settings"); click("Backup")
