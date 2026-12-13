@@ -30,6 +30,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -46,7 +52,6 @@ import androidx.compose.runtime.getValue
 import kotlinx.coroutines.launch
 import kotlinx.datetime.toLocalDateTime
 import org.sanatan.app.ui.components.Page
-import org.sanatan.app.ui.components.SCard
 import org.sanatan.app.ui.components.loopClock
 import org.sanatan.app.ui.components.PrimaryButton
 import org.sanatan.app.ui.theme.Sanatan
@@ -74,45 +79,59 @@ class AlarmActivity : ComponentActivity() {
         setContent {
             SanatanTheme {
                 Page(Modifier.safeDrawingPadding()) {
-                    Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(time, style = MaterialTheme.typography.displayMedium, color = Sanatan.Blue700, fontWeight = FontWeight.Bold)
-                        Text(date, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted)
-                        Spacer(Modifier.height(24.dp))
-                        RingingBell()
-                        Spacer(Modifier.height(24.dp))
-                        SCard(padding = 20.dp) {
-                            Text(if (hi) "अलार्म" else "ALARM", style = MaterialTheme.typography.labelMedium, color = Sanatan.Holiday,
-                                fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(6.dp))
-                            Text(title, style = MaterialTheme.typography.headlineSmall, color = Sanatan.Text, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(4.dp))
-                            Text(whenLine, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted)
-                            if (notes.isNotEmpty()) {
-                                Spacer(Modifier.height(14.dp))
-                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Sanatan.Blue50).padding(14.dp)) {
-                                    Text(if (hi) "नोट्स" else "Notes", style = MaterialTheme.typography.labelMedium, color = Sanatan.Blue700,
-                                        fontWeight = FontWeight.Bold)
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val room = maxHeight
+                        // Sits in the middle of the screen; scrolls only when long notes or large text need it.
+                        Column(
+                            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = room)
+                                .padding(horizontal = 20.dp, vertical = 32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            val shape = RoundedCornerShape(32.dp)
+                            Column(Modifier.fillMaxWidth().shadow(14.dp, shape).clip(shape).background(Sanatan.Card),
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                Column(Modifier.fillMaxWidth().background(Sanatan.hero).padding(top = 8.dp, bottom = 22.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally) {
+                                    RingingBell()
+                                    Text(time, style = MaterialTheme.typography.displayMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text(date, style = MaterialTheme.typography.bodyLarge, color = Sanatan.OnHeroSoft, textAlign = TextAlign.Center)
+                                }
+                                Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(if (hi) "अलार्म" else "Alarm", style = MaterialTheme.typography.labelMedium, color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Sanatan.hero).padding(horizontal = 12.dp, vertical = 3.dp))
+                                    Spacer(Modifier.height(12.dp))
+                                    Text(title, style = MaterialTheme.typography.headlineMedium, color = Sanatan.Text,
+                                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                     Spacer(Modifier.height(4.dp))
-                                    Text(notes, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Text)
+                                    Text(whenLine, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Muted, textAlign = TextAlign.Center)
+                                    if (notes.isNotEmpty()) {
+                                        Spacer(Modifier.height(16.dp))
+                                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Sanatan.Blue50).padding(16.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(if (hi) "नोट्स" else "Notes", style = MaterialTheme.typography.labelMedium,
+                                                color = Sanatan.Blue700, fontWeight = FontWeight.Bold)
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(notes, style = MaterialTheme.typography.bodyLarge, color = Sanatan.Text, textAlign = TextAlign.Center)
+                                        }
+                                    }
                                 }
                             }
+                            Spacer(Modifier.height(28.dp))
+                            // An alarm with nothing to tick off (no [key]) is simply stopped by the same button.
+                            PrimaryButton(if (hi) "पूरा हुआ" else "Mark complete", icon = Icons.Rounded.CheckCircle,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                                onClick = {
+                                    if (key != null) AlarmActionReceiver.complete(this@AlarmActivity, id, key)
+                                    else AlarmActionReceiver.dismiss(this@AlarmActivity, id)
+                                    finish()
+                                })
+                            Spacer(Modifier.height(12.dp))
+                            PrimaryButton(if (hi) "10 मिनट बाद" else "Snooze 10 min", icon = Icons.Rounded.Snooze, light = true, onHero = false,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                                onClick = { AlarmActionReceiver.snooze(this@AlarmActivity, id, title, body, key, route); finish() })
                         }
-                        Spacer(Modifier.height(24.dp))
-                        // An alarm with nothing to tick off (no [key]) is simply stopped by the same button.
-                        PrimaryButton(if (hi) "पूरा हुआ" else "Mark complete", icon = Icons.Rounded.CheckCircle,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                            onClick = {
-                                if (key != null) AlarmActionReceiver.complete(this@AlarmActivity, id, key)
-                                else AlarmActionReceiver.dismiss(this@AlarmActivity, id)
-                                finish()
-                            })
-                        Spacer(Modifier.height(12.dp))
-                        PrimaryButton(if (hi) "10 मिनट बाद" else "Snooze 10 min", icon = Icons.Rounded.Snooze, light = true, onHero = false,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                            onClick = { AlarmActionReceiver.snooze(this@AlarmActivity, id, title, body, key, route); finish() })
                     }
                 }
             }
@@ -127,22 +146,33 @@ class AlarmActivity : ComponentActivity() {
     }
 }
 
-/** An alarm clock that swings like it is ringing, inside rings that spread out. Still when animations are off. */
+/**
+ * A ringing clock in front of a slowly turning sunrise (Uday), with rings spreading out from it.
+ * Still when animations are off.
+ */
 @Composable
 private fun RingingBell() {
     val moving = android.animation.ValueAnimator.areAnimatorsEnabled()
-    val clock by loopClock(1400)
-    val t = if (moving) clock else 0f
-    Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+    val beat by loopClock(1400)
+    val turn by loopClock(24_000)
+    val t = if (moving) beat else 0f
+    Box(Modifier.size(190.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = if (moving) turn * 360f else 0f }) {
+            val r = size.minDimension / 2f
+            for (i in 0 until 16) rotate(i * 22.5f) {
+                drawLine(Color(0xFFFFD873).copy(alpha = if (i % 2 == 0) 0.85f else 0.45f), Offset(center.x, center.y - r * 0.66f),
+                    Offset(center.x, center.y - r * if (i % 2 == 0) 0.88f else 0.80f), strokeWidth = r * 0.045f, cap = StrokeCap.Round)
+            }
+        }
         for (k in 0..1) {
             val p = (t + k * 0.5f) % 1f
-            Box(Modifier.size(96.dp).graphicsLayer { scaleX = 1f + p * 0.55f; scaleY = 1f + p * 0.55f; alpha = (1f - p) * 0.35f }
-                .clip(CircleShape).background(Sanatan.Blue600))
+            Box(Modifier.size(100.dp).graphicsLayer { scaleX = 1f + p * 0.75f; scaleY = 1f + p * 0.75f; alpha = (1f - p) * 0.3f }
+                .clip(CircleShape).background(Color.White))
         }
-        Box(Modifier.size(96.dp).clip(CircleShape).background(Sanatan.hero), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(100.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
             // Shakes for the first part of each beat, then rests.
             val swing = if (t < 0.5f) kotlin.math.sin(t * 2f * 6f * Math.PI.toFloat()) * 14f * (1f - t * 2f) else 0f
-            Icon(Icons.Rounded.Alarm, null, tint = Color.White, modifier = Modifier.size(52.dp).graphicsLayer { rotationZ = swing })
+            Icon(Icons.Rounded.Alarm, null, tint = Color(0xFF1D4ED8), modifier = Modifier.size(56.dp).graphicsLayer { rotationZ = swing })
         }
     }
 }
