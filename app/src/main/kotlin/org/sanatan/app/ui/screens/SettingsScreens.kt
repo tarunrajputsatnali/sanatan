@@ -73,7 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.sanatan.app.APP_DOWNLOAD_URL
+import org.sanatan.app.PLAY_STORE_URL
 import org.sanatan.app.notify.ReminderScheduler
 import org.sanatan.app.ui.LocalFormat
 import org.sanatan.app.ui.LocalSettings
@@ -185,11 +185,21 @@ fun SettingsScreen(nav: NavController) {
                 Text(f.str.aboutShareLine, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))
                 PrimaryButton(f.str.shareApp, icon = Icons.Rounded.Share, modifier = Modifier.fillMaxWidth(), onClick = {
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, f.str.shareAppMessage + APP_DOWNLOAD_URL)
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, f.str.shareAppMessage + PLAY_STORE_URL)
                     ctx.startActivity(Intent.createChooser(send, f.str.shareApp))
                 })
                 Spacer(Modifier.height(10.dp))
                 Text(f.str.cityData, style = MaterialTheme.typography.bodySmall, color = Sanatan.Muted)
+                // Play requires the policy to be readable inside the app too.
+                var policy by remember { mutableStateOf(false) }
+                androidx.compose.material3.TextButton(onClick = { policy = true }) { Text(f.str.privacyPolicy, color = Sanatan.Blue700) }
+                if (policy) androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { policy = false },
+                    title = { Text(f.str.privacyPolicy) },
+                    text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(f.str.privacyText, style = MaterialTheme.typography.bodyMedium) } },
+                    confirmButton = { androidx.compose.material3.TextButton(onClick = { policy = false }) { Text(f.str.close) } },
+                    containerColor = Sanatan.Card,
+                )
             }
             Spacer(Modifier.height(12.dp))
             SCard(onClick = { openStoreListing(ctx) }) {

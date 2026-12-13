@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -25,46 +25,10 @@ jobs:
       - name: Panchang engine tests (checked against Swiss Ephemeris and Drik Panchang dates)
         run: ./gradlew :core:jvmTest --stacktrace
 
-      # The permanent release key comes from repository secrets (see READ-ME-KEEP-SAFE.txt on lu's PC).
-      # Without the secrets (e.g. pull requests from forks) the release build falls back to the debug key.
-      - name: Set up release key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.SANATAN_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "SANATAN_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-            echo "Release key found."
-          else
-            echo "::warning::No release key secret: release build is signed with the debug key (do not upload to Play)."
-          fi
-
-      - name: Build APKs and app bundle
-        env:
-          SANATAN_KEYSTORE_PASSWORD: ${{ secrets.SANATAN_KEYSTORE_PASSWORD }}
-          SANATAN_KEY_ALIAS: ${{ secrets.SANATAN_KEY_ALIAS }}
-          SANATAN_KEY_PASSWORD: ${{ secrets.SANATAN_KEY_PASSWORD }}
-          SANATAN_GOOGLE_WEB_CLIENT_ID: ${{ vars.SANATAN_GOOGLE_WEB_CLIENT_ID }}
-        run: ./gradlew :app:assembleDebug :app:assembleRelease :app:bundleRelease --stacktrace
-
-      - name: Remove release key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/release.jks"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sanatan-apk
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-
-      # The .aab is what gets uploaded to the Play Console.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sanatan-aab-${{ github.run_number }}
-          path: app/build/outputs/bundle/release/*.aab
-          if-no-files-found: error
+      # A check that both builds compile. No signing key is used and no APK or bundle is uploaded:
+      # the app is offered through Google Play only.
+      - name: Build
+        run: ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -72,21 +36,3 @@ jobs:
           name: test-reports
           path: core/build/reports/tests/
           if-no-files-found: ignore
-
-      # Public download (approved by lu 2026-12-08): the latest app-v1 APK as a pre-release.
-      - name: Publish latest APK
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/app-v1'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p dist
-          cp app/build/outputs/apk/release/*.apk dist/sanatan.apk
-          TAG=app-v1-latest
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/sanatan.apk --clobber
-            gh release edit "$TAG" --notes "Latest test build from app-v1, commit ${GITHUB_SHA}. Download sanatan.apk on your phone and open it to install."
-          else
-            gh release create "$TAG" dist/sanatan.apk --prerelease --target "$GITHUB_SHA" \
-              --title "Sanatan test build (app-v1, latest)" \
-              --notes "Latest test build from app-v1, commit ${GITHUB_SHA}. Download sanatan.apk on your phone and open it to install."
-          fi

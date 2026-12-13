@@ -30,7 +30,6 @@ class SanatanApp : Application() {
         events = EventStore(this)
         alerts = org.sanatan.app.data.AlertLog(this)
         cycle = org.sanatan.app.data.CycleStore(this)
-        org.sanatan.app.data.VersionGate.init(this)
         cities = CityRepository(this)
         backup = org.sanatan.app.data.backup.BackupManager(this)
         ReminderScheduler.ensureChannel(this)

@@ -132,9 +132,6 @@ class Strings(val lang: Lang) {
         "I use Calendar Chrono, a free Hindu calendar and Panchang app with no ads. A little more meaning in every day. Get it here: ",
         "मैं Calendar Chrono इस्तेमाल करता/करती हूँ। यह बिना विज्ञापन वाला निःशुल्क हिंदू कैलेंडर और पंचांग ऐप है। हर दिन में थोड़ा और अर्थ। यहाँ से पाएँ: ",
     )
-    val updateTitle get() = s("Please update to continue", "जारी रखने के लिए कृपया अपडेट करें")
-    val updateBody get() = s("This version of Calendar Chrono is no longer supported. Please install the latest version to keep using the app.", "Calendar Chrono का यह संस्करण अब समर्थित नहीं है। ऐप का उपयोग जारी रखने के लिए कृपया नवीनतम संस्करण इंस्टॉल करें।")
-    val updateButton get() = s("Update", "अपडेट करें")
     // Personal events
     val addEvent get() = s("+ Add event", "+ इवेंट जोड़ें")
     val editEvent get() = s("Edit event", "इवेंट बदलें")
@@ -238,6 +235,27 @@ class Strings(val lang: Lang) {
     val cycleHistory get() = s("Logged starts", "दर्ज शुरुआतें")
     val cycleRemoveTitle get() = s("Remove this date?", "यह तिथि हटाएँ?")
     val remove get() = s("Remove", "हटाएँ")
+    val privacyPolicy get() = s("Privacy policy", "गोपनीयता नीति")
+    val close get() = s("Close", "बंद करें")
+    val privacyText get() = s(
+        "Calendar Chrono has no ads, no tracking and no server of its own. You do not need an account.\n\n" +
+            "On your phone: your name, city, settings, events, reminders, holidays and cycle data stay on this phone.\n\n" +
+            "Location: only if you tap \"Use my location\". It is used on the phone to pick the nearest city and is not sent anywhere.\n\n" +
+        "Internet: used only for Google sign-in and backup, if you choose it.\n\n" +
+            "Google sign-in and backup (optional): your events, reminders, alarm history and settings are saved to a hidden app folder in your own Google Drive. " +
+            "Cycle data is included only if you tick it, locked with your password. We cannot see the backup. " +
+            "You can delete it here under Settings, Backup. The app's use of information from Google APIs follows the Google API Services User Data Policy, including the Limited Use requirements.\n\n" +
+            "Android's own phone backup may copy app data to your Google account. Cycle data is left out of that cloud backup.\n\n" +
+            "Uninstalling the app removes its data from your phone.\n\nQuestions: use the contact email on our Google Play page.",
+        "Calendar Chrono में कोई विज्ञापन, ट्रैकिंग या अपना सर्वर नहीं है। खाते की ज़रूरत नहीं।\n\n" +
+            "आपके फ़ोन पर: नाम, शहर, सेटिंग, इवेंट, रिमाइंडर, छुट्टियाँ और चक्र की जानकारी इसी फ़ोन पर रहती है।\n\n" +
+            "स्थान: सिर्फ़ \"मेरा स्थान इस्तेमाल करें\" दबाने पर। पास का शहर चुनने के लिए फ़ोन पर ही इस्तेमाल होता है, कहीं भेजा नहीं जाता।\n\n" +
+            "इंटरनेट: सिर्फ़ Google साइन इन और बैकअप के लिए, अगर आप चुनें।\n\n" +
+            "Google साइन इन और बैकअप (वैकल्पिक): इवेंट, रिमाइंडर, अलार्म इतिहास और सेटिंग आपकी अपनी Google Drive के एक छिपे ऐप फ़ोल्डर में सहेजे जाते हैं। " +
+            "चक्र की जानकारी आपके टिक करने पर ही, आपके पासवर्ड से बंद होकर जाती है। हम बैकअप नहीं देख सकते। " +
+            "आप इसे सेटिंग्स, बैकअप में हटा सकते हैं। Google API से मिली जानकारी का उपयोग Google API Services User Data Policy और उसकी Limited Use शर्तों के अनुसार होता है।\n\n" +
+            "Android का अपना फ़ोन बैकअप ऐप की जानकारी आपके Google खाते में रख सकता है। चक्र की जानकारी उस क्लाउड बैकअप में नहीं जाती।\n\n" +
+            "ऐप हटाने पर फ़ोन से उसकी जानकारी हट जाती है।\n\nसवाल हों तो हमारे Google Play पेज पर दिए ईमेल पर लिखें।")
     val cityData get() = s("City data: GeoNames (CC BY 4.0). Font: Inter (OFL).", "शहर डेटा: GeoNames (CC BY 4.0)। फ़ॉन्ट: Inter (OFL)।")
     val welcome get() = s("Welcome to Calendar Chrono", "Calendar Chrono में आपका स्वागत है")
     val chooseCity get() = s("Choose your city", "अपना शहर चुनें")

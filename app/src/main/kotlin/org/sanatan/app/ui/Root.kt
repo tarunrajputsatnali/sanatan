@@ -133,10 +133,8 @@ fun Root(startRoute: String? = null) {
     // One Format per settings value, not one per recomposition.
     val format = remember(s) { Format(s) }
     CompositionLocalProvider(LocalSettings provides s, LocalFormat provides format) {
-        val update by org.sanatan.app.data.VersionGate.state.collectAsStateWithLifecycle()
         val reduced = LocalReducedMotion.current
-        if (update.required) UpdateRequiredScreen(update)
-        else androidx.compose.animation.Crossfade(if (s.onboarded) 1 else 0, animationSpec = Motion.medium(reduced), label = "onboarding") { stage ->
+        androidx.compose.animation.Crossfade(if (s.onboarded) 1 else 0, animationSpec = Motion.medium(reduced), label = "onboarding") { stage ->
             when (stage) {
                 0 -> OnboardingScreen()
                 else -> Main(startRoute)
@@ -394,23 +392,3 @@ private fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
 
 @Suppress("unused")
 private fun Modifier.fill() = this.fillMaxSize()
-
-/** Blocks the app until the user installs a newer version. Cannot be dismissed. */
-@Composable
-private fun UpdateRequiredScreen(u: org.sanatan.app.data.UpdateState) {
-    val f = LocalFormat.current
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    Box(Modifier.fillMaxSize().background(Sanatan.hero))
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = {},
-        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = { Text(f.str.updateTitle) },
-        text = { Text((if (f.lang == org.sanatan.core.i18n.Lang.HI) u.messageHi else u.message).ifBlank { f.str.updateBody }) },
-        confirmButton = {
-            androidx.compose.material3.TextButton(onClick = {
-                runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u.url))) }
-            }) { Text(f.str.updateButton) }
-        },
-        containerColor = Sanatan.Card,
-    )
-}
