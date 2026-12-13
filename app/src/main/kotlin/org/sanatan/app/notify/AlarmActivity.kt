@@ -30,12 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -146,24 +142,13 @@ class AlarmActivity : ComponentActivity() {
     }
 }
 
-/**
- * A ringing clock in front of a slowly turning sunrise (Uday), with rings spreading out from it.
- * Still when animations are off.
- */
+/** A ringing clock with rings spreading out from it. Still when animations are off. */
 @Composable
 private fun RingingBell() {
     val moving = android.animation.ValueAnimator.areAnimatorsEnabled()
     val beat by loopClock(1400)
-    val turn by loopClock(24_000)
     val t = if (moving) beat else 0f
     Box(Modifier.size(190.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = if (moving) turn * 360f else 0f }) {
-            val r = size.minDimension / 2f
-            for (i in 0 until 16) rotate(i * 22.5f) {
-                drawLine(Color(0xFFFFD873).copy(alpha = if (i % 2 == 0) 0.85f else 0.45f), Offset(center.x, center.y - r * 0.66f),
-                    Offset(center.x, center.y - r * if (i % 2 == 0) 0.88f else 0.80f), strokeWidth = r * 0.045f, cap = StrokeCap.Round)
-            }
-        }
         for (k in 0..1) {
             val p = (t + k * 0.5f) % 1f
             Box(Modifier.size(100.dp).graphicsLayer { scaleX = 1f + p * 0.75f; scaleY = 1f + p * 0.75f; alpha = (1f - p) * 0.3f }
