@@ -31,7 +31,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -42,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import kotlinx.coroutines.launch
@@ -103,28 +101,18 @@ class AlarmActivity : ComponentActivity() {
                             }
                         }
                         Spacer(Modifier.height(24.dp))
-                        if (key != null) {
-                            PrimaryButton(if (hi) "पूरा हुआ" else "Mark complete", icon = Icons.Rounded.CheckCircle,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                                onClick = { AlarmActionReceiver.complete(this@AlarmActivity, id, key); finish() })
-                            Spacer(Modifier.height(12.dp))
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            PrimaryButton(if (hi) "10 मिनट बाद" else "Snooze 10 min", icon = Icons.Rounded.Snooze, light = true, onHero = false,
-                                modifier = Modifier.weight(1f).heightIn(min = 50.dp),
-                                onClick = { AlarmActionReceiver.snooze(this@AlarmActivity, id, title, body, key, route); finish() })
-                            PrimaryButton(if (hi) "बंद करें" else "Dismiss", light = true, onHero = false,
-                                modifier = Modifier.weight(1f).heightIn(min = 50.dp),
-                                onClick = { AlarmActionReceiver.dismiss(this@AlarmActivity, id); finish() })
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        TextButton(onClick = {
-                            AlarmActionReceiver.dismiss(this@AlarmActivity, id)
-                            startActivity(Intent(this@AlarmActivity, org.sanatan.app.MainActivity::class.java)
-                                .putExtra(org.sanatan.app.MainActivity.EXTRA_ROUTE, route ?: "calendar")
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                            finish()
-                        }) { Text(if (hi) "ऐप खोलें" else "Open app", color = Sanatan.Blue700, style = MaterialTheme.typography.titleMedium) }
+                        // An alarm with nothing to tick off (no [key]) is simply stopped by the same button.
+                        PrimaryButton(if (hi) "पूरा हुआ" else "Mark complete", icon = Icons.Rounded.CheckCircle,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                            onClick = {
+                                if (key != null) AlarmActionReceiver.complete(this@AlarmActivity, id, key)
+                                else AlarmActionReceiver.dismiss(this@AlarmActivity, id)
+                                finish()
+                            })
+                        Spacer(Modifier.height(12.dp))
+                        PrimaryButton(if (hi) "10 मिनट बाद" else "Snooze 10 min", icon = Icons.Rounded.Snooze, light = true, onHero = false,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                            onClick = { AlarmActionReceiver.snooze(this@AlarmActivity, id, title, body, key, route); finish() })
                     }
                 }
             }
