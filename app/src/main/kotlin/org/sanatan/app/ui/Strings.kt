@@ -230,17 +230,18 @@ class Strings(val lang: Lang) {
     val remove get() = s("Remove", "हटाएँ")
     val privacyPolicy get() = s("Privacy policy", "गोपनीयता नीति")
     val close get() = s("Close", "बंद करें")
+    val privacyFull get() = s("Full policy", "पूरी नीति")
     val privacyText get() = s(
         "Calendar Chrono has no ads, no tracking and no server. There is no account, and the app does not use the internet.\n\n" +
             "On your phone: your name, city, settings, events, reminders, holidays and cycle data stay on this phone.\n\n" +
             "Location: only if you tap \"Use my location\". It is used on the phone to pick the nearest city and is not sent anywhere.\n\n" +
             "Android's own phone backup may copy app data to your Google account. Cycle data is left out of that cloud backup.\n\n" +
-            "Uninstalling the app removes its data from your phone.\n\nQuestions: udaybuildingapps@gmail.com",
+            "Uninstalling the app removes its data from your phone.\n\nFull policy: tarunrajputsatnali.github.io/sanatan/privacy.html\nQuestions: udaybuildingapps@gmail.com (Uday & co.)",
         "Calendar Chrono में कोई विज्ञापन, ट्रैकिंग या सर्वर नहीं है। कोई खाता नहीं है, और ऐप इंटरनेट का इस्तेमाल नहीं करता।\n\n" +
             "आपके फ़ोन पर: नाम, शहर, सेटिंग, इवेंट, रिमाइंडर, छुट्टियाँ और चक्र की जानकारी इसी फ़ोन पर रहती है।\n\n" +
             "स्थान: सिर्फ़ \"मेरा स्थान इस्तेमाल करें\" दबाने पर। पास का शहर चुनने के लिए फ़ोन पर ही इस्तेमाल होता है, कहीं भेजा नहीं जाता।\n\n" +
             "Android का अपना फ़ोन बैकअप ऐप की जानकारी आपके Google खाते में रख सकता है। चक्र की जानकारी उस क्लाउड बैकअप में नहीं जाती।\n\n" +
-            "ऐप हटाने पर फ़ोन से उसकी जानकारी हट जाती है।\n\nसवाल हों तो लिखें: udaybuildingapps@gmail.com")
+            "ऐप हटाने पर फ़ोन से उसकी जानकारी हट जाती है।\n\nपूरी नीति: tarunrajputsatnali.github.io/sanatan/privacy.html\nसवाल हों तो लिखें: udaybuildingapps@gmail.com (Uday & co.)")
     val cityData get() = s("City data: GeoNames (CC BY 4.0). Font: Inter (OFL).", "शहर डेटा: GeoNames (CC BY 4.0)। फ़ॉन्ट: Inter (OFL)।")
     val welcome get() = s("Welcome to Calendar Chrono", "Calendar Chrono में आपका स्वागत है")
     val chooseCity get() = s("Choose your city", "अपना शहर चुनें")

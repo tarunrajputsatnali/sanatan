@@ -185,12 +185,22 @@ fun SettingsScreen(nav: NavController) {
                     title = { Text(f.str.privacyPolicy) },
                     text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(f.str.privacyText, style = MaterialTheme.typography.bodyMedium) } },
                     confirmButton = { androidx.compose.material3.TextButton(onClick = { policy = false }) { Text(f.str.close) } },
+                    // The full policy on the web, the same page the Play listing links to. Opening it needs a browser,
+                    // not this app's own internet access.
+                    dismissButton = {
+                        val uri = androidx.compose.ui.platform.LocalUriHandler.current
+                        androidx.compose.material3.TextButton(onClick = { runCatching { uri.openUri(PRIVACY_URL) } }) {
+                            Text(f.str.privacyFull, color = Sanatan.Blue700)
+                        }
+                    },
                     containerColor = Sanatan.Card,
                 )
             }
         }
     }
 }
+
+const val PRIVACY_URL = "https://tarunrajputsatnali.github.io/sanatan/privacy.html"
 
 /** One row that opens something: an icon, a label, an optional line under it and an arrow. */
 @Composable
