@@ -91,8 +91,14 @@ private val Soft = Color.White.copy(alpha = 0.85f)
 @Composable
 fun FestivalMotif(motif: Motif, size: Dp = 56.dp, modifier: Modifier = Modifier, animated: Boolean = false) {
     val time = stickerClock(animated)
-    Canvas(modifier.size(size)) {
-        val t = time?.value ?: 0f
+    Canvas(modifier.size(size)) { drawFestivalMotif(motif, time?.value) }
+}
+
+/** Draws [motif] filling this scope; [clock] is its 0..1 loop position, or null for the still picture (also used by the home-screen widget). */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFestivalMotif(motif: Motif, clock: Float?) {
+    run {
+        val time = clock
+        val t = time ?: 0f
         val u = this.size.width / 48f
         fun o(x: Float, y: Float) = Offset(x * u, y * u)
         fun circle(c: Color, x: Float, y: Float, r: Float) = drawCircle(c, r * u, o(x, y))
