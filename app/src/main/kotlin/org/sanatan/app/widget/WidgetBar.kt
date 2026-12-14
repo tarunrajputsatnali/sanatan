@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import org.sanatan.app.ui.components.Ambient
@@ -56,8 +57,12 @@ internal object WidgetBar {
                     val s = stickerDp * density
                     val x = size.width - 14 * density - s
                     val y = 10 * density
-                    androidx.compose.ui.graphics.drawscope.inset(x, y, size.width - x - s, size.height - y - s) {
-                        if (motif != null) drawFestivalMotif(motif, null) else if (tithi != null) drawMoon(tithi, 1f)
+                    // the sticker draws into a square of its own, so it sees its own size
+                    val whole = drawContext.size
+                    translate(x, y) {
+                        drawContext.size = Size(s, s)
+                        try { if (motif != null) drawFestivalMotif(motif, null) else if (tithi != null) drawMoon(tithi, 1f) }
+                        finally { drawContext.size = whole }
                     }
                 }
             }
