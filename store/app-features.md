@@ -122,7 +122,7 @@ Small (2x2) and medium (4x2) blue widget: Gregorian and Hindu date, tithi, top f
 ## 12. Themes and look
 
 - Light and dark follow the phone. Blue gradient look, glass cards, soft aurora background, floating glass bottom bar (blurred where the phone supports it, near-solid otherwise).
-- Inter font (Noto-style Devanagari for Hindi). Motion is short, no bounce, and off when the phone has animations off. Large-text safe layouts.
+- Inter font; Hindi uses the phone's Devanagari font. Motion is short, no bounce, and off when the phone has animations off. Large-text safe layouts.
 - Launcher icon: blue square, white calendar with a clock badge.
 
 ## 13. Onboarding and permissions
