@@ -66,7 +66,7 @@ class TodayWidget : AppWidgetProvider() {
     private fun refreshAsync(context: Context) {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            try { updateAll(context) } finally { pending.finish() }
+            try { updateAll(context) } catch (t: Throwable) { android.util.Log.w("TodayWidget", "refresh failed", t) } finally { pending.finish() }
         }
     }
 
@@ -130,7 +130,7 @@ class TodayWidget : AppWidgetProvider() {
                     val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110).toFloat()
                     build(context, c, w, h, scale, dark)
                 }
-                runCatching { manager.updateAppWidget(id, views) }
+                runCatching { manager.updateAppWidget(id, views) }.onFailure { android.util.Log.w("TodayWidget", "update failed", it) }
             }
 
             // Next redraw at midnight.
