@@ -30,19 +30,23 @@ import org.sanatan.app.ui.Format
 import org.sanatan.app.ui.Routes
 import org.sanatan.core.i18n.Lang
 import org.sanatan.core.i18n.Names
-import org.sanatan.core.panchang.DayPanchang
-import org.sanatan.core.panchang.Muhurat
-import org.sanatan.core.panchang.MuhuratKind
+import org.sanatan.app.ui.components.Ambient
+import org.sanatan.app.ui.components.FestivalArt
+import org.sanatan.app.ui.components.Motif
+import org.sanatan.app.ui.components.ambientFor
+import org.sanatan.app.ui.screens.title
+import org.sanatan.core.festival.GazettedHolidays
+import android.content.res.Configuration
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * Home-screen widget: today's Gregorian and Hindu date, tithi, the main festival or vrat (else the
- * nakshatra), and the current or next key muhurat. Follows the app's language and city.
- * Never shows personal events or cycle data. Tap opens Today.
+ * Home-screen widget: the Calendar tab's blue bar for today. Same gradient, themed background and sticker (festival art,
+ * else the Moon), date, top tag with "+N" and the "Today" label; tapping opens the app on the Calendar. The background
+ * and sticker are a still picture (a widget cannot animate). Follows the app's language and city.
+ * Never shows personal events, custom holidays or cycle data.
  *
- * Refreshed at midnight and when the shown muhurat starts or ends (a non-waking alarm, so it costs
- * no battery while the phone sleeps), on boot, time and time zone changes, city or language change,
+ * Refreshed at midnight (a non-waking alarm), on boot, time and time zone changes, city or language change,
  * after the background precompute, and every time the app opens.
  */
 class TodayWidget : AppWidgetProvider() {
@@ -68,14 +72,13 @@ class TodayWidget : AppWidgetProvider() {
 
     /** What the widget shows, worked out once and drawn for every size. */
     private class Content(
-        val day: String, val weekdayMonth: String, val monthYear: String, val weekday: String, val city: String,
-        val hinduMonth: String, val tithi: String, val main: String, val isFestival: Boolean,
-        val sunrise: String?, val sunset: String?, val muhurat: String?,
+        val day: String, val monthYear: String, val weekday: String, val todayLabel: String,
+        val tag: String, val strong: Boolean, val more: Int, val moreText: String,
+        val ambient: Ambient, val motif: Motif?, val tithi: Int?,
     )
 
     companion object {
         const val ACTION_REFRESH = "org.sanatan.app.widget.REFRESH"
-        private val KEY_KINDS = setOf(MuhuratKind.BRAHMA_MUHURTA, MuhuratKind.ABHIJIT, MuhuratKind.RAHU_KAAL, MuhuratKind.YAMAGANDA, MuhuratKind.GODHULI)
 
         /** Redraws every placed widget. Safe to call often; does nothing when none is placed. */
         suspend fun updateAll(context: Context) {
@@ -89,108 +92,77 @@ class TodayWidget : AppWidgetProvider() {
             val now = Clock.System.now()
             val today = now.toLocalDateTime(zone).date
             val p = app.panchang.day(s.place, today)
-            // Festivals need the year worked out; use it when cached, otherwise wait briefly and show the nakshatra.
+            // Festivals need the year worked out; use it when cached, otherwise wait briefly and show without them.
             val obs = if (app.panchang.hasYear(s.place, today.year)) app.panchang.allOn(s.place, today)
                 else withTimeoutOrNull(4_000) { app.panchang.allOn(s.place, today) } ?: emptyList()
-            val top = obs.filter { !it.minor && it.recurring?.name != "PANCHAK" && it.category.name != "PERIOD" }
-                .sortedBy { when (it.category.name) { "FESTIVAL" -> 0; "VRAT" -> 1; "JAYANTI" -> 2; "SANKRANTI" -> 3; else -> 4 } }
-                .firstOrNull()
+
+            // The same tag list as the app's blue bar, minus personal events and cycle: holidays, festivals, tithi, month.
+            val motif = FestivalArt.forDay(obs.filter { !it.minor })
+            val specials = obs.filter { it.recurring?.name != "PANCHAK" && !it.minor }
+                .sortedBy { if (motif != null && FestivalArt.motif(it) == motif) 0 else 1 }
             val hi = s.lang == Lang.HI
-            val nak = "${if (hi) "नक्षत्र" else "Nakshatra"}: ${Names.nakshatra(p.nakshatras.first().value, s.lang)}"
-            val main = top?.let { if (hi) it.nameHi else it.nameEn } ?: nak
-
-            // The muhurat to show: the one under way, else the next today, else tomorrow's first.
-            val (m, label) = pickMuhurat(p, now) ?: run {
-                val p2 = app.panchang.day(s.place, today.plus(DatePeriod(days = 1)))
-                pickMuhurat(p2, now)?.let { Triple(it.first, if (hi) "कल" else "Tomorrow", p2) }
-            } ?: Triple(null, "", p)
-            val muhuratText = m?.let {
-                val l = when (label) { "now" -> f.str.now; "next" -> f.str.next; else -> label }
-                "$l: ${Names.muhurat(it.kind, s.lang)} ${f.range(it.start, it.end)}"
+            val tags = buildList {
+                for (h in GazettedHolidays.on(today)) add((f.str.govtHoliday + ": " + if (hi) h.nameHi else h.nameEn) to true)
+                for (o in specials) add(o.title(s.lang) to true)
+                add("${Names.paksha(p.paksha, s.lang)} ${Names.tithi(p.tithis.first().value, s.lang)}" to false)
+                add(f.hinduMonth(p) to false)
             }
-
+            val tithi = p.tithis.first().value.number
+            val extra = tags.size - 1
             val c = Content(
                 day = f.num(today.day),
-                weekdayMonth = "${f.weekday(today)}, ${f.str.monthsGregorian[today.month.number - 1]}",
                 monthYear = "${f.str.monthsGregorian[today.month.number - 1]} ${f.num(today.year)}",
                 weekday = f.weekday(today),
-                city = if (hi) s.place.nameHi ?: s.place.name else s.place.name,
-                hinduMonth = f.hinduMonth(p),
-                tithi = f.tithiLine(p),
-                main = main,
-                isFestival = top != null,
-                sunrise = p.sunrise?.let { f.time(it) },
-                sunset = p.sunset?.let { f.time(it) },
-                muhurat = muhuratText,
+                todayLabel = f.str.today,
+                tag = tags.first().first, strong = tags.first().second,
+                more = extra, moreText = "+" + f.num(extra),
+                ambient = ambientFor(motif, tithi), motif = motif, tithi = tithi,
             )
             val scale = context.resources.configuration.fontScale
+            val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             for (id in ids) {
                 val views = if (Build.VERSION.SDK_INT >= 31) {
                     // The launcher picks the layout that fits the widget's current size.
-                    RemoteViews(SIZES.associateWith { build(context, c, it.width, it.height, scale) })
+                    RemoteViews(SIZES.associateWith { build(context, c, it.width, it.height, scale, dark) })
                 } else {
                     val o = manager.getAppWidgetOptions(id)
                     val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250).toFloat()
                     val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110).toFloat()
-                    build(context, c, w, h, scale)
+                    build(context, c, w, h, scale, dark)
                 }
                 runCatching { manager.updateAppWidget(id, views) }
             }
 
-            // Next redraw: when the shown muhurat starts or ends, and at midnight at the latest.
+            // Next redraw at midnight.
             val midnight = today.plus(DatePeriod(days = 1)).atStartOfDayIn(zone)
-            val change = m?.let { if (it.start > now) it.start else it.end }
-            scheduleRefresh(context, listOfNotNull(midnight, change).filter { it > now }.min())
+            if (midnight > now) scheduleRefresh(context, midnight)
         }
 
-        private fun pickMuhurat(p: DayPanchang, now: Instant): Triple<Muhurat, String, DayPanchang>? {
-            val list = p.muhurats.filter { it.kind in KEY_KINDS }.sortedBy { it.start }
-            list.firstOrNull { it.start <= now && now < it.end }?.let { return Triple(it, "now", p) }
-            list.firstOrNull { it.start > now }?.let { return Triple(it, "next", p) }
-            return null
-        }
+        private val SIZES = listOf(SizeF(110f, 110f), SizeF(250f, 110f), SizeF(250f, 150f), SizeF(250f, 220f))
 
-        private val SIZES = listOf(SizeF(110f, 60f), SizeF(110f, 110f), SizeF(250f, 60f), SizeF(250f, 110f), SizeF(250f, 180f))
-
-        /**
-         * One layout for a size: small under 220 dp wide, medium above. Lines are dropped from the bottom
-         * when the height (with the phone's font size) cannot hold them, so nothing is clipped.
-         */
-        private fun build(context: Context, c: Content, w: Float, h: Float, fontScale: Float): RemoteViews {
-            val line = 19f * fontScale
-            val fit = ((h - 22f) / line).toInt()
-            val v: RemoteViews
-            if (w < 220f) {
-                v = RemoteViews(context.packageName, R.layout.widget_small)
-                v.setTextViewText(R.id.w_day, c.day)
-                v.setTextViewText(R.id.w_date, c.weekdayMonth)
-                v.setTextViewText(R.id.w_hindu, c.tithi)
-                v.setTextViewText(R.id.w_main, c.main)
-                // Day number counts as two lines.
-                v.setViewVisibility(R.id.w_date, if (fit >= 3) View.VISIBLE else View.GONE)
-                v.setViewVisibility(R.id.w_hindu, if (fit >= 2) View.VISIBLE else View.GONE)
-                v.setViewVisibility(R.id.w_main, if (fit >= 4) View.VISIBLE else View.GONE)
+        /** One layout for a size: small under 220 dp wide, medium above. Rows are dropped when the height cannot hold them. */
+        private fun build(context: Context, c: Content, w: Float, h: Float, fontScale: Float, dark: Boolean): RemoteViews {
+            val small = w < 220f
+            val v = RemoteViews(context.packageName, if (small) R.layout.widget_small else R.layout.widget_today)
+            // The sticker is hidden, as in the app, when the phone's text is very large.
+            val sticker = fontScale <= 1.15f
+            val bar = WidgetBar.render(context, w, h, dark, c.ambient, c.motif, c.tithi, if (small) 44f else 60f, sticker)
+            v.setImageViewBitmap(R.id.w_bg, bar)
+            v.setTextViewText(R.id.w_day, c.day)
+            v.setTextViewText(R.id.w_month, c.monthYear)
+            v.setTextViewText(R.id.w_weekday, c.weekday)
+            v.setTextViewText(R.id.w_tag, c.tag)
+            // A holiday or festival gets the white chip with blue text, as in the app.
+            v.setInt(R.id.w_tag, "setBackgroundResource", if (c.strong) R.drawable.widget_chip_strong else R.drawable.widget_chip)
+            v.setTextColor(R.id.w_tag, if (c.strong) 0xFF1D4ED8.toInt() else 0xFFFFFFFF.toInt())
+            if (small) {
+                v.setViewVisibility(R.id.w_tag, if (h >= 100f) View.VISIBLE else View.GONE)
             } else {
-                // Same look as the app's blue date card. The date block counts as two lines.
-                v = RemoteViews(context.packageName, R.layout.widget_today)
-                v.setTextViewText(R.id.w_day, c.day)
-                v.setTextViewText(R.id.w_month, c.monthYear)
-                v.setTextViewText(R.id.w_weekday, c.weekday)
-                v.setTextViewText(R.id.w_city, c.city)
-                v.setTextViewText(R.id.w_tithi, c.tithi)
-                v.setTextViewText(R.id.w_hmonth, c.hinduMonth)
-                v.setTextViewText(R.id.w_main, c.main)
-                // A festival gets the white chip, as in the app; the nakshatra a plain one.
-                v.setInt(R.id.w_main, "setBackgroundResource", if (c.isFestival) R.drawable.widget_chip_strong else R.drawable.widget_chip)
-                v.setTextColor(R.id.w_main, if (c.isFestival) 0xFF1D4ED8.toInt() else 0xFFFFFFFF.toInt())
-                v.setTextViewText(R.id.w_sunrise, c.sunrise ?: "")
-                v.setTextViewText(R.id.w_sunset, c.sunset ?: "")
-                v.setViewVisibility(R.id.w_sunrise, if (c.sunrise != null) View.VISIBLE else View.GONE)
-                v.setViewVisibility(R.id.w_sunset, if (c.sunset != null) View.VISIBLE else View.GONE)
-                v.setTextViewText(R.id.w_muhurat, c.muhurat ?: "")
-                v.setViewVisibility(R.id.w_chips, if (fit >= 3) View.VISIBLE else View.GONE)
-                v.setViewVisibility(R.id.w_sun, if (fit >= 4 && (c.sunrise != null || c.sunset != null)) View.VISIBLE else View.GONE)
-                v.setViewVisibility(R.id.w_muhurat, if (fit >= 6 && c.muhurat != null) View.VISIBLE else View.GONE)
+                v.setTextViewText(R.id.w_more, c.moreText)
+                v.setViewVisibility(R.id.w_more, if (c.more > 0) View.VISIBLE else View.GONE)
+                v.setTextViewText(R.id.w_today, c.todayLabel)
+                v.setViewVisibility(R.id.w_tags, if (h >= 100f * fontScale.coerceAtLeast(1f)) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.w_today, if (h >= 140f * fontScale.coerceAtLeast(1f)) View.VISIBLE else View.GONE)
             }
             v.setOnClickPendingIntent(R.id.widget_root, openToday(context))
             return v

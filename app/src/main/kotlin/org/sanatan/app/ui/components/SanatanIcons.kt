@@ -209,7 +209,13 @@ fun MoonPhase(tithi: Int, size: Dp, modifier: Modifier = Modifier) {
         scaleX = 1f + 0.05f * k; scaleY = 1f + 0.05f * k
     }
     Canvas(modifier.size(size).then(breathe).then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)) {
-        val pulse = time?.let { 1f + 0.6f * kotlin.math.sin(it.value * 2 * PI).toFloat() } ?: 1f
+        drawMoon(tithi, time?.let { 1f + 0.6f * kotlin.math.sin(it.value * 2 * PI).toFloat() } ?: 1f)
+    }
+}
+
+/** Draws the Moon of [tithi] filling this scope ([pulse] 1 = still); also used by the home-screen widget. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMoon(tithi: Int, pulse: Float) {
+    run {
         val w = this.size.width
         val c = Offset(w / 2f, w / 2f)
         val r = w / 2f * 0.84f
@@ -224,7 +230,7 @@ fun MoonPhase(tithi: Int, size: Dp, modifier: Modifier = Modifier) {
         // is lit from lower right, the waning Moon (morning, eastern sky) from lower left.
         if (illum < 0.03f) {
             drawCircle(Color(0xFFFFF4CC).copy(alpha = 0.35f), r, c, style = Stroke(width = 1.dp.toPx()))
-            return@Canvas
+            return
         }
         // Thinnest crescents are drawn a little fatter so they stay readable at this size.
         val tx = r * (1 - 2 * illum.coerceAtLeast(0.15f))
