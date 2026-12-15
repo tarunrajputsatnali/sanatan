@@ -13,9 +13,9 @@ fun secret(name: String): String? =
 val releaseKeystore = secret("SANATAN_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
 
 // Every CI build gets a higher versionCode (Play Store needs this): the GitHub Actions run number plus an offset.
-// Local builds use VERSION_CODE when set, otherwise 1 (do not upload local builds to Play without setting it).
+// Local builds use VERSION_CODE when set, otherwise sanatan.versionCode from gradle.properties.
 val appVersionCode = (System.getenv("VERSION_CODE") ?: System.getenv("GITHUB_RUN_NUMBER")?.let { (it.toInt() + 100).toString() })
-    ?.toIntOrNull() ?: 1
+    ?.toIntOrNull() ?: ((project.findProperty("sanatan.versionCode") as String?)?.toIntOrNull() ?: 1)
 val appVersionName = (project.findProperty("sanatan.versionName") as String?) ?: "1.0.0"
 
 android {
