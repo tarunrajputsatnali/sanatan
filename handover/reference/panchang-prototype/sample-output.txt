@@ -1,0 +1,88 @@
+{
+ "city": "New Delhi",
+ "date": "2026-12-07",
+ "vara": "Somavara",
+ "sunrise": "07 Dec 07:01",
+ "sunset": "07 Dec 17:24",
+ "tithi": "Krishna Chaturdashi upto 08 Dec 04:13",
+ "nakshatra": "Vishakha upto 07 Dec 15:48",
+ "yoga": "Atiganda upto 07 Dec 07:47",
+ "karana": "Vishti upto 07 Dec 15:15",
+ "paksha": "Krishna",
+ "month": "Margashirsha (Purnimanta)",
+ "amanta_month": "Kartika",
+ "rahu_kaal": "08:19-09:37",
+ "abhijit": "11:52-12:33",
+ "brahma_muhurta": "05:12-06:06"
+}
+{
+ "city": "New Delhi",
+ "date": "2026-11-08",
+ "vara": "Ravivara",
+ "sunrise": "08 Nov 06:38",
+ "sunset": "08 Nov 17:31",
+ "tithi": "Krishna Chaturdashi upto 08 Nov 11:28",
+ "nakshatra": "Swati upto 09 Nov 07:24",
+ "yoga": "Ayushman upto 09 Nov 03:03",
+ "karana": "Shakuni upto 08 Nov 11:28",
+ "paksha": "Krishna",
+ "month": "Kartika (Purnimanta)",
+ "amanta_month": "Ashvin",
+ "rahu_kaal": "16:10-17:31",
+ "abhijit": "11:43-12:26",
+ "brahma_muhurta": "04:53-05:46"
+}
+{
+ "city": "New Delhi",
+ "date": "2026-05-20",
+ "vara": "Budhavara",
+ "sunrise": "20 May 05:28",
+ "sunset": "20 May 19:08",
+ "tithi": "Shukla Chaturthi upto 20 May 11:07",
+ "nakshatra": "Ardra upto 20 May 06:12",
+ "yoga": "Shula upto 20 May 14:10",
+ "karana": "Vishti upto 20 May 11:07",
+ "paksha": "Shukla",
+ "month": "Adhika Jyeshtha (Purnimanta)",
+ "amanta_month": "Adhika Jyeshtha",
+ "rahu_kaal": "12:18-14:00",
+ "abhijit": "11:50-12:45 (Wed: not observed)",
+ "brahma_muhurta": "04:05-04:46"
+}
+{
+ "city": "Mumbai",
+ "date": "2026-12-07",
+ "vara": "Somavara",
+ "sunrise": "07 Dec 06:59",
+ "sunset": "07 Dec 18:01",
+ "tithi": "Krishna Chaturdashi upto 08 Dec 04:13",
+ "nakshatra": "Vishakha upto 07 Dec 15:48",
+ "yoga": "Atiganda upto 07 Dec 07:47",
+ "karana": "Vishti upto 07 Dec 15:15",
+ "paksha": "Krishna",
+ "month": "Margashirsha (Purnimanta)",
+ "amanta_month": "Kartika",
+ "rahu_kaal": "08:22-09:44",
+ "abhijit": "12:08-12:52",
+ "brahma_muhurta": "05:15-06:07"
+}
+2026 Makar Sankranti 2026-01-14
+2026 Maha Shivaratri 2026-02-15
+2026 Holika Dahan 2026-03-03
+2026 Holi (Dhulandi) 2026-03-04
+2026 Ram Navami 2026-03-26
+2026 Raksha Bandhan 2026-08-28
+2026 Krishna Janmashtami 2026-09-04
+2026 Ganesh Chaturthi 2026-09-14
+2026 Vijayadashami 2026-10-20
+2026 Diwali (Lakshmi Puja) 2026-11-08
+2027 Makar Sankranti 2027-01-15
+2027 Maha Shivaratri 2027-03-06
+2027 Holika Dahan 2027-03-22
+2027 Holi (Dhulandi) 2027-03-23
+2027 Ram Navami 2027-04-15
+2027 Raksha Bandhan 2027-08-17
+2027 Krishna Janmashtami 2027-08-24
+2027 Ganesh Chaturthi 2027-09-04
+2027 Vijayadashami 2027-10-09
+2027 Diwali (Lakshmi Puja) 2027-10-29
