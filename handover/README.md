@@ -106,6 +106,6 @@ clone the bundle and push the branches you want.
 This folder is the memory. Everything a new session needs is here or in the repo:
 
 1. The code is on GitHub: branch `claude/project-thread-nwqjji` (PR 15) is the latest and contains all other app work. The branches listed in section 3 stay in the repo as long as the repo exists.
-2. The GitHub release `backup-2026-12-18` has the full zip (source snapshot, complete git bundle, test APK, screenshots). Download it if the branches are gone.
+2. The full zip (source snapshot, complete git bundle, test APK, screenshots) could not be put on GitHub from the cloud session. lu keeps a copy: download `calendar-chrono-backup.zip` from the project's files NOW and store it on your own drive, because it disappears if the project is deleted.
 3. Paste the start prompt from section 8 into a new Claude session, with this repo connected. Point it at `handover/`.
-4. NOT stored anywhere online: the signing keystore and passwords (on lu's PC), Play Console access, the Claude artifact links in the notes (design canvas, spec, launch plan, QA report) which die with the old account, and the full screenshot library. The notes in `docs/project-notes.md` and `store/app-features.md` carry their conclusions.
+4. NOT stored in the repo: the signing keystore and passwords (on lu's PC), Play Console access, the Claude artifact links in the notes (design canvas, spec, launch plan, QA report) which die with the old account, and the full screenshot library. The notes in `docs/project-notes.md` and `store/app-features.md` carry their conclusions.
